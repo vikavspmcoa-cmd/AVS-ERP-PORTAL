@@ -372,18 +372,21 @@
           <span class="sb-left"><i class="fa-solid fa-chart-simple"></i><span class="sb-text">GROUP LOAN</span></span><span class="sb-plus">+</span>
         </button>
         <div class="sb-sub" id="sb_gloan">
-          <button onclick="openView('loans')">Group / Personal / Business Loans</button>
-          <button onclick="openView('loan_report', 'Loan Proposals')">Loan Proposals</button>
-          <button onclick="openView('loan_products')">Loan Products &amp; Charts</button>
-          <button onclick="openPassbookModal()">Passbook Printing</button>
-          <button onclick="openLoanFinderModal()">Loan Finder</button>
+          <button onclick="openView('loans')">LOAN PROPOSAL</button>
+          <button onclick="openView('approvals')">LOAN APPROVE</button>
+          <button onclick="openView('group_loan_action', 'BANK NEFT REQUEST')">BANK NEFT REQUEST</button>
+          <button onclick="openView('group_loan_action', 'BANK DISBURSEMENT')">BANK DISBURSEMENT</button>
+          <button onclick="openView('group_loan_action', 'CASH DISBURSEMENT')">CASH DISBURSEMENT</button>
+          <button onclick="openView('group_loan_action', 'SPEED LOAN DISBURSE')">SPEED LOAN DISBURSE</button>
+          <button onclick="openView('group_loan_action', 'PROPOSAL REVISE')">PROPOSAL REVISE</button>
+          <button onclick="openView('group_loan_action', 'LOAN SWITCHING')">LOAN SWITCHING</button>
         </div>
 
         <button class="sb-item" onclick="toggleSb('sb_today')">
           <span class="sb-left"><i class="fa-solid fa-cart-shopping"></i><span class="sb-text">TODAY ACTIVITY</span></span><span class="sb-plus">+</span>
         </button>
         <div class="sb-sub" id="sb_today">
-          <button onclick="openView('collections')">CENTER COLLECTION</button>
+          <button onclick="openView('centers_collection')">CENTER COLLECTION</button>
           <button onclick="openView('partial_collection')">PARTIAL COLLECTION</button>
           <button onclick="openView('daily_activity', 'SEND DCR')">SEND DCR</button>
           <button onclick="openView('npa', 'ARREAR COLLECTION')">ARREAR COLLECTION</button>
@@ -420,6 +423,7 @@
         </button>
         <div class="sb-sub" id="sb_hr">
           <button onclick="openView('staff')">EMPLOYEE MASTER</button>
+          <button onclick="openView('staff_mapping')">STAFF MAPPING</button>
           <button onclick="openView('user_access')">USER ACCESS</button>
           <button onclick="openView('salary_upload')">SALARY UPLOAD</button>
         </div>
@@ -785,9 +789,23 @@
     setSync(true, "SYNCING...");
     let errCount = 0;
     await Promise.all(Object.keys(DB).map(async (t) => {
-      const { data, error } = await sb.from(t).select("*").order("id", { ascending: false });
+      let { data, error } = await sb.from(t).select("*").order("id", { ascending: false });
+      if (error) {
+        const res2 = await sb.from(t).select("*");
+        data = res2.data;
+        error = res2.error;
+      }
       if (error) { console.warn("Sync warning:", t, error.message); errCount++; }
-      else DB[t] = data || [];
+      else {
+        DB[t] = (data || []).map(row => {
+          if (t === "staff") {
+            row.full_name = row.full_name || row.name || row.email || "Staff #" + row.id;
+            row.role = row.role || "Field Officer";
+            row.status = row.status || "active";
+          }
+          return row;
+        });
+      }
     }));
     setSync(errCount === 0, errCount === 0 ? "LIVE SYNC" : "RUN SQL SCHEMA");
     renderView();
@@ -865,9 +883,17 @@
     if (!DB.members.length) return `<option value="">-- Enroll a client first --</option>`;
     return DB.members.map(m => `<option value="${esc(m.full_name)}" ${m.full_name===sel?'selected':''}>${esc(m.full_name)} (${esc(m.member_code)})</option>`).join("");
   }
-  function staffOptions(sel = "") {
-    if (!DB.staff.length) return `<option value="Field Officer">Field Officer</option>`;
-    return DB.staff.map(s => `<option value="${esc(s.full_name)}" ${s.full_name===sel?'selected':''}>${esc(s.full_name)}</option>`).join("");
+  function staffOptions(sel = "", roleFilter = "") {
+    let list = DB.staff.filter(s => (s.status || "active").toLowerCase() !== "inactive");
+    if (roleFilter) {
+      const filtered = list.filter(s => (s.role || "").toLowerCase().includes(roleFilter.toLowerCase()));
+      if (filtered.length) list = filtered;
+    }
+    if (!list.length) return `<option value="">-- Add Staff in HR first --</option>`;
+    return `<option value="">-- Select Staff / Manager / Admin --</option>` + list.map(s => {
+      const label = `${s.full_name} (${s.role || 'Staff'}${s.branch_name ? ' - ' + s.branch_name : ''})`;
+      return `<option value="${esc(s.full_name)}" ${s.full_name===sel?'selected':''}>${esc(label)}</option>`;
+    }).join("");
   }
 
   // =========================================================================
@@ -925,6 +951,9 @@
       case "sms_sender": return renderSmsSender(root);
       case "utilization_master": return renderUtilizationMaster(root);
       case "notice_display": return renderNoticeDisplay(root);
+      case "staff_mapping": return renderStaffMapping(root);
+      case "centers_collection": return renderCentersCollection(root);
+      case "group_loan_action": return renderGroupLoanAction(root, currentSub);
       default: return renderDashboard(root);
     }
   }
@@ -1175,7 +1204,7 @@
     openModal("Add New Branch", `<div class="form-grid">
       <div class="form-group"><label>Branch Code *</label><input id="f_bcode" class="input" value="${genCode('BR')}"></div>
       <div class="form-group"><label>Branch Name *</label><input id="f_bname" class="input" placeholder="e.g. MIRZAPUR MAIN"></div>
-      <div class="form-group"><label>Manager Name</label><input id="f_bmgr" class="input"></div>
+      <div class="form-group"><label>Manager / Admin (Auto-Synced from HR)</label><select id="f_bmgr" class="input">${staffOptions()}</select></div>
       <div class="form-group"><label>Phone</label><input id="f_bphone" class="input"></div>
       <div class="form-group"><label>City</label><input id="f_bcity" class="input" value="MIRZAPUR"></div>
       <div class="form-group"><label>State</label><input id="f_bstate" class="input" value="UTTAR PRADESH"></div>
@@ -1286,7 +1315,7 @@
       <div class="form-group"><label>Member</label><select id="f_rmem">${memberOptions()}</select></div>
       <div class="form-group"><label>Group</label><input id="f_rgrp" class="input"></div>
       <div class="form-group"><label>Center</label><select id="f_rctr">${centerOptions()}</select></div>
-      <div class="form-group"><label>Trainer / Officer</label><input id="f_rtrn" class="input"></div>
+      <div class="form-group"><label>Trainer / Officer (Auto-Synced)</label><select id="f_rtrn" class="input">${staffOptions()}</select></div>
       <div class="form-group"><label>Score (%)</label><input type="number" id="f_rscr" class="input" value="95"></div>
       <div class="form-group"><label>Status</label><select id="f_rst"><option>Passed</option><option>Pending</option><option>Failed</option></select></div>
       <div class="form-group"><label>Remarks</label><input id="f_rrem" class="input"></div>
@@ -1314,10 +1343,54 @@
   }
 
   function renderKYC(root) {
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-id-card"></i> KYC Verification</div></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Client</th><th>Aadhaar</th><th>PAN</th><th>Bank</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${DB.members.length ? DB.members.map(m => `<tr><td><b>${esc(m.member_code)}</b></td><td>${esc(m.full_name)}</td><td>${esc(m.aadhaar_no)}</td><td>${esc(m.pan_no)}</td><td>${esc(m.bank_account)}</td><td><span class="badge ${m.kyc_status==='Verified'?'badge-success':'badge-warning'}">${esc(m.kyc_status)}</span></td><td><button class="btn btn-success btn-sm" onclick="updateRow('members',${m.id},{kyc_status:'Verified'})">Verify</button> <button class="btn btn-danger btn-sm" onclick="updateRow('members',${m.id},{kyc_status:'Rejected'})">Reject</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No clients enrolled.</td></tr>`}
+    root.innerHTML = `<div class="box"><div class="box-head" style="background:#1E293B;color:#fff;"><div class="box-title" style="color:#fff;"><i class="fa-solid fa-id-card" style="color:#FF7849;"></i> KYC Verification &amp; Approval Request</div>
+      <button class="btn btn-primary btn-sm" onclick="openMemberModal()">+ New Enrollment</button></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Applicant Name</th><th>Father/Husband</th><th>Aadhaar / PAN</th><th>Branch / Center</th><th>Status</th><th>Verify &amp; Approve</th></tr></thead><tbody>
+        ${DB.members.length ? DB.members.map(m => `<tr><td><b>${esc(m.member_code)}</b></td><td><b>${esc(m.full_name)}</b><br><small style="color:var(--muted);">${esc(m.phone||'')}</small></td><td>${esc(m.guardian_name||'-')}</td><td>${esc(m.aadhaar_no||'-')}<br><small>${esc(m.pan_no||'-')}</small></td><td>${esc(m.branch_name)} / ${esc(m.center_name)}</td><td><span class="badge ${m.kyc_status==='Verified'?'badge-success':m.kyc_status==='Rejected'?'badge-danger':'badge-warning'}">${esc(m.kyc_status)}</span></td><td><button class="btn btn-primary btn-sm" onclick="openKycApprovalModal(${m.id})">Open KYC Form</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No clients enrolled yet.</td></tr>`}
       </tbody></table></div></div>`;
+  }
+  function openKycApprovalModal(id) {
+    const m = DB.members.find(x => x.id === id);
+    if (!m) return;
+    openModal("KYC Verification & Approval Request — " + m.full_name, `
+      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:16px;">
+        <div>
+          <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;">BASIC INFORMATION</div>
+          <div class="form-grid">
+            <div class="form-group full"><label>Aadhaar No</label><input id="k_aadh" class="input" value="${esc(m.aadhaar_no||'')}"></div>
+            <div class="form-group full"><label>Applicant Name</label><input id="k_name" class="input" value="${esc(m.full_name||'')}"></div>
+            <div class="form-group"><label>Father / Husband Name</label><input id="k_guard" class="input" value="${esc(m.guardian_name||'')}"></div>
+            <div class="form-group"><label>Phone</label><input id="k_phone" class="input" value="${esc(m.phone||'')}"></div>
+            <div class="form-group"><label>PAN No</label><input id="k_pan" class="input" value="${esc(m.pan_no||'')}"></div>
+            <div class="form-group"><label>Bank Info (A/C &amp; IFSC)</label><input id="k_bank" class="input" value="${esc(m.bank_account||'')}"></div>
+            <div class="form-group full"><label>Village / City &amp; Address</label><input id="k_addr" class="input" value="${esc(m.address||'')}"></div>
+          </div>
+        </div>
+        <div style="background:#FFF8F5;border:1px solid var(--primary-border);border-radius:10px;padding:12px;">
+          <div style="font-size:12px;font-weight:800;color:#1E293B;margin-bottom:8px;border-bottom:1px solid var(--primary-border);padding-bottom:4px;">OFFICE UPDATE</div>
+          <div class="form-group" style="margin-bottom:10px;"><label>Verification Status</label><select id="k_stat" class="input"><option ${m.kyc_status==='Verified'?'selected':''}>Verified</option><option ${m.kyc_status==='Pending'?'selected':''}>Pending</option><option ${m.kyc_status==='Rejected'?'selected':''}>Rejected</option></select></div>
+          <div class="form-group" style="margin-bottom:10px;"><label>Forward To (Manager / Admin)</label><select id="k_fwd" class="input">${staffOptions()}</select></div>
+          <div class="form-group" style="margin-bottom:10px;"><label>Office Remarks</label><textarea id="k_rem" rows="3" class="input" placeholder="Document verified / remarks...">${esc(m.cic_remarks||'')}</textarea></div>
+          <div class="form-group"><label>Branch / Center</label><select id="k_br" class="input" style="margin-bottom:6px;">${branchOptions(m.branch_name)}</select><select id="k_ctr" class="input">${centerOptions(m.center_name)}</select></div>
+        </div>
+      </div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-success" onclick="saveKycApproval(${id})"><i class="fa-solid fa-check"></i> Update &amp; Proceed</button>`);
+  }
+  async function saveKycApproval(id) {
+    const ok = await updateRow("members", id, {
+      aadhaar_no: document.getElementById("k_aadh").value.trim(),
+      full_name: document.getElementById("k_name").value.trim(),
+      guardian_name: document.getElementById("k_guard").value.trim(),
+      phone: document.getElementById("k_phone").value.trim(),
+      pan_no: document.getElementById("k_pan").value.trim(),
+      bank_account: document.getElementById("k_bank").value.trim(),
+      address: document.getElementById("k_addr").value.trim(),
+      kyc_status: document.getElementById("k_stat").value,
+      branch_name: document.getElementById("k_br").value,
+      center_name: document.getElementById("k_ctr").value,
+      cic_remarks: document.getElementById("k_rem").value.trim()
+    });
+    if (ok) closeModal();
   }
 
   // =========================================================================
@@ -1445,7 +1518,7 @@
       <div class="form-group"><label>Active Loan *</label><select id="f_rln" onchange="document.getElementById('f_ramt').value=this.options[this.selectedIndex].dataset.emi||0">${active.length ? active.map(l => `<option value="${esc(l.loan_no)}" data-emi="${l.emi_amount}">${esc(l.loan_no)} — ${esc(l.member_name)} (EMI ${fmtINR(l.emi_amount)})</option>`).join("") : `<option value="">-- Approve a loan first --</option>`}</select></div>
       <div class="form-group"><label>Amount (₹) *</label><input type="number" id="f_ramt" class="input" value="${active[0]?.emi_amount||0}"></div>
       <div class="form-group"><label>Mode</label><select id="f_rmd"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select></div>
-      <div class="form-group"><label>Collected By</label><input id="f_rby" class="input" value="${esc(currentUserLabel)}"></div>
+      <div class="form-group"><label>Collected By (Auto-Synced Staff)</label><select id="f_rby" class="input">${staffOptions()}</select></div>
       <div class="form-group"><label>Date</label><input type="date" id="f_rdt" class="input" value="${todayISO()}"></div>
     </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveCollection()">Save Receipt</button>`);
   }
@@ -1895,6 +1968,139 @@
         <div class="form-group" style="margin-bottom:12px;"><label>Company Notice Board Message</label><textarea id="ntc_txt" rows="4" class="input">${esc(savedNotice)}</textarea></div>
         <button class="btn btn-primary" onclick="localStorage.setItem('avs_erp_notice',document.getElementById('ntc_txt').value);toast('Notice updated for all staff!','success');"><i class="fa-solid fa-floppy-disk"></i> Save &amp; Publish Notice</button>
       </div></div>`;
+  }
+
+
+  // =========================================================================
+  // 11. STAFF MAPPING, CENTERS COLLECTION GRID & GROUP LOAN WORKFLOWS
+  // =========================================================================
+  function renderStaffMapping(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-diagram-project"></i> STAFF MAPPING (Map Staff / Manager / Admin to Branch &amp; Centers)</div>
+          <button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Add New Staff / Manager / Admin</button>
+        </div>
+        <div class="box-body">
+          <div class="form-grid" style="max-width:780px;margin-bottom:16px;background:#FFF8F5;border:1px solid var(--primary-border);padding:14px;border-radius:10px;">
+            <div class="form-group"><label>1. Select Staff / Manager / Admin *</label><select id="sm_staff" class="input">${staffOptions()}</select></div>
+            <div class="form-group"><label>2. Map to Branch *</label><select id="sm_branch" class="input">${branchOptions()}</select></div>
+            <div class="form-group"><label>3. Map to Center (Optional)</label><select id="sm_center" class="input"><option value="">-- Only Map Branch --</option>${centerOptions()}</select></div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+              <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="applyStaffMapping()"><i class="fa-solid fa-link"></i> Save Staff Mapping</button>
+            </div>
+          </div>
+
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Staff Code</th><th>Staff Name</th><th>Role</th><th>Mapped Branch</th><th>Mapped Centers</th><th>Status</th></tr></thead>
+            <tbody>
+              ${DB.staff.length ? DB.staff.map(s => {
+                const mappedCenters = DB.centers.filter(c => c.field_officer === s.full_name).map(c => c.center_name);
+                return `<tr>
+                  <td><b>${esc(s.staff_code || 'STF-' + s.id)}</b></td>
+                  <td><b>${esc(s.full_name)}</b><br><small style="color:var(--muted);">${esc(s.phone || s.email || '')}</small></td>
+                  <td><span class="badge badge-orange">${esc(s.role)}</span></td>
+                  <td><b>${esc(s.branch_name || 'Unmapped')}</b></td>
+                  <td>${mappedCenters.length ? mappedCenters.map(cn => `<span class="badge badge-success" style="margin:2px;">${esc(cn)}</span>`).join("") : '<span style="color:var(--muted);">No center mapped</span>'}</td>
+                  <td><span class="badge ${s.status==='active'?'badge-success':'badge-danger'}">${esc(s.status)}</span></td>
+                </tr>`;
+              }).join("") : `<tr><td colspan="6" class="empty-state">No staff found. Click "+ Add New Staff / Manager / Admin" above.</td></tr>`}
+            </tbody>
+          </table></div>
+        </div>
+      </div>`;
+  }
+
+  async function applyStaffMapping() {
+    const staffName = document.getElementById("sm_staff").value;
+    const branchName = document.getElementById("sm_branch").value;
+    const centerName = document.getElementById("sm_center").value;
+    if (!staffName) return toast("Select a Staff / Manager / Admin first.", "error");
+    const staffObj = DB.staff.find(s => s.full_name === staffName);
+    if (staffObj && branchName) {
+      await updateRow("staff", staffObj.id, { branch_name: branchName });
+    }
+    if (centerName) {
+      const ctrObj = DB.centers.find(c => c.center_name === centerName);
+      if (ctrObj) await updateRow("centers", ctrObj.id, { field_officer: staffName, branch_name: branchName || ctrObj.branch_name });
+    }
+    toast("Staff mapping updated across all forms & centers!", "success");
+  }
+
+  function renderCentersCollection(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-table-list"></i> CENTERS COLLECTION (TODAY COLLECTION SHEET)</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" onclick="exportCSV('centers_collection', DB.collections)">Export Sheet</button>
+            <button class="btn btn-primary btn-sm" onclick="openCollectionModal()">+ Collect EMI</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:flex;gap:10px;max-width:440px;margin-bottom:14px;">
+            <input id="ccSearch" class="input" placeholder="Search Center Name, Center No, or Staff Name..." oninput="renderCentersCollectionRows()" />
+            <button class="btn btn-danger" onclick="renderCentersCollectionRows()">OK</button>
+          </div>
+          <div id="ccTableWrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    renderCentersCollectionRows();
+  }
+
+  function renderCentersCollectionRows() {
+    const q = (document.getElementById("ccSearch")?.value || "").toLowerCase();
+    const centers = DB.centers.filter(c => (c.center_code + c.center_name + (c.field_officer || "")).toLowerCase().includes(q));
+    let totPrDue = 0, totPrCol = 0, totIntDue = 0, totIntCol = 0, totDue = 0, totCol = 0;
+
+    const rowsHtml = centers.map(c => {
+      const cLoans = DB.loans.filter(l => l.center_name === c.center_name && (l.status === "Active" || l.status === "NPA"));
+      const cColls = DB.collections.filter(x => x.center_name === c.center_name && x.collection_date === todayISO());
+      const due = cLoans.reduce((s, l) => s + Number(l.emi_amount || 0), 0);
+      const prDue = Math.round(due * 0.82);
+      const intDue = Math.max(0, due - prDue);
+      const col = cColls.reduce((s, x) => s + Number(x.amount_paid || 0), 0);
+      const prCol = Math.round(col * 0.82);
+      const intCol = Math.max(0, col - prCol);
+      totPrDue += prDue; totPrCol += prCol; totIntDue += intDue; totIntCol += intCol; totDue += due; totCol += col;
+      return `<tr>
+        <td><button class="btn btn-primary btn-sm" style="background:#0284C7;" onclick="openCollectionModal()">View</button></td>
+        <td><b>${esc(c.center_code)}</b></td>
+        <td><b>${esc(c.center_name)}</b></td>
+        <td>${esc(c.field_officer || 'Unmapped')}</td>
+        <td>${fmtNum(prDue)}</td>
+        <td>${fmtNum(prCol)}</td>
+        <td>${fmtNum(intDue)}</td>
+        <td>${fmtNum(intCol)}</td>
+        <td style="background:#FEF3C7;font-weight:800;">${fmtNum(due)}</td>
+        <td style="background:#FCE7F3;font-weight:800;">${fmtNum(col)}</td>
+        <td><span class="badge ${col >= due && due > 0 ? 'badge-success' : 'badge-warning'}">${col >= due && due > 0 ? 'DONE' : 'DUE'}</span></td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("ccTableWrap").innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr><th>View</th><th>CENTER NO</th><th>CENTER NAME</th><th>STAFF NAME</th><th>PR DUE</th><th>PR COLLTD</th><th>INT DUE</th><th>INT COLLTD</th><th>TOTAL DUE</th><th>T COLLTD</th><th>ALERT</th></tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || `<tr><td colspan="11" class="empty-state">No centers found. Create centers and map staff to view live collection sheet.</td></tr>`}
+          ${centers.length ? `<tr style="background:#F1F5F9;font-weight:800;"><td colspan="3">Total</td><td>Count: ${centers.length}</td><td>${fmtNum(totPrDue)}</td><td>${fmtNum(totPrCol)}</td><td>${fmtNum(totIntDue)}</td><td>${fmtNum(totIntCol)}</td><td style="background:#FDE68A;">${fmtNum(totDue)}</td><td style="background:#FBCFE8;">${fmtNum(totCol)}</td><td>-</td></tr>` : ''}
+        </tbody>
+      </table>`;
+  }
+
+  function renderGroupLoanAction(root, actionTitle) {
+    let rows = DB.loans;
+    if (actionTitle === "PROPOSAL REVISE") rows = DB.loans.filter(l => l.status === "Pending Approval");
+    if (actionTitle === "BANK NEFT REQUEST" || actionTitle === "BANK DISBURSEMENT" || actionTitle === "CASH DISBURSEMENT" || actionTitle === "SPEED LOAN DISBURSE") {
+      rows = DB.loans.filter(l => l.status === "Pending Approval" || l.status === "Active");
+    }
+    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-hand-holding-dollar"></i> GROUP LOAN — ${esc(actionTitle)} (${rows.length})</div>
+      <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('${esc(actionTitle)}', DB.loans)">Export Sheet</button><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan Proposal</button></div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Staff</th><th>Amount</th><th>EMI</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        ${rows.length ? rows.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.staff_name || '-')}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td><span class="badge ${l.status==='Active'?'badge-success':'badge-warning'}">${esc(l.status)}</span></td><td>${l.status==='Pending Approval' ? `<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Disburse</button>` : `<button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')">Passbook</button>`}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(actionTitle)}.</td></tr>`}
+      </tbody></table></div></div>`;
   }
 
 </script>
