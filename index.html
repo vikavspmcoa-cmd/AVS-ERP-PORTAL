@@ -498,10 +498,10 @@
           <button class="tn-btn"><i class="fa-solid fa-desktop"></i> GENERAL ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('branches')">&gt; Branches (Add / Manage)</button>
-            <button class="tn-link" onclick="openView('loan_products')">&gt; Loan Charts</button>
+            <button class="tn-link" onclick="openView('loan_charts')">&gt; Loan Charts</button>
             <button class="tn-link" onclick="openView('loan_products')">&gt; Loan Products</button>
-            <button class="tn-link" onclick="openView('loan_products')">&gt; Loan Purpose Names</button>
-            <button class="tn-link" onclick="openView('loan_products')">&gt; Consumer Products</button>
+            <button class="tn-link" onclick="openView('loan_purposes')">&gt; Loan Purpose Names</button>
+            <button class="tn-link" onclick="openView('consumer_products')">&gt; Consumer Products</button>
             <div class="tn-div"></div>
             <button class="tn-link" onclick="openView('ifsc_search')">&gt; Bank IFSC List</button>
             <button class="tn-link" onclick="openView('ifsc_search')">&gt; Search IFSC All India</button>
@@ -509,7 +509,7 @@
             <button class="tn-link" onclick="openView('funding')">&gt; Funding Tranche</button>
             <button class="tn-link" onclick="openView('banking')">&gt; Company Bank A/c</button>
             <div class="tn-sec">***DAILY ACTIVITY***</div>
-            <button class="tn-link" onclick="openView('collections')">&gt; Collection</button>
+            <button class="tn-link" onclick="openView('branch_daily_collection')">&gt; Collection</button>
             <button class="tn-link" onclick="openView('loans')">&gt; Disbursement</button>
             <button class="tn-link" onclick="openView('daily_activity', 'Transfer Meeting')">&gt; Transfer Meeting</button>
             <button class="tn-link" onclick="openView('daily_activity', 'Settlement')">&gt; Settlement</button>
@@ -525,7 +525,7 @@
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('sourcing_clients')">&gt; Sourcing Clients</button>
             <button class="tn-link" onclick="openView('members')">&gt; Enrollments Info</button>
-            <button class="tn-link" onclick="openView('cgt_grt')">&gt; Pending GRT / CGT</button>
+            <button class="tn-link" onclick="openView('pending_grt')">&gt; Pending GRT / CGT</button>
             <button class="tn-link" onclick="openView('members')">&gt; Members Profile</button>
             <div class="tn-div"></div>
             <button class="tn-link" onclick="openView('member_report', 'None Loan Clients')">&gt; None Loan Clients</button>
@@ -925,16 +925,22 @@
       case "centers": return renderCenters(root);
       case "center_report": return renderCenterReport(root, currentSub);
       case "members": return renderMembers(root);
-      case "sourcing_clients": return renderMembers(root, "sourcing");
+      case "sourcing_clients": return renderSourcingClients(root);
       case "member_report": return renderMemberReport(root, currentSub);
       case "cgt_grt": return renderCgtGrt(root);
       case "cic": return renderCIC(root);
       case "kyc": return renderKYC(root);
+      case "loan_charts": return renderLoanCharts(root);
       case "loan_products": return renderLoanProducts(root);
+      case "loan_purposes": return renderLoanPurposes(root);
+      case "consumer_products": return renderConsumerProducts(root);
+      case "pending_grt": return renderPendingGrt(root);
       case "loans": return renderLoans(root);
       case "loan_report": return renderLoanReport(root, currentSub);
       case "npa": return renderNPA(root, currentSub || "Arrear Clients");
       case "collections": return renderCollections(root);
+      case "branch_daily_collection": return renderBranchDailyCollection(root);
+      case "branch_center_collection": return renderBranchCenterCollection(root, currentSub);
       case "coll_report": return renderCollReport(root, currentSub);
       case "advance_report": return renderAdvanceReport(root, currentSub);
       case "approvals": return renderApprovals(root);
@@ -1584,12 +1590,66 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   // 7. LOANS, PRODUCTS, ALL LOAN REPORTS, PASSBOOK, NPA
   // =========================================================================
   function renderLoanProducts(root) {
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-boxes-stacked"></i> Loan Products &amp; Charts (${DB.loan_products.length})</div>
-      <button class="btn btn-primary btn-sm" onclick="openLoanProductModal()">+ Add Loan Product</button></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Product Name</th><th>Type</th><th>Rate (%)</th><th>Tenure</th><th>Proc. Fee</th><th>Range</th><th>Action</th></tr></thead><tbody>
-        ${DB.loan_products.length ? DB.loan_products.map(p => `<tr><td><b>${esc(p.product_code)}</b></td><td>${esc(p.product_name)}</td><td><span class="badge badge-orange">${esc(p.loan_type)}</span></td><td>${p.interest_rate}%</td><td>${p.tenure_weeks} Wks</td><td>${p.processing_fee}%</td><td>${fmtINR(p.min_amount)} - ${fmtINR(p.max_amount)}</td><td><button class="btn btn-danger btn-sm" onclick="deleteRow('loan_products',${p.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No loan products yet.</td></tr>`}
-      </tbody></table></div></div>`;
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-boxes-stacked"></i> Loan Products</div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('loan_products', DB.loan_products)"><i class="fa-solid fa-download"></i> Download</button>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+            <select id="lp_status_flt" class="input" style="width:110px;padding:5px 8px;" onchange="filterLoanProductsView()">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="ALL">ALL</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="openLoanProductModal()">+ Add Product</button>
+          </div>
+        </div>
+        <div id="lp_table_wrap" class="table-wrap"></div>
+      </div>`;
+    filterLoanProductsView();
   }
+
+  function filterLoanProductsView() {
+    const st = document.getElementById("lp_status_flt")?.value || "active";
+    const rows = DB.loan_products.filter(p => st === "ALL" || (p.status || "active").toLowerCase() === st.toLowerCase());
+    document.getElementById("lp_table_wrap").innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>PR ID</th><th>NAME</th><th>FREQUENCY</th><th>NUM EMI</th><th>FLAT %</th><th>REDUCING %</th>
+            <th>LPF %</th><th>INS %</th><th>GST %</th><th>TYPE</th><th>LOAN TYPE</th><th>W.E.F DATE</th><th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.length ? rows.map(p => {
+            const flat = Number(p.interest_rate || 13);
+            const red = Math.round(flat * 2);
+            const lpf = Number(p.processing_fee || 1);
+            const ins = 1;
+            const gst = 18;
+            const ltype = (p.loan_type || "Group Loan").toUpperCase().includes("GROUP") ? "GROUP" : "INDIVIDUAL";
+            const wef = (p.created_at || todayISO()).split("T")[0];
+            return `<tr>
+              <td><b>${esc(p.product_code)}</b></td>
+              <td><b>${esc(p.product_name)}</b></td>
+              <td>14</td>
+              <td>${p.tenure_weeks || 26}</td>
+              <td>${flat}</td>
+              <td>${red}</td>
+              <td>${lpf}</td>
+              <td>${ins}</td>
+              <td>${gst}</td>
+              <td>AMOUNT</td>
+              <td><span class="badge badge-orange">${ltype}</span></td>
+              <td>${esc(wef)}</td>
+              <td><button class="btn btn-danger btn-sm" onclick="deleteRow('loan_products',${p.id})"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>`;
+          }).join("") : `<tr><td colspan="13" class="empty-state">No loan products found. Click "+ Add Product".</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
   function openLoanProductModal() {
     openModal("Create Loan Product", `<div class="form-grid">
       <div class="form-group"><label>Code</label><input id="f_pc" class="input" value="${genCode('PRD')}"></div>
@@ -3167,6 +3227,645 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       });
       toast(`Ledger & Loan updated for ${loan.member_name}!`, "success");
     }
+  }
+
+
+  // =========================================================================
+  // 14. SOURCING CLIENTS VIEW (SCREENSHOT DESIGN)
+  // =========================================================================
+  function renderSourcingClients(root) {
+    const processList = [
+      "PENDING", "HOLD", "UNDER_PROCESS", "APPROVED", "EDITABLE",
+      "REJECT", "FORGERY", "INBOX", "CGT_ENTRY", "CGT_REVISED",
+      "DOC_UPLOADED", "GRT_COMPLETE", "CB_APPROVED", "ALL"
+    ];
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head" style="background:#4B5563;color:#fff;border-bottom:none;">
+          <div class="box-title" style="color:#fff;text-transform:none;font-size:14px;">
+            <i class="fa-solid fa-arrow-down" style="color:#fff;"></i> Sourcing clients
+          </div>
+          <button class="btn btn-sm" style="background:#D97706;color:#fff;" onclick="openView('dashboard')">Home</button>
+        </div>
+
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:14px;align-items:end;margin-bottom:16px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="sc_branch" class="input" onchange="filterSourcingClients()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Process</label>
+              <select id="sc_process" class="input" onchange="filterSourcingClients()">
+                ${processList.map(p => `<option value="${p}" ${p === 'PENDING' ? 'selected' : ''}>${p}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Search (<span id="sc_count">0</span>)</label>
+              <div style="display:flex;gap:6px;">
+                <input id="sc_search" class="input" placeholder="Search Name/Phone/KYC No" onkeydown="if(event.key==='Enter') filterSourcingClients()" />
+                <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterSourcingClients()">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="sc_results"></div>
+        </div>
+      </div>
+    `;
+    filterSourcingClients();
+  }
+
+  function filterSourcingClients() {
+    const br = document.getElementById("sc_branch")?.value || "ALL";
+    const proc = document.getElementById("sc_process")?.value || "PENDING";
+    const q = (document.getElementById("sc_search")?.value || "").trim().toLowerCase();
+
+    const rows = DB.members.filter(m => {
+      if (br !== "ALL" && m.branch_name !== br) return false;
+
+      if (q) {
+        const hay = `${m.full_name || ""} ${m.phone || ""} ${m.aadhaar_no || ""} ${m.pan_no || ""} ${m.member_code || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      if (proc === "ALL") return true;
+      const kyc = (m.kyc_status || "").toLowerCase();
+      const cic = (m.cic_status || "").toLowerCase();
+      const st = (m.status || "").toLowerCase();
+      const hasCgt = DB.cgt_grt.some(x => x.member_name === m.full_name && x.record_type === "CGT");
+      const hasCgtRev = DB.cgt_grt.some(x => x.member_name === m.full_name && x.record_type === "CGT" && x.status === "Failed");
+      const hasGrt = DB.cgt_grt.some(x => x.member_name === m.full_name && x.record_type === "GRT" && x.status === "Passed");
+
+      switch (proc) {
+        case "PENDING": return kyc === "pending";
+        case "APPROVED": return kyc === "verified";
+        case "REJECT": return kyc === "rejected" || st === "rejected";
+        case "HOLD": return st === "hold" || st === "suspended";
+        case "UNDER_PROCESS": return st === "sourcing" || kyc === "pending";
+        case "CGT_ENTRY": return hasCgt;
+        case "CGT_REVISED": return hasCgtRev;
+        case "DOC_UPLOADED": return Boolean(m.aadhaar_doc || m.other_doc || m.photo_data || m.aadhaar_no);
+        case "GRT_COMPLETE": return hasGrt;
+        case "CB_APPROVED": return cic === "clear";
+        case "EDITABLE": return st === "active" || st === "sourcing";
+        case "FORGERY": return cic === "flagged" || st === "forgery";
+        case "INBOX": return kyc === "pending" || st === "sourcing";
+        default: return true;
+      }
+    });
+
+    const countEl = document.getElementById("sc_count");
+    if (countEl) countEl.textContent = rows.length;
+
+    const wrap = document.getElementById("sc_results");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="display:inline-block;border:1px solid var(--border);padding:8px 18px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Client Name</th>
+              <th>Phone</th>
+              <th>KYC / Aadhaar</th>
+              <th>Branch / Center</th>
+              <th>KYC Status</th>
+              <th>CIC Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(m => `
+              <tr>
+                <td><b>${esc(m.member_code)}</b></td>
+                <td><b>${esc(m.full_name)}</b><br><small style="color:var(--muted);">${esc(m.guardian_name || "")}</small></td>
+                <td>${esc(m.phone || "-")}</td>
+                <td>${esc(m.aadhaar_no || "-")}<br><small>${esc(m.pan_no || "")}</small></td>
+                <td>${esc(m.branch_name)} / ${esc(m.center_name)}</td>
+                <td><span class="badge ${m.kyc_status === 'Verified' ? 'badge-success' : m.kyc_status === 'Rejected' ? 'badge-danger' : 'badge-warning'}">${esc(m.kyc_status || 'Pending')}</span></td>
+                <td><span class="badge ${m.cic_status === 'Clear' ? 'badge-success' : 'badge-orange'}">${esc(m.cic_status || 'Pending')}</span></td>
+                <td style="white-space:nowrap;">
+                  <button class="btn btn-outline btn-sm" onclick="openEditMemberModal(${m.id})" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                  <button class="btn btn-primary btn-sm" onclick="openKycApprovalModal(${m.id})" title="KYC / Docs">KYC</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+
+  // =========================================================================
+  // 15. VIDEO-MATCHED VIEWS: PENDING GRT, LOAN CHARTS, CONSUMER PRODUCTS, LOAN PURPOSE NAMES
+  // =========================================================================
+  function renderPendingGrt(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-clipboard-list"></i> Pending GRT &nbsp;<span id="pgrt_count" style="color:var(--primary);font-size:12px;">0 results Found</span></div>
+          <button class="btn btn-primary btn-sm" onclick="openCgtModal()">+ Add CGT / GRT</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:12px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="pgrt_br" class="input" onchange="filterPendingGrt()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Search Name</label>
+              <input id="pgrt_name" class="input" placeholder="Search Client Name" oninput="filterPendingGrt()" />
+            </div>
+            <div class="form-group">
+              <label>Temp Group</label>
+              <div style="display:flex;gap:6px;">
+                <input id="pgrt_grp" class="input" placeholder="Temp Group" onkeydown="if(event.key==='Enter') filterPendingGrt()" />
+                <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterPendingGrt()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="pgrt_table" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterPendingGrt();
+  }
+
+  function filterPendingGrt() {
+    const br = document.getElementById("pgrt_br")?.value || "ALL";
+    const nameQ = (document.getElementById("pgrt_name")?.value || "").trim().toLowerCase();
+    const grpQ = (document.getElementById("pgrt_grp")?.value || "").trim().toLowerCase();
+
+    const grtPassed = new Set(DB.cgt_grt.filter(x => x.record_type === "GRT" && x.status === "Passed").map(x => x.member_name));
+    const rows = DB.members.filter(m => {
+      if (grtPassed.has(m.full_name)) return false;
+      if (br !== "ALL" && m.branch_name !== br) return false;
+      if (nameQ && !(m.full_name || "").toLowerCase().includes(nameQ)) return false;
+      if (grpQ && !(m.group_name || "").toLowerCase().includes(grpQ)) return false;
+      return true;
+    });
+
+    const cntEl = document.getElementById("pgrt_count");
+    if (cntEl) cntEl.textContent = `${rows.length} results Found`;
+
+    document.getElementById("pgrt_table").innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr><th>SL</th><th>ID</th><th>ENROLL</th><th>FULL NAME</th><th>MOBILE</th><th>VILLAGE</th><th>GROUP</th><th>AADHAR</th><th>TYPE</th></tr>
+        </thead>
+        <tbody>
+          ${rows.length ? rows.map((m, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(m.member_code)}</b></td>
+              <td>${esc((m.created_at || todayISO()).split("T")[0])}</td>
+              <td><b>${esc(m.full_name)}</b> ${m.guardian_name ? 'W/O ' + esc(m.guardian_name) : ''}</td>
+              <td>${esc(m.phone || '-')}</td>
+              <td>${esc(m.address || '-')}</td>
+              <td>${esc(m.group_name || '-')}</td>
+              <td>${esc(m.aadhaar_no || '-')}</td>
+              <td><span class="badge badge-orange">GROUP</span></td>
+            </tr>`).join("") : `<tr><td colspan="9" class="empty-state">No Pending GRT records found.</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
+  function renderLoanCharts(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:700;">Products</span>
+            <select id="lc_prod" class="input" style="width:200px;padding:5px 8px;" onchange="filterLoanCharts()">
+              <option value="ALL">ALL</option>
+              ${DB.loan_products.map(p => `<option value="${esc(p.product_name)}">${esc(p.product_name)}</option>`).join("")}
+            </select>
+            <select id="lc_stat" class="input" style="width:100px;padding:5px 8px;" onchange="filterLoanCharts()">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="ALL">ALL</option>
+            </select>
+            <div class="box-title" style="margin-left:8px;">Loan Charts</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('loan_charts', DB.loan_products)"><i class="fa-solid fa-download"></i> Download</button>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+          </div>
+        </div>
+        <div id="lc_table_wrap" class="table-wrap"></div>
+      </div>`;
+    filterLoanCharts();
+  }
+
+  function filterLoanCharts() {
+    const prod = document.getElementById("lc_prod")?.value || "ALL";
+    const st = document.getElementById("lc_stat")?.value || "active";
+    const rows = DB.loan_products.filter(p => (prod === "ALL" || p.product_name === prod) && (st === "ALL" || (p.status || "active").toLowerCase() === st.toLowerCase()));
+    document.getElementById("lc_table_wrap").innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>ID</th><th>PRODUCT</th><th>LOAN</th><th>EMI</th><th>CYCLE</th><th>VIEW</th></tr></thead>
+        <tbody>
+          ${rows.length ? rows.map(p => `
+            <tr>
+              <td><b>${esc(p.product_code)}</b></td>
+              <td><b>${esc(p.product_name)}</b></td>
+              <td>${fmtNum(p.max_amount || p.min_amount || 20000)}</td>
+              <td>${p.tenure_weeks || 26}</td>
+              <td>14</td>
+              <td><button class="btn btn-outline btn-sm" onclick="openLoanChartDetailModal(${p.id})" title="View Chart"><i class="fa-solid fa-magnifying-glass"></i></button></td>
+            </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No loan charts found. Add products under Loan Products first.</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
+  function openLoanChartDetailModal(id) {
+    const p = DB.loan_products.find(x => x.id === id);
+    if (!p) return;
+    const amt = Number(p.max_amount || 20000);
+    const emiCount = Number(p.tenure_weeks || 26);
+    const rate = Number(p.interest_rate || 24);
+    const totalPay = Math.round(amt + amt * (rate / 100));
+    const emi = Math.round(totalPay / Math.max(1, emiCount));
+    openModal("Loan Chart — " + p.product_name, `
+      <div class="kpi-row">
+        <div class="kpi-mini"><small>Loan Amount</small><div>${fmtINR(amt)}</div></div>
+        <div class="kpi-mini"><small>EMIs</small><div>${emiCount}</div></div>
+        <div class="kpi-mini"><small>Installment</small><div style="color:var(--primary);">${fmtINR(emi)}</div></div>
+        <div class="kpi-mini"><small>Total Payable</small><div>${fmtINR(totalPay)}</div></div>
+      </div>`, `<button class="btn btn-outline" onclick="closeModal()">Close</button>`);
+  }
+
+  function renderConsumerProducts(root) {
+    const rows = DB.loan_products.filter(p => (p.loan_type || "").toLowerCase().includes("hardware") || (p.loan_type || "").toLowerCase().includes("consumer"));
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-box"></i> Loan Products (Hardware)</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('consumer_products', DB.loan_products)"><i class="fa-solid fa-download"></i> Download</button>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+            <button class="btn btn-primary btn-sm" onclick="openLoanProductModal()">+ Add Hardware Product</button>
+          </div>
+        </div>
+        <div class="box-body">
+          ${rows.length ? `
+            <div class="table-wrap"><table class="data-table">
+              <thead><tr><th>PR ID</th><th>PRODUCT NAME</th><th>RATE (%)</th><th>TENURE</th><th>PRICE RANGE</th><th>ACTION</th></tr></thead>
+              <tbody>${rows.map(p => `<tr><td><b>${esc(p.product_code)}</b></td><td>${esc(p.product_name)}</td><td>${p.interest_rate}%</td><td>${p.tenure_weeks}</td><td>${fmtINR(p.min_amount)} - ${fmtINR(p.max_amount)}</td><td><button class="btn btn-danger btn-sm" onclick="deleteRow('loan_products',${p.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("")}</tbody>
+            </table></div>` : `<div style="border:1px solid var(--border);padding:8px 14px;border-radius:4px;font-size:12.5px;color:#64748B;">Records not found</div>`}
+        </div>
+      </div>`;
+  }
+
+  const DEFAULT_LOAN_PURPOSES = [
+    { id: "P-0006", name: "AGRICULTURE APPLIANCE", desc: "SUB MERSIBLE, MACHINERY APPLIANCE", cat: "Agriculture" },
+    { id: "P-0001", name: "BUSINESS", desc: "BUSINESS", cat: "Agriculture" },
+    { id: "P-0005", name: "COMMERCIAL USED APPLIANCE", desc: "FRIDGE, TV, PUMPING SET,", cat: "Agriculture" },
+    { id: "P-0004", name: "INCREASE OLD SHOP", desc: "Invest Money in old shop", cat: "Business Loan" },
+    { id: "P-0003", name: "OPEN A NEW SHOP", desc: "SWEET, KIRANA, COSMETICS, ETC", cat: "Business Loan" },
+    { id: "P-0002", name: "PET ANIMALS", desc: "Cow, buffallow, goats", cat: "Animal Husbandry" }
+  ];
+
+  function getLoanPurposes() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("avs_loan_purposes") || "null");
+      return Array.isArray(saved) && saved.length ? saved : DEFAULT_LOAN_PURPOSES;
+    } catch (e) { return DEFAULT_LOAN_PURPOSES; }
+  }
+
+  function renderLoanPurposes(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-list-ul"></i> Loan Purpose Name</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('loan_purposes', getLoanPurposes())"><i class="fa-solid fa-download"></i> Download</button>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+            <button class="btn btn-primary btn-sm" onclick="openAddPurposeModal()">+ Add Purpose</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:flex;gap:8px;max-width:420px;margin-bottom:14px;">
+            <input id="lpur_search" class="input" placeholder="Enter name" oninput="filterLoanPurposes()" />
+            <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterLoanPurposes()">Find</button>
+          </div>
+          <div id="lpur_table" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterLoanPurposes();
+  }
+
+  function filterLoanPurposes() {
+    const q = (document.getElementById("lpur_search")?.value || "").trim().toLowerCase();
+    const rows = getLoanPurposes().filter(p => !q || (p.id + " " + p.name + " " + p.desc + " " + p.cat).toLowerCase().includes(q));
+    document.getElementById("lpur_table").innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>PUR ID</th><th>PURPOSE NAME</th><th>DESCRIPTION</th><th>CATEGORY</th></tr></thead>
+        <tbody>
+          ${rows.length ? rows.map(p => `<tr><td><b>${esc(p.id)}</b></td><td><b>${esc(p.name)}</b></td><td>${esc(p.desc)}</td><td>${esc(p.cat)}</td></tr>`).join("") : `<tr><td colspan="4" class="empty-state">Records not found</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
+  function openAddPurposeModal() {
+    const list = getLoanPurposes();
+    const nextId = "P-" + String(list.length + 1).padStart(4, "0");
+    openModal("Add Loan Purpose", `<div class="form-grid">
+      <div class="form-group"><label>Purpose ID</label><input id="ap_id" class="input" value="${nextId}"></div>
+      <div class="form-group"><label>Purpose Name *</label><input id="ap_name" class="input" placeholder="e.g. DAIRY FARMING"></div>
+      <div class="form-group"><label>Category</label><input id="ap_cat" class="input" placeholder="e.g. Business Loan"></div>
+      <div class="form-group"><label>Description</label><input id="ap_desc" class="input" placeholder="Short details"></div>
+    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveNewPurpose()">Save Purpose</button>`);
+  }
+
+  function saveNewPurpose() {
+    const name = document.getElementById("ap_name").value.trim().toUpperCase();
+    if (!name) return toast("Purpose Name required.", "error");
+    const list = getLoanPurposes();
+    list.unshift({
+      id: document.getElementById("ap_id").value.trim(),
+      name,
+      desc: document.getElementById("ap_desc").value.trim(),
+      cat: document.getElementById("ap_cat").value.trim() || "Business Loan"
+    });
+    localStorage.setItem("avs_loan_purposes", JSON.stringify(list));
+    toast("Loan purpose added!", "success");
+    closeModal();
+    renderView();
+  }
+
+
+  // =========================================================================
+  // 16. VIDEO-MATCHED: BRANCH COLLECTION -> CENTER COLLECTION -> CENTER CDS
+  // =========================================================================
+  function renderBranchDailyCollection(root) {
+    const todayStr = todayISO();
+    const displayDate = todayStr.split("-").reverse().join("/");
+    let totDues = 0, totColl = 0, totCtrs = 0, totClients = 0;
+
+    const rows = DB.branches.map((b, idx) => {
+      const bCenters = DB.centers.filter(c => c.branch_name === b.branch_name);
+      const bLoans = DB.loans.filter(l => l.branch_name === b.branch_name && (l.status === "Active" || l.status === "NPA"));
+      const bColls = DB.collections.filter(c => c.branch_name === b.branch_name && c.collection_date === todayStr);
+      const dues = bLoans.reduce((s, l) => s + Number(l.emi_amount || 0), 0);
+      const coll = bColls.reduce((s, c) => s + Number(c.amount_paid || 0), 0);
+      totDues += dues; totColl += coll; totCtrs += bCenters.length; totClients += bLoans.length;
+
+      return `<tr>
+        <td><b>${esc(b.branch_code || String(idx + 1).padStart(2, '0'))}</b></td>
+        <td><b>${esc(b.branch_name)}</b></td>
+        <td>${displayDate}</td>
+        <td>${fmtNum(dues)}</td>
+        <td>${fmtNum(coll)}</td>
+        <td>${bCenters.length}</td>
+        <td>${bLoans.length}</td>
+        <td><button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="openView('branch_center_collection', '${esc(b.branch_name)}')">Open</button></td>
+      </tr>`;
+    }).join("");
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-building-columns"></i> Branch Collection</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('branch_collection', DB.collections)"><i class="fa-solid fa-download"></i> Download</button>
+            <button class="btn btn-primary btn-sm" onclick="openCollectionModal()">+ Collect EMI</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>BR NO</th><th>BRANCH NAME</th><th>DATE</th><th>DUES</th><th>COLLECTED</th><th>CENTERS</th><th>CLIENTS</th><th>ACTION</th></tr>
+            </thead>
+            <tbody>
+              ${rows || `<tr><td colspan="8" class="empty-state">No branches found. Add a branch first.</td></tr>`}
+              ${DB.branches.length ? `<tr style="background:#F8FAFC;font-weight:800;">
+                <td colspan="3" style="text-align:right;">Total</td>
+                <td>${fmtNum(totDues)}</td>
+                <td>${fmtNum(totColl)}</td>
+                <td>${totCtrs}</td>
+                <td>${totClients}</td>
+                <td></td>
+              </tr>` : ''}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function renderBranchCenterCollection(root, branchName) {
+    const br = branchName || "ALL";
+    const dt = new Date();
+    const dayName = dt.toLocaleDateString("en-US", { weekday: "long" });
+    const displayDate = todayISO().split("-").reverse().join("/");
+    const bCenters = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">
+            <b>${displayDate} - ${dayName}</b> &nbsp;${esc(br)} COLLECTION
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('${esc(br)}_collection', DB.collections)"><i class="fa-solid fa-download"></i> Download</button>
+            <button class="btn btn-sm" style="background:#1E293B;color:#fff;" onclick="openView('branch_daily_collection')">Back</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+            <div class="form-group" style="min-width:190px;">
+              <label>Centers Name</label>
+              <select id="bcc_ctr" class="input" onchange="filterBranchCenterCollection('${esc(br)}')">
+                <option value="ALL">ALL</option>
+                ${bCenters.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group" style="min-width:190px;">
+              <label>Filter Staff Wise</label>
+              <select id="bcc_staff" class="input" onchange="filterBranchCenterCollection('${esc(br)}')">
+                <option value="">--SELECT--</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <button class="btn" style="background:#0284C7;color:#fff;padding:8px 18px;" onclick="filterBranchCenterCollection('${esc(br)}')">Show</button>
+          </div>
+          <div id="bcc_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterBranchCenterCollection(br);
+  }
+
+  function filterBranchCenterCollection(branchName) {
+    const selCtr = document.getElementById("bcc_ctr")?.value || "ALL";
+    const selStaff = document.getElementById("bcc_staff")?.value || "";
+    const todayStr = todayISO();
+    const nextDt = new Date();
+    nextDt.setDate(nextDt.getDate() + 14);
+    const nextDateStr = nextDt.toISOString().split("T")[0].split("-").reverse().join("/");
+
+    const centers = DB.centers.filter(c =>
+      (branchName === "ALL" || c.branch_name === branchName) &&
+      (selCtr === "ALL" || c.center_name === selCtr) &&
+      (!selStaff || c.field_officer === selStaff)
+    );
+
+    let totPrDue = 0, totPrCol = 0, totIntDue = 0, totIntCol = 0, totDue = 0, totCol = 0, totBal = 0;
+    const rowsHtml = centers.map(c => {
+      const cLoans = DB.loans.filter(l => l.center_name === c.center_name && (l.status === "Active" || l.status === "NPA"));
+      const cColls = DB.collections.filter(x => x.center_name === c.center_name && x.collection_date === todayStr);
+      const due = cLoans.reduce((s, l) => s + Number(l.emi_amount || 0), 0);
+      const prDue = Math.round(due * 0.82);
+      const intDue = Math.max(0, due - prDue);
+      const col = cColls.reduce((s, x) => s + Number(x.amount_paid || 0), 0);
+      const prCol = Math.round(col * 0.82);
+      const intCol = Math.max(0, col - prCol);
+      const bal = cLoans.reduce((s, l) => s + Math.max(0, Number(l.total_payable || 0) - Number(l.total_paid || 0)), 0);
+
+      totPrDue += prDue; totPrCol += prCol; totIntDue += intDue; totIntCol += intCol; totDue += due; totCol += col; totBal += bal;
+
+      return `<tr>
+        <td><button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="openCenterCdsPrintModal('${esc(c.center_name)}')">View</button></td>
+        <td><b>${esc(c.center_code)}</b></td>
+        <td><b>${esc(c.center_name)}</b></td>
+        <td>${esc(c.field_officer || 'Unmapped')}</td>
+        <td>${fmtNum(prDue)}</td>
+        <td>${fmtNum(prCol)}</td>
+        <td>${fmtNum(intDue)}</td>
+        <td>${fmtNum(intCol)}</td>
+        <td style="background:#FDE047;font-weight:800;color:#1E293B;">${fmtNum(due)}</td>
+        <td style="background:#F472B6;font-weight:800;color:#fff;">${fmtNum(col)}</td>
+        <td>${nextDateStr}</td>
+        <td><b>${fmtNum(bal)}</b></td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("bcc_table_wrap").innerHTML = `
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th colspan="4" style="text-align:center;background:#F1F5F9;color:#1E293B;border-right:1px solid #CBD5E1;">CENTER INFO</th>
+            <th colspan="6" style="text-align:center;background:#EFF6FF;color:#1D4ED8;border-right:1px solid #CBD5E1;">TODAY COLLECTION</th>
+            <th colspan="2" style="text-align:center;background:#FEF2F2;color:#DC2626;">ALERT</th>
+          </tr>
+          <tr>
+            <th></th><th>CENTER NO</th><th>CENTER NAME</th><th>STAFF NAME</th>
+            <th>PR DUE</th><th>PR COLLTD</th><th>INT DUE</th><th>INT COLLTD</th><th>TOTAL DUE</th><th>TOTAL COLLTD</th>
+            <th>NEXT DATE</th><th>TOTAL BALANCE</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || `<tr><td colspan="12" class="empty-state">No centers found for this branch.</td></tr>`}
+          ${centers.length ? `<tr style="background:#F8FAFC;font-weight:800;">
+            <td colspan="2">Total</td>
+            <td>Count: ${centers.length}</td>
+            <td></td>
+            <td>${fmtNum(totPrDue)}</td>
+            <td>${fmtNum(totPrCol)}</td>
+            <td>${fmtNum(totIntDue)}</td>
+            <td>${fmtNum(totIntCol)}</td>
+            <td style="background:#FACC15;color:#1E293B;">${fmtNum(totDue)}</td>
+            <td style="background:#EC4899;color:#fff;">${fmtNum(totCol)}</td>
+            <td></td>
+            <td>${fmtNum(totBal)}</td>
+          </tr>` : ''}
+        </tbody>
+      </table>`;
+  }
+
+  function openCenterCdsPrintModal(centerName) {
+    const c = DB.centers.find(x => x.center_name === centerName) || { center_name: centerName, center_code: "CTR-01", branch_name: "MAIN BRANCH", meeting_day: "Wednesday", meeting_time: "9:00 AM", field_officer: "STAFF" };
+    const cMembers = DB.members.filter(m => m.center_name === centerName);
+    const cLoans = DB.loans.filter(l => l.center_name === centerName && (l.status === "Active" || l.status === "NPA"));
+    const todayStr = todayISO();
+
+    let totOut = 0, totNpa = 0, totDue = 0, totCol = 0;
+    const rowsHtml = cLoans.map((l, idx) => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const outAmt = Math.max(0, Number(l.total_payable || 0) - Number(l.total_paid || 0));
+      const npaAmt = (l.status === "NPA" || Number(l.overdue_days || 0) >= 90) ? outAmt : 0;
+      const dueAmt = Number(l.emi_amount || 0);
+      const colAmt = DB.collections.filter(x => x.loan_no === l.loan_no && x.collection_date === todayStr).reduce((s, x) => s + Number(x.amount_paid || 0), 0);
+      const instNo = Math.floor(Number(l.total_paid || 0) / Math.max(1, dueAmt));
+      totOut += outAmt; totNpa += npaAmt; totDue += dueAmt; totCol += colAmt;
+
+      return `<tr>
+        <td>${idx + 1}</td>
+        <td><b>${esc(l.member_name)}</b>${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</td>
+        <td>${esc(m.phone || '-')}</td>
+        <td>${fmtNum(l.principal_amount)}</td>
+        <td>${esc((l.disbursement_date || todayStr).split("-").reverse().join("/"))}</td>
+        <td>${instNo}</td>
+        <td>${fmtNum(outAmt)}</td>
+        <td>${fmtNum(npaAmt)}</td>
+        <td><b>${fmtNum(dueAmt)}</b></td>
+        <td>${colAmt ? fmtNum(colAmt) : ''}</td>
+        <td style="min-width:60px;"></td>
+      </tr>`;
+    }).join("");
+
+    openModal("CENTER CDS — " + c.center_name, `
+      <div id="collectionPrintArea" style="background:#fff;padding:16px;border:1.5px solid #1E293B;color:#0F172A;">
+        <h2 style="text-align:center;font-size:20px;font-weight:800;letter-spacing:0.5px;margin-bottom:12px;">AVS PRAGATI MICRO CREDIT</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px;border:1px solid #334155;">
+          <tr style="background:#F8FAFC;font-weight:800;font-size:13px;">
+            <td colspan="2" style="padding:7px 10px;border:1px solid #334155;text-align:center;">${esc(c.center_name)}</td>
+            <td colspan="2" style="padding:7px 10px;border:1px solid #334155;text-align:center;">${esc(c.branch_name || '')}</td>
+          </tr>
+          <tr>
+            <td style="padding:5px 8px;border:1px solid #CBD5E1;"><b>CDS Date:</b> ${todayStr.split("-").reverse().join("/")}</td>
+            <td style="padding:5px 8px;border:1px solid #CBD5E1;"><b>Day:</b> ${esc(c.meeting_day || 'Wednesday')}</td>
+            <td style="padding:5px 8px;border:1px solid #CBD5E1;"><b>Time:</b> ${esc(c.meeting_time || '9:00 AM')}</td>
+            <td style="padding:5px 8px;border:1px solid #CBD5E1;"><b>Staff:</b> ${esc(c.field_officer || '-')}</td>
+          </tr>
+          <tr>
+            <td style="padding:5px 8px;border:1px solid #CBD5E1;"><b>L.C.:</b> ${cLoans.length}</td>
+            <td style="padding:5px 8px;border:1px solid #CBD5E1;"><b>Member:</b> ${cMembers.length}</td>
+            <td style="padding:5px 8px;border:1px solid #CBD5E1;"><b>T.Outstanding:</b> ${fmtNum(totOut)}</td>
+            <td style="padding:5px 8px;border:1px solid #CBD5E1;"><b>NPA:</b> ${fmtNum(totNpa)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding:5px 8px;border:1px solid #CBD5E1;"><b>Center ID:</b> ${esc(c.center_code)}</td>
+            <td colspan="2" style="padding:5px 8px;border:1px solid #CBD5E1;"><b>Alert:</b> ${totNpa > 0 ? 'NPA Alert' : 'Normal'}</td>
+          </tr>
+        </table>
+
+        <div style="text-align:center;font-weight:800;font-size:13px;margin:10px 0 6px;">CENTER CDS</div>
+        <div class="table-wrap">
+          <table class="data-table" style="font-size:11.5px;border:1px solid #334155;">
+            <thead>
+              <tr>
+                <th>SR NO</th><th>CLIENT NAME</th><th>MOBILE</th><th>LOAN AMT</th><th>DISB DATE</th>
+                <th>INST. NO</th><th>T.OUT AMT.</th><th>NPA</th><th>DUE AMOUNT</th><th>COLLTD AMOUNT</th><th>SIGN.</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || `<tr><td colspan="11" class="empty-state">No active loans in this center.</td></tr>`}
+              <tr style="background:#F1F5F9;font-weight:800;">
+                <td colspan="6" style="text-align:center;">TOTAL</td>
+                <td>${fmtNum(totOut)}</td>
+                <td>${fmtNum(totNpa)}</td>
+                <td>${fmtNum(totDue)}</td>
+                <td>${fmtNum(totCol)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11px;color:#475569;margin-top:10px;">This is computer generated cds audit is required.</div>
+      </div>`, `<button class="btn btn-outline" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print / Save PDF</button>`);
   }
 
 </script>
