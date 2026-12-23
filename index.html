@@ -267,8 +267,8 @@
     .doc-preview-img { max-width: 100%; max-height: 110px; border-radius: 6px; margin-top: 5px; display: block; border: 1px solid var(--border); }
     @media print {
       body * { visibility: hidden; }
-      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea * { visibility: visible; }
-      #passbookPrintArea, #collectionPrintArea {
+      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea * { visibility: visible; }
+      #passbookPrintArea, #collectionPrintArea, #loanLedgerPrintArea {
         position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important;
         padding: 12px !important; background: #fff !important; border: none !important;
       }
@@ -547,7 +547,7 @@
         <div class="tn-item">
           <button class="tn-btn"><i class="fa-solid fa-indian-rupee-sign"></i> LOAN ▾</button>
           <div class="tn-drop">
-            <button class="tn-link" onclick="openView('loans')">&gt; Loan Statement</button>
+            <button class="tn-link" onclick="openView('loan_ledger')">&gt; Loan Statement</button>
             <button class="tn-link" onclick="openView('loan_report', 'Branch Disbursement')">&gt; Branch Disbursement</button>
             <button class="tn-link" onclick="openView('loan_report', 'Centers Disbursement')">&gt; Centers Disbursement</button>
             <button class="tn-link" onclick="openView('loan_report', 'Clients Disbursement')">&gt; Clients Disbursement</button>
@@ -938,6 +938,7 @@
       case "consumer_products": return renderConsumerProducts(root);
       case "pending_grt": return renderPendingGrt(root);
       case "loans": return renderLoans(root);
+      case "loan_ledger": return renderLoanLedger(root);
       case "loan_report": return renderLoanReport(root, currentSub);
       case "npa": return renderNPA(root, currentSub || "Arrear Clients");
       case "collections": return renderCollections(root);
@@ -1436,18 +1437,218 @@
       return;
     }
 
-    let rows = DB.centers;
-    if (title === "Closed Centers") rows = DB.centers.filter(c => c.status === "closed");
-    if (title === "Black Listed Centers") rows = DB.centers.filter(c => c.status === "blacklisted");
-    if (title === "Arrear Mark Centers") rows = DB.centers.filter(c => c.status === "arrear");
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-people-roof"></i> Center Report — ${esc(title)} (${rows.length})</div>
-      <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('${esc(title)}', DB.centers)">Export CSV</button><button class="btn btn-primary btn-sm" onclick="openCenterModal()">+ New Center</button></div></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Center Code</th><th>Center Name</th><th>Branch</th><th>Officer</th><th>Meeting</th><th>Clients</th><th>Rating</th><th>Status</th></tr></thead><tbody>
-        ${rows.length ? rows.map(c => {
-          const cnt = DB.members.filter(m => m.center_name === c.center_name).length;
-          return `<tr><td><b>${esc(c.center_code)}</b></td><td>${esc(c.center_name)}</td><td>${esc(c.branch_name)}</td><td>${esc(c.field_officer)}</td><td>${esc(c.meeting_day)} ${esc(c.meeting_time)}</td><td>${cnt}</td><td><span class="badge badge-orange">${esc(c.rating||'A')}</span></td><td><span class="badge badge-success">${esc(c.status)}</span></td></tr>`;
-        }).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(title)}.</td></tr>`}
-      </tbody></table></div></div>`;
+    // 4. RATED CENTERS -> CENTERS RATED PORTFOLIO (Screenshot 38)
+    if (title === "Rated Centers") {
+      root.innerHTML = `
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTERS RATED PORTFOLIO</div>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('centers_rated_portfolio', getRatedPortfolioRows())"><i class="fa-solid fa-download"></i> Download</button>
+          </div>
+          <div class="box-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+              <div class="form-group">
+                <label>Branch Name</label>
+                <select id="crp_br" class="input" onchange="onRatedBranchChange()">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Center Name</label>
+                <select id="crp_ctr" class="input" onchange="filterRatedPortfolio()">
+                  <option value="ALL">ALL</option>
+                  ${centerOptions()}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Rating</label>
+                <div style="display:flex;gap:6px;">
+                  <select id="crp_rat" class="input" onchange="filterRatedPortfolio()">
+                    <option value="ALL">ALL</option>
+                    <option value="Good">Good</option>
+                    <option value="Average">Average</option>
+                    <option value="Poor">Poor</option>
+                    <option value="Risk Center">Risk Center</option>
+                    <option value="A+">A+</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                  </select>
+                  <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterRatedPortfolio()">Find</button>
+                </div>
+              </div>
+            </div>
+            <div id="crp_results"></div>
+          </div>
+        </div>`;
+      filterRatedPortfolio();
+      return;
+    }
+
+    // 5. CLOSED CENTERS / BLACK LISTED CENTERS / ARREAR MARK CENTERS (Screenshots 36 & 37)
+    window._centerStatusReportTitle = title;
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">${esc(title.toUpperCase())}</div>
+          <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('${esc(title)}', getStatusMarkedCenters())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+            <div class="form-group" style="min-width:260px;">
+              <label>Branch Name</label>
+              <div style="display:flex;gap:6px;">
+                <select id="smc_br" class="input" onchange="filterStatusMarkedCenters()">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+                <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterStatusMarkedCenters()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="smc_results"></div>
+        </div>
+      </div>`;
+    filterStatusMarkedCenters();
+  }
+
+  function getStatusMarkedCenters() {
+    const title = window._centerStatusReportTitle || "";
+    const br = document.getElementById("smc_br")?.value || "ALL";
+    return DB.centers.filter(c => {
+      if (br !== "ALL" && c.branch_name !== br) return false;
+      const st = (c.status || "").toLowerCase();
+      if (title === "Closed Centers") return st === "closed";
+      if (title === "Black Listed Centers") return st === "blacklisted";
+      if (title === "Arrear Mark Centers") return st === "arrear";
+      return true;
+    });
+  }
+
+  function filterStatusMarkedCenters() {
+    const rows = getStatusMarkedCenters();
+    const wrap = document.getElementById("smc_results");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table" style="border:1px solid #DC2626;font-size:12px;">
+          <thead>
+            <tr style="background:#EFF6FF;">
+              <th>CENTER ID</th><th>CENTER NAME</th><th>START DATE</th><th>CLOSE DATE</th><th>DAYS</th><th>TIME</th><th>FULL ADDRESS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(c => {
+              const startDt = (c.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
+              const closeDt = (c.status || "").toLowerCase() === "closed" ? (c.updated_at || todayISO()).split("T")[0].split("-").reverse().join("/") : "";
+              return `<tr style="border-bottom:1px solid #FCA5A5;">
+                <td>${esc(c.center_code)}</td>
+                <td><b>${esc(c.center_name)}</b></td>
+                <td>${esc(startDt)}</td>
+                <td>${esc(closeDt)}</td>
+                <td>${esc(c.meeting_day || '')}</td>
+                <td>${esc(c.meeting_time || '')}</td>
+                <td>${esc(c.address || '-')}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function onRatedBranchChange() {
+    const br = document.getElementById("crp_br")?.value || "ALL";
+    const ctrSel = document.getElementById("crp_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_name)}</option>`).join("");
+    }
+    filterRatedPortfolio();
+  }
+
+  function getRatedPortfolioRows() {
+    const br = document.getElementById("crp_br")?.value || "ALL";
+    const ctr = document.getElementById("crp_ctr")?.value || "ALL";
+    const rat = document.getElementById("crp_rat")?.value || "ALL";
+    const groups = new Map();
+
+    DB.loans.filter(l => (l.status === "Active" || l.status === "NPA")).forEach(l => {
+      if (br !== "ALL" && l.branch_name !== br) return;
+      if (ctr !== "ALL" && l.center_name !== ctr) return;
+      const cObj = DB.centers.find(c => c.center_name === l.center_name) || {};
+      const cRating = cObj.rating || "Good";
+      if (rat !== "ALL" && cRating.toLowerCase() !== rat.toLowerCase()) return;
+
+      const prodName = l.loan_type || "Group Loan";
+      const pObj = DB.loan_products.find(p => p.product_name === prodName || p.loan_type === prodName);
+      const prodCode = pObj ? pObj.product_code : ("PRD-" + (l.tenure_weeks || 26));
+      const fullProdName = pObj ? pObj.product_name : `${prodName} (${l.tenure_weeks || 26} EMI)`;
+
+      const key = `${l.center_name || '-'}||${prodCode}`;
+      const totPay = Number(l.total_payable || 0);
+      const totPaid = Number(l.total_paid || 0);
+      const totPr = Number(l.principal_amount || 0);
+      const totOuts = Math.max(0, totPay - totPaid);
+      const prOuts = Math.max(0, totPr - totPaid);
+      const intOuts = Math.max(0, totOuts - prOuts);
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          center_id: cObj.center_code || "CTR",
+          center_name: l.center_name || "-",
+          product_code: prodCode,
+          product_name: fullProdName,
+          rating: cRating,
+          prn_outs: 0,
+          int_outs: 0
+        });
+      }
+      const g = groups.get(key);
+      g.prn_outs += prOuts;
+      g.int_outs += intOuts;
+    });
+
+    return Array.from(groups.values());
+  }
+
+  function filterRatedPortfolio() {
+    const rows = getRatedPortfolioRows();
+    const wrap = document.getElementById("crp_results");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const totPrn = rows.reduce((s, r) => s + r.prn_outs, 0);
+    const totInt = rows.reduce((s, r) => s + r.int_outs, 0);
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table" style="border:1px solid #DC2626;font-size:12px;">
+          <thead>
+            <tr style="background:#EFF6FF;">
+              <th>CENTER ID</th><th>CENTER NAME</th><th>PRODUCT CODE</th><th>PRODUCT NAME</th><th>RATING</th><th>PRN OUTS</th><th>INT OUTS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr style="border-bottom:1px solid #FCA5A5;">
+                <td>${esc(r.center_id)}</td>
+                <td><b>${esc(r.center_name)}</b></td>
+                <td>${esc(r.product_code)}</td>
+                <td>${esc(r.product_name)}</td>
+                <td>${esc(r.rating)}</td>
+                <td>${fmtNum(r.prn_outs)}</td>
+                <td>${fmtNum(r.int_outs)}</td>
+              </tr>`).join("")}
+            <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #334155;">
+              <td>Total</td><td></td><td></td><td>Total :${fmtNum(totPrn + totInt)}</td><td></td><td>${fmtNum(totPrn)}</td><td>${fmtNum(totInt)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>`;
   }
 
   function onCenterClientsBranchChange() {
@@ -2256,6 +2457,10 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderLoanReport(root, reportName) {
+    if (reportName === "Branch Disbursement") return renderBranchDisbursementReport(root);
+    if (reportName === "Centers Disbursement") return renderCenterDisbursementReport(root);
+    if (reportName === "Clients Disbursement") return renderClientDisbursementReport(root);
+
     let rows = DB.loans;
     if (reportName === "Closed Loan A/c") rows = DB.loans.filter(l => l.status === "Closed");
     if (reportName === "Pre-Closed Loan") rows = DB.loans.filter(l => l.status === "Pre-Closed");
@@ -4000,7 +4205,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       <div class="box">
         <div class="box-head">
           <div class="box-title" style="text-transform:none;font-size:15px;">
-            Pending GRT &nbsp;<span id="pgrt_count" style="background:#FCE7F3;color:#9D174D;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700;">: 0</span>
+            Pending GRT &nbsp;<span id="pgrt_count" style="background:#FCE7F3;color:#BE123C;padding:2px 10px;border-radius:4px;font-size:12px;font-weight:700;">0 results found</span>
           </div>
           <button class="btn btn-primary btn-sm" onclick="openCgtModal()">+ Add CGT / GRT</button>
         </div>
@@ -4046,26 +4251,37 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     });
 
     const cntEl = document.getElementById("pgrt_count");
-    if (cntEl) cntEl.textContent = `: ${rows.length}`;
+    if (cntEl) cntEl.textContent = `${rows.length} results found`;
 
-    document.getElementById("pgrt_table").innerHTML = `
-      <table class="data-table">
+    const wrap = document.getElementById("pgrt_table");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #DC2626;font-size:12px;">
         <thead>
-          <tr><th>SL</th><th>ID</th><th>ENROLL</th><th>FULL NAME</th><th>MOBILE</th><th>VILLAGE</th><th>GROUP</th><th>AADHAR</th><th>TYPE</th></tr>
+          <tr style="background:#EFF6FF;">
+            <th>SR.</th><th>ID</th><th>ENROLL</th><th>FULL NAME</th><th>MOBILE</th><th>VILLAGE</th><th>Group</th><th>AADHAR</th><th>TYPE</th>
+          </tr>
         </thead>
         <tbody>
-          ${rows.length ? rows.map((m, i) => `
-            <tr>
+          ${rows.map((m, i) => {
+            const enrDt = (m.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
+            const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+            return `<tr style="border-bottom:1px solid #FCA5A5;">
               <td>${i + 1}</td>
-              <td><b>${esc(m.member_code)}</b></td>
-              <td>${esc((m.created_at || todayISO()).split("T")[0])}</td>
-              <td><b>${esc(m.full_name)}</b> ${m.guardian_name ? 'W/O ' + esc(m.guardian_name) : ''}</td>
-              <td>${esc(m.phone || '-')}</td>
-              <td>${esc(m.address || '-')}</td>
-              <td>${esc(m.group_name || '-')}</td>
-              <td>${esc(m.aadhaar_no || '-')}</td>
-              <td><span class="badge badge-orange">GROUP</span></td>
-            </tr>`).join("") : `<tr><td colspan="9" class="empty-state">Records not found</td></tr>`}
+              <td>${esc(m.member_code)}</td>
+              <td>${esc(enrDt)}</td>
+              <td><b>${esc(fullLabel)}</b></td>
+              <td>${esc(m.phone || '')}</td>
+              <td>${esc(m.address || '')}</td>
+              <td>${esc(m.group_name || '')}</td>
+              <td>${esc(m.aadhaar_no || '')}</td>
+              <td>GROUP</td>
+            </tr>`;
+          }).join("")}
         </tbody>
       </table>`;
   }
@@ -4791,6 +5007,632 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           </tbody>
         </table>
       </div>`;
+  }
+
+
+  // =========================================================================
+  // 19. LOAN LEDGER & DISBURSEMENT REPORTS (SCREENSHOTS 39, 40, 41, 42)
+  // =========================================================================
+
+  // --- LOAN LEDGER / LOAN STATEMENT (Screenshot 39) ---
+  function renderLoanLedger(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14px;font-weight:700;color:#475569;">LOAN LEDGER</div>
+          <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.4fr 1.3fr;gap:12px;align-items:end;margin-bottom:16px;" class="no-print">
+            <div class="form-group">
+              <label>Branches</label>
+              <select id="ll_br" class="input" onchange="onLoanLedgerBranchChange()">
+                <option value="ALL">ALL</option>
+                ${DB.branches.map(b => `<option value="${esc(b.branch_name)}">${esc(b.branch_code || '')}-${esc(b.branch_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers</label>
+              <select id="ll_ctr" class="input" onchange="onLoanLedgerCenterChange()"></select>
+            </div>
+            <div class="form-group">
+              <label>Clients</label>
+              <select id="ll_cli" class="input" onchange="onLoanLedgerClientChange()"></select>
+            </div>
+            <div class="form-group">
+              <label>Loan Accounts</label>
+              <select id="ll_loan" class="input" onchange="renderLoanLedgerBody()"></select>
+            </div>
+          </div>
+
+          <div id="loanLedgerPrintArea"></div>
+        </div>
+      </div>`;
+    onLoanLedgerBranchChange();
+  }
+
+  function onLoanLedgerBranchChange() {
+    const br = document.getElementById("ll_br")?.value || "ALL";
+    const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+    const ctrSel = document.getElementById("ll_ctr");
+    if (ctrSel) {
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} - ${esc(c.center_name)}</option>`).join("");
+    }
+    onLoanLedgerCenterChange();
+  }
+
+  function onLoanLedgerCenterChange() {
+    const br = document.getElementById("ll_br")?.value || "ALL";
+    const ctr = document.getElementById("ll_ctr")?.value || "ALL";
+    const mems = DB.members.filter(m => (br === "ALL" || m.branch_name === br) && (ctr === "ALL" || m.center_name === ctr));
+    const cliSel = document.getElementById("ll_cli");
+    if (cliSel) {
+      cliSel.innerHTML = mems.length
+        ? `<option value="ALL">ALL CLIENTS</option>` + mems.map((m, i) => `<option value="${esc(m.full_name)}">${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</option>`).join("")
+        : `<option value="">-- No clients --</option>`;
+    }
+    onLoanLedgerClientChange();
+  }
+
+  function onLoanLedgerClientChange() {
+    const br = document.getElementById("ll_br")?.value || "ALL";
+    const ctr = document.getElementById("ll_ctr")?.value || "ALL";
+    const cli = document.getElementById("ll_cli")?.value || "ALL";
+    const loans = DB.loans.filter(l =>
+      (br === "ALL" || l.branch_name === br) &&
+      (ctr === "ALL" || l.center_name === ctr) &&
+      (!cli || cli === "ALL" || l.member_name === cli)
+    );
+    const loanSel = document.getElementById("ll_loan");
+    if (loanSel) {
+      loanSel.innerHTML = loans.length
+        ? loans.map(l => {
+            const bal = Math.max(0, Number(l.total_payable || 0) - Number(l.total_paid || 0));
+            return `<option value="${esc(l.loan_no)}">${esc(l.loan_no)} Loan ${fmtNum(l.principal_amount)} Bal: ${fmtNum(bal)}</option>`;
+          }).join("")
+        : `<option value="">-- No loan accounts --</option>`;
+    }
+    renderLoanLedgerBody();
+  }
+
+  function renderLoanLedgerBody() {
+    const loanNo = document.getElementById("ll_loan")?.value || "";
+    const area = document.getElementById("loanLedgerPrintArea");
+    const loan = DB.loans.find(l => l.loan_no === loanNo);
+    if (!loan) {
+      area.innerHTML = `<div style="border:1px solid #94A3B8;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#475569;">No loan account selected. Add or approve a loan to view its Loan Ledger.</div>`;
+      return;
+    }
+
+    const member = DB.members.find(m => m.full_name === loan.member_name) || {};
+    const colls = DB.collections.filter(c => c.loan_no === loan.loan_no);
+    const principal = Number(loan.principal_amount || 0);
+    const totalPayable = Number(loan.total_payable || principal);
+    const totalInterest = Math.max(0, totalPayable - principal);
+    const totalPaid = Number(loan.total_paid || 0);
+    const totalOuts = Math.max(0, totalPayable - totalPaid);
+    const prOuts = Math.max(0, principal - totalPaid);
+    const intOuts = Math.max(0, totalOuts - prOuts);
+    const weeks = Math.max(1, Number(loan.tenure_weeks || 26));
+    const emi = Math.max(1, Number(loan.emi_amount || Math.round(totalPayable / weeks)));
+    const paidInst = Math.floor(totalPaid / emi);
+
+    const disbISO = (loan.disbursement_date || loan.created_at || todayISO()).split("T")[0];
+    const disbDisp = disbISO.split("-").reverse().join("/");
+    const expDateObj = new Date(disbISO);
+    expDateObj.setDate(expDateObj.getDate() + weeks * 7);
+    const expDisp = expDateObj.toISOString().split("T")[0].split("-").reverse().join("/");
+    const actualPaidup = (loan.status === "Closed" || loan.status === "Pre-Closed")
+      ? ((colls[0]?.collection_date || todayISO()).split("-").reverse().join("/"))
+      : "";
+
+    const isArrear = Number(loan.overdue_days || 0) > 0;
+    const prArrear = isArrear ? Math.min(prOuts, Math.round(emi * 0.82)) : 0;
+    const intArrear = isArrear ? Math.min(intOuts, Math.max(0, emi - prArrear)) : 0;
+    const fullNameDisp = member.guardian_name ? `${loan.member_name} W/O ${member.guardian_name}` : loan.member_name;
+    const addrDisp = `${member.address || loan.center_name || '-'} ${loan.branch_name ? '- ' + loan.branch_name : ''}${member.phone ? ' - ' + member.phone : ''}`;
+
+    let runBal = totalPayable;
+    const ledgerRowsHtml = [...colls].reverse().map((c, idx) => {
+      const amt = Number(c.amount_paid || 0);
+      const prPart = Math.round(amt * (principal / Math.max(1, totalPayable)));
+      const intPart = Math.max(0, amt - prPart);
+      runBal = Math.max(0, runBal - amt);
+      return `<tr>
+        <td>${idx + 1}</td>
+        <td>${esc((c.collection_date || '').split('-').reverse().join('/'))}</td>
+        <td><b>${esc(c.receipt_no)}</b></td>
+        <td>${fmtNum(prPart)}</td>
+        <td>${fmtNum(intPart)}</td>
+        <td style="color:var(--success);font-weight:700;">${fmtNum(amt)}</td>
+        <td><b>${fmtNum(runBal)}</b></td>
+        <td>${esc(c.payment_mode || 'Cash')}</td>
+        <td>${esc(c.collected_by || '-')}</td>
+      </tr>`;
+    }).join("");
+
+    area.innerHTML = `
+      <h4 style="font-size:14px;font-weight:800;color:#0F172A;margin-bottom:10px;">Loan Information</h4>
+      <div class="table-wrap" style="max-width:760px;margin-bottom:18px;">
+        <table class="data-table" style="border:1px solid #CBD5E1;font-size:12.5px;">
+          <tbody>
+            <tr><td style="width:24%;color:#475569;">Full Name</td><td colspan="3"><b>${esc(fullNameDisp)}</b></td></tr>
+            <tr><td style="color:#475569;">Address</td><td colspan="3"><b>${esc(addrDisp)}</b></td></tr>
+            <tr>
+              <td style="color:#475569;">Loan ID</td>
+              <td colspan="3">
+                <b>${esc(loan.loan_no)}</b> &nbsp;
+                <a href="javascript:void(0)" style="color:#0284C7;text-decoration:none;font-weight:600;" onclick="openPassbookModal('${esc(loan.loan_no)}')">(View Loan Chart)</a>
+              </td>
+            </tr>
+            <tr><td style="color:#475569;">Loan Product</td><td colspan="3"><b>${esc(loan.loan_type || 'Group Loan')} / Total Installment-${weeks}</b></td></tr>
+            <tr>
+              <td style="color:#475569;">Disbursement Date</td><td><b>${esc(disbDisp)}</b></td>
+              <td style="width:26%;color:#475569;">Loan Amount</td><td><b>${fmtNum(principal)}</b></td>
+            </tr>
+            <tr>
+              <td style="color:#475569;">Loan Duration</td><td><b>${weeks} / ${paidInst}</b></td>
+              <td style="color:#475569;">Expected Paidup Date</td><td><b>${esc(expDisp)}</b></td>
+            </tr>
+            <tr>
+              <td style="color:#475569;">Actual Paidup Date:</td><td><b>${esc(actualPaidup)}</b></td>
+              <td style="color:#475569;">Total Interest Expected:</td><td><b>${fmtNum(totalInterest)}</b></td>
+            </tr>
+            <tr>
+              <td style="color:#475569;">Principal OutStanding</td><td><b>${fmtNum(prOuts)}</b></td>
+              <td style="color:#475569;">Interest OutStanding</td><td><b>${fmtNum(intOuts)}</b></td>
+            </tr>
+            <tr>
+              <td style="color:#475569;">Principal Arrear</td><td><b>${fmtNum(prArrear)}</b></td>
+              <td style="color:#475569;">Interest Arrear</td><td><b>${fmtNum(intArrear)}</b></td>
+            </tr>
+            <tr><td style="color:#475569;">Other's Fix Recurring</td><td colspan="3"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="font-size:13.5px;font-weight:800;color:#0F172A;margin-bottom:8px;">Ledger : ${esc(loan.loan_no)}</div>
+      <div class="table-wrap">
+        <table class="data-table" style="border:1px solid #CBD5E1;font-size:12px;">
+          <thead>
+            <tr style="background:#EFF6FF;">
+              <th>INST #</th><th>DATE</th><th>RECEIPT NO</th><th>PRINCIPAL</th><th>INTEREST</th><th>TOTAL PAID</th><th>BALANCE</th><th>MODE</th><th>COLLECTED BY</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ledgerRowsHtml || `<tr><td colspan="9" class="empty-state">No installments collected yet for this loan.</td></tr>`}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  // --- BRANCH DISBURSEMENT REPORT (Screenshot 40) ---
+  function renderBranchDisbursementReport(root) {
+    const startDt = new Date(new Date().getFullYear(), new Date().getMonth() - 3, 1).toISOString().split("T")[0];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">
+            Branch Disbursement &nbsp;<span id="bd_cnt" style="background:#FCE7F3;color:#BE123C;padding:2px 10px;border-radius:4px;font-size:12px;font-weight:700;">0 results found</span>
+          </div>
+          <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('branch_disbursement', getBranchDisbRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="bd_br" class="input" onchange="filterBranchDisbursement()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="bd_from" class="input" value="${startDt}" onchange="filterBranchDisbursement()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="bd_to" class="input" value="${todayISO()}" onchange="filterBranchDisbursement()" />
+                <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterBranchDisbursement()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="bd_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterBranchDisbursement();
+  }
+
+  function getBranchDisbRows() {
+    const br = document.getElementById("bd_br")?.value || "ALL";
+    const fromDt = document.getElementById("bd_from")?.value || "";
+    const toDt = document.getElementById("bd_to")?.value || "";
+    const map = new Map();
+
+    DB.loans.filter(l => l.status !== "Rejected").forEach(l => {
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (br !== "ALL" && l.branch_name !== br) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const bObj = DB.branches.find(b => b.branch_name === l.branch_name) || {};
+      const key = `${l.branch_name || 'MAIN'}||${dt}`;
+      const amt = Number(l.principal_amount || 0);
+      const totPay = Number(l.total_payable || amt);
+      const expInt = Math.max(0, totPay - amt);
+      const lpf = Math.round(amt * 0.01);
+      const inc = 0;
+      const gst = Number((lpf * 0.18).toFixed(2));
+      const paid = Number(l.total_paid || 0);
+      const tBal = Math.max(0, totPay - paid);
+      const pOuts = Math.max(0, amt - paid);
+      const intOuts = Math.max(0, tBal - pOuts);
+
+      if (!map.has(key)) {
+        map.set(key, {
+          branch_id: bObj.branch_code || "BR-01",
+          branch_name: l.branch_name || "MAIN",
+          db_date: dt,
+          db_amount: 0, exp_interest: 0, portfolio: 0, num_loan: 0,
+          lpf: 0, inc: 0, gst: 0, p_outs: 0, int_outs: 0, t_balance: 0
+        });
+      }
+      const r = map.get(key);
+      r.db_amount += amt; r.exp_interest += expInt; r.portfolio += totPay; r.num_loan += 1;
+      r.lpf += lpf; r.inc += inc; r.gst = Number((r.gst + gst).toFixed(2));
+      r.p_outs += pOuts; r.int_outs += intOuts; r.t_balance += tBal;
+    });
+    return Array.from(map.values()).sort((a, b) => a.db_date.localeCompare(b.db_date));
+  }
+
+  function filterBranchDisbursement() {
+    const rows = getBranchDisbRows();
+    const cntEl = document.getElementById("bd_cnt");
+    if (cntEl) cntEl.textContent = `${rows.length} results found`;
+    const wrap = document.getElementById("bd_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #DC2626;font-size:11.5px;">
+        <thead>
+          <tr style="background:#EFF6FF;">
+            <th>SR.</th><th>BRANCH ID</th><th>BRANCH NAME</th><th>DB DATE</th><th>DB AMOUNT</th><th>EXP.INTEREST</th>
+            <th>PORTFOLIO</th><th>NUM LOAN</th><th>LPF</th><th>INC</th><th>GST</th><th>P.OUTS</th><th>INT.OUTS</th><th>T.BALANCE</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr style="border-bottom:1px solid #FCA5A5;">
+              <td>${i + 1}</td>
+              <td>${esc(r.branch_id)}</td>
+              <td><b>${esc(r.branch_name)}</b></td>
+              <td>${esc(r.db_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.db_amount)}</td>
+              <td>${fmtNum(r.exp_interest)}</td>
+              <td style="background:#E0F2FE;font-weight:700;">${fmtNum(r.portfolio)}</td>
+              <td>${r.num_loan}</td>
+              <td>${fmtNum(r.lpf)}</td>
+              <td>${fmtNum(r.inc)}</td>
+              <td>${r.gst}</td>
+              <td>${fmtNum(r.p_outs)}</td>
+              <td>${fmtNum(r.int_outs)}</td>
+              <td style="background:#E0F2FE;font-weight:700;">${fmtNum(r.t_balance)}</td>
+            </tr>`).join("")}
+          <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #334155;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${fmtNum(sum('db_amount'))}</td>
+            <td>${fmtNum(sum('exp_interest'))}</td>
+            <td style="background:#BAE6FD;">${fmtNum(sum('portfolio'))}</td>
+            <td>${sum('num_loan')}</td>
+            <td>${fmtNum(sum('lpf'))}</td>
+            <td>${fmtNum(sum('inc'))}</td>
+            <td>${sum('gst').toFixed(2)}</td>
+            <td>${fmtNum(sum('p_outs'))}</td>
+            <td>${fmtNum(sum('int_outs'))}</td>
+            <td style="background:#BAE6FD;">${fmtNum(sum('t_balance'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- CENTER WISE DISBURSEMENT REPORT (Screenshot 41) ---
+  function renderCenterDisbursementReport(root) {
+    const startDt = new Date(new Date().getFullYear(), new Date().getMonth() - 3, 1).toISOString().split("T")[0];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTER WISE DISBURSEMENT</div>
+          <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('center_wise_disbursement', getCenterDisbRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.1fr 1fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="cd_br" class="input" onchange="onCenterDisbBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center Name</label>
+              <select id="cd_ctr" class="input" onchange="filterCenterDisbursement()">
+                <option value="ALL">ALL</option>
+                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="cd_from" class="input" value="${startDt}" onchange="filterCenterDisbursement()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="cd_to" class="input" value="${todayISO()}" onchange="filterCenterDisbursement()" />
+                <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterCenterDisbursement()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="cd_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterCenterDisbursement();
+  }
+
+  function onCenterDisbBranchChange() {
+    const br = document.getElementById("cd_br")?.value || "ALL";
+    const ctrSel = document.getElementById("cd_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterCenterDisbursement();
+  }
+
+  function getCenterDisbRows() {
+    const br = document.getElementById("cd_br")?.value || "ALL";
+    const ctr = document.getElementById("cd_ctr")?.value || "ALL";
+    const fromDt = document.getElementById("cd_from")?.value || "";
+    const toDt = document.getElementById("cd_to")?.value || "";
+    const map = new Map();
+
+    DB.loans.filter(l => l.status !== "Rejected").forEach(l => {
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (br !== "ALL" && l.branch_name !== br) return;
+      if (ctr !== "ALL" && l.center_name !== ctr) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const cObj = DB.centers.find(c => c.center_name === l.center_name) || {};
+      const key = `${l.center_name || 'DEFAULT'}||${dt}`;
+      const amt = Number(l.principal_amount || 0);
+      const totPay = Number(l.total_payable || amt);
+      const expInt = Math.max(0, totPay - amt);
+      const lpf = Math.round(amt * 0.01);
+      const gst = Number((lpf * 0.18).toFixed(2));
+      const paid = Number(l.total_paid || 0);
+      const tBal = Math.max(0, totPay - paid);
+      const pOuts = Math.max(0, amt - paid);
+      const intOuts = Math.max(0, tBal - pOuts);
+
+      if (!map.has(key)) {
+        map.set(key, {
+          center_id: cObj.center_code || "CTR",
+          center_name: l.center_name || "-",
+          db_date: dt,
+          db_amount: 0, exp_interest: 0, portfolio: 0, num_loan: 0,
+          lpf: 0, gst: 0, p_outs: 0, int_outs: 0, t_balance: 0
+        });
+      }
+      const r = map.get(key);
+      r.db_amount += amt; r.exp_interest += expInt; r.portfolio += totPay; r.num_loan += 1;
+      r.lpf += lpf; r.gst = Number((r.gst + gst).toFixed(2));
+      r.p_outs += pOuts; r.int_outs += intOuts; r.t_balance += tBal;
+    });
+    return Array.from(map.values()).sort((a, b) => a.db_date.localeCompare(b.db_date));
+  }
+
+  function filterCenterDisbursement() {
+    const rows = getCenterDisbRows();
+    const wrap = document.getElementById("cd_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #DC2626;font-size:11.5px;">
+        <thead>
+          <tr style="background:#EFF6FF;">
+            <th>SR.</th><th>CENTER ID</th><th>CENTER NAME</th><th>DB DATE</th><th>DB AMOUNT</th><th>EXP.INTEREST</th>
+            <th>PORTFOLIO</th><th>NUM LOAN</th><th>LPF</th><th>GST</th><th>P.OUTS</th><th>INT.OUTS</th><th>T.BALANCE</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr style="border-bottom:1px solid #FCA5A5;">
+              <td>${i + 1}</td>
+              <td>${esc(r.center_id)}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td>${esc(r.db_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.db_amount)}</td>
+              <td>${fmtNum(r.exp_interest)}</td>
+              <td style="background:#E0F2FE;font-weight:700;">${fmtNum(r.portfolio)}</td>
+              <td>${r.num_loan}</td>
+              <td>${fmtNum(r.lpf)}</td>
+              <td>${r.gst}</td>
+              <td>${fmtNum(r.p_outs)}</td>
+              <td>${fmtNum(r.int_outs)}</td>
+              <td style="background:#E0F2FE;font-weight:700;">${fmtNum(r.t_balance)}</td>
+            </tr>`).join("")}
+          <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #334155;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${fmtNum(sum('db_amount'))}</td>
+            <td>${fmtNum(sum('exp_interest'))}</td>
+            <td style="background:#BAE6FD;">${fmtNum(sum('portfolio'))}</td>
+            <td>${sum('num_loan')}</td>
+            <td>${fmtNum(sum('lpf'))}</td>
+            <td>${sum('gst').toFixed(2)}</td>
+            <td>${fmtNum(sum('p_outs'))}</td>
+            <td>${fmtNum(sum('int_outs'))}</td>
+            <td style="background:#BAE6FD;">${fmtNum(sum('t_balance'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- CLIENT DISBURSEMENT REPORT (Screenshot 42) ---
+  function renderClientDisbursementReport(root) {
+    const startDt = new Date(new Date().getFullYear(), new Date().getMonth() - 3, 1).toISOString().split("T")[0];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">CLIENT DISBURSEMENT</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('mcd_data', getClientDisbRows())"><i class="fa-solid fa-download"></i> MCD Data</button>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('client_disbursement', getClientDisbRows())"><i class="fa-solid fa-download"></i> Download</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.1fr 0.9fr 0.9fr 1.3fr;gap:10px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch name</label>
+              <select id="cld_br" class="input" onchange="onClientDisbBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers Name</label>
+              <select id="cld_ctr" class="input" onchange="filterClientDisbursement()">
+                <option value="ALL">ALL</option>
+                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="cld_from" class="input" value="${startDt}" onchange="filterClientDisbursement()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <input type="date" id="cld_to" class="input" value="${todayISO()}" onchange="filterClientDisbursement()" />
+            </div>
+            <div class="form-group">
+              <label>Name</label>
+              <div style="display:flex;gap:5px;">
+                <input id="cld_name" class="input" placeholder="Search Name" onkeydown="if(event.key==='Enter') filterClientDisbursement()" />
+                <button class="btn" style="background:#2563EB;color:#fff;padding:8px 14px;" onclick="filterClientDisbursement()">View</button>
+              </div>
+            </div>
+          </div>
+          <div id="cld_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterClientDisbursement();
+  }
+
+  function onClientDisbBranchChange() {
+    const br = document.getElementById("cld_br")?.value || "ALL";
+    const ctrSel = document.getElementById("cld_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterClientDisbursement();
+  }
+
+  function getClientDisbRows() {
+    const br = document.getElementById("cld_br")?.value || "ALL";
+    const ctr = document.getElementById("cld_ctr")?.value || "ALL";
+    const fromDt = document.getElementById("cld_from")?.value || "";
+    const toDt = document.getElementById("cld_to")?.value || "";
+    const q = (document.getElementById("cld_name")?.value || "").trim().toLowerCase();
+
+    return DB.loans.filter(l => {
+      if (l.status === "Rejected") return false;
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      if (ctr !== "ALL" && l.center_name !== ctr) return false;
+      if (fromDt && dt < fromDt) return false;
+      if (toDt && dt > toDt) return false;
+      if (q && !(l.member_name + " " + (l.loan_no || "")).toLowerCase().includes(q)) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const insRec = DB.insurance.find(i => i.loan_no === l.loan_no || i.member_name === l.member_name);
+      const amt = Number(l.principal_amount || 0);
+      const fee = Math.round(amt * 0.01);
+      const ins = insRec ? Number(insRec.premium_amount || 0) : 0;
+      const gst = Number((fee * 0.18).toFixed(2));
+      const pOuts = Math.max(0, amt - Number(l.total_paid || 0));
+      return {
+        branch: l.branch_name || "-",
+        center_name: l.center_name || "-",
+        client_id: m.member_code || l.loan_no,
+        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        phone: m.phone || "-",
+        db_date: (l.disbursement_date || l.created_at || todayISO()).split("T")[0],
+        db_amount: amt,
+        loan_fee: fee,
+        insurance: ins,
+        gst,
+        p_outs: pOuts
+      };
+    });
+  }
+
+  function filterClientDisbursement() {
+    const rows = getClientDisbRows();
+    const wrap = document.getElementById("cld_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const fmtDec = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const totAmt = rows.reduce((s, r) => s + r.db_amount, 0);
+    const totFee = rows.reduce((s, r) => s + r.loan_fee, 0);
+    const totIns = rows.reduce((s, r) => s + r.insurance, 0);
+    const totGst = rows.reduce((s, r) => s + r.gst, 0);
+    const totPouts = rows.reduce((s, r) => s + r.p_outs, 0);
+
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #DC2626;font-size:12px;">
+        <thead>
+          <tr style="background:#EFF6FF;">
+            <th>SRN</th><th>BRANCH</th><th>CENTER NAME</th><th>CLIENT ID</th><th>CLIENT NAME</th>
+            <th>PHONE</th><th>DB DATE</th><th>DB AMOUNT</th><th>LOAN FEE</th><th>INSURANCE</th><th>GST</th><th>P.OUTS</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr style="border-bottom:1px solid #FCA5A5;">
+              <td>${i + 1}</td>
+              <td>${esc(r.branch)}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td>${esc(r.client_id)}</td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${esc(r.db_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.db_amount)}</td>
+              <td>${fmtNum(r.loan_fee)}</td>
+              <td>${fmtNum(r.insurance)}</td>
+              <td>${r.gst}</td>
+              <td><b>${fmtNum(r.p_outs)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #334155;">
+            <td colspan="6"></td>
+            <td>Total</td>
+            <td>${fmtDec(totAmt)}</td>
+            <td>${fmtDec(totFee)}</td>
+            <td>${fmtDec(totIns)}</td>
+            <td>${fmtDec(totGst)}</td>
+            <td>${fmtDec(totPouts)}</td>
+          </tr>
+        </tbody>
+      </table>`;
   }
 
 </script>
