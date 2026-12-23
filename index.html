@@ -422,12 +422,12 @@
 
         <div id="loginBox" class="hidden">
           <div class="form-group" style="margin-bottom:11px;">
-            <label>Staff Email</label>
-            <input type="email" id="loginEmail" class="input" placeholder="admin@avsmicrocredit.com" />
+            <label>Staff Login ID or Email</label>
+            <input type="text" id="loginEmail" class="input" placeholder="e.g. rahul.4f8k or admin@avsmicrocredit.com" onkeydown="if(event.key==='Enter') document.getElementById('loginPassword').focus()" />
           </div>
           <div class="form-group" style="margin-bottom:13px;">
             <label>Password</label>
-            <input type="password" id="loginPassword" class="input" placeholder="••••••••" />
+            <input type="password" id="loginPassword" class="input" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleStaffLogin()" />
           </div>
           <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:9px;" onclick="handleStaffLogin()">
             <i class="fa-solid fa-right-to-bracket"></i> Sign In to Live ERP
@@ -892,10 +892,19 @@
     document.getElementById("loginBox").classList.remove("hidden");
     toast("Database connected!", "success");
   }
+  const STAFF_LOGIN_DOMAIN = "avspragati.in";
+  function normalizeLoginToEmail(raw) {
+    const clean = String(raw || "").trim().toLowerCase();
+    if (!clean) return "";
+    if (clean.includes("@")) return clean;
+    const slug = clean.replace(/[^a-z0-9._-]/g, "");
+    return slug ? `${slug}@${STAFF_LOGIN_DOMAIN}` : "";
+  }
   async function handleStaffLogin() {
-    const email = document.getElementById("loginEmail").value.trim();
+    const rawId = document.getElementById("loginEmail").value.trim();
     const password = document.getElementById("loginPassword").value;
-    if (!email || !password) return toast("Enter email & password.", "error");
+    if (!rawId || !password) return toast("Enter Login ID / Email & Password.", "error");
+    const email = normalizeLoginToEmail(rawId);
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return toast("Login failed: " + error.message, "error");
     currentUserEmail = (data.user?.email || email).trim().toLowerCase();
@@ -2959,27 +2968,377 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     }
   }
 
+  function generateStrongPassword(len = 10) {
+    const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const lower = "abcdefghjkmnpqrstuvwxyz";
+    const nums = "23456789";
+    const syms = "@#$!";
+    let pwd = "AVS" + syms[Math.floor(Math.random() * syms.length)];
+    for (let i = 0; i < 4; i++) pwd += nums[Math.floor(Math.random() * nums.length)];
+    pwd += upper[Math.floor(Math.random() * upper.length)] + lower[Math.floor(Math.random() * lower.length)];
+    return pwd.slice(0, Math.max(8, len));
+  }
+
+  function generateStaffLoginId(fullName, staffCode) {
+    const namePart = String(fullName || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "").split(".")[0] || "staff";
+    const codeSuffix = String(staffCode || genCode("STF")).replace(/[^a-z0-9]/gi, "").toLowerCase().slice(-4) || Math.random().toString(36).slice(2, 6);
+    const shortId = `${namePart.slice(0, 12)}.${codeSuffix}`;
+    return { shortId, email: `${shortId}@${STAFF_LOGIN_DOMAIN}` };
+  }
+
   function renderStaff(root) {
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-user-tie"></i> HR &amp; Payroll — Staff Directory (${DB.staff.length})</div><button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Add Staff</button></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Name</th><th>Role</th><th>Email</th><th>Phone</th><th>Branch</th><th>Salary</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${DB.staff.length ? DB.staff.map(s => `<tr><td><b>${esc(s.staff_code||'STF-'+s.id)}</b></td><td>${esc(s.full_name)}</td><td><span class="badge badge-orange">${esc(s.role)}</span></td><td>${esc(s.email)}</td><td>${esc(s.phone)}</td><td>${esc(s.branch_name)}</td><td>${fmtINR(s.salary)}</td><td><span class="badge ${s.status==='active'?'badge-success':'badge-danger'}">${esc(s.status||'active')}</span></td><td style="white-space:nowrap;">${isCurrentUserAdmin() ? `<button class="btn btn-primary btn-sm" onclick="openUserPermissionModal(${s.id})" title="Configure Access & Role Permissions"><i class="fa-solid fa-key"></i></button> ` : ''}<button class="btn btn-outline btn-sm" onclick="openEditStaffModal(${s.id})" title="Edit Staff"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteRow('staff',${s.id})" title="Delete Staff"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("") : `<tr><td colspan="9" class="empty-state">No staff records yet.</td></tr>`}
+    const isAdmin = isCurrentUserAdmin();
+    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-user-tie"></i> HR &amp; Payroll — Staff Directory (${DB.staff.length})</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="openView('user_access')"><i class="fa-solid fa-user-shield"></i> Role &amp; Access Control</button>` : ''}
+        <button class="btn btn-primary btn-sm" onclick="openStaffModal()"><i class="fa-solid fa-user-plus"></i> + Add Staff &amp; Generate Login</button>
+      </div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Name</th><th>Role</th><th>Login ID / Email</th><th>Phone</th><th>Branch</th><th>Salary</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        ${DB.staff.length ? DB.staff.map(s => {
+          const shortLogin = s.login_id || (s.email ? s.email.split("@")[0] : "");
+          return `<tr>
+            <td><b>${esc(s.staff_code||'STF-'+s.id)}</b></td>
+            <td><b>${esc(s.full_name)}</b></td>
+            <td><span class="badge ${((s.role||'').toLowerCase()==='admin')?'badge-danger':'badge-orange'}">${esc(s.role)}</span></td>
+            <td>
+              ${shortLogin ? `<div><b style="color:#003B7A;">${esc(shortLogin)}</b></div>` : ''}
+              <small style="color:var(--muted);">${esc(s.email || 'No login ID')}</small>
+            </td>
+            <td>${esc(s.phone || '-')}</td>
+            <td>${esc(s.branch_name || '-')}</td>
+            <td>${fmtINR(s.salary)}</td>
+            <td><span class="badge ${(s.status||'active')==='active'?'badge-success':'badge-danger'}">${esc((s.status||'active').toUpperCase())}</span></td>
+            <td style="white-space:nowrap;">
+              ${isAdmin ? `<button class="btn btn-primary btn-sm" onclick="openUserPermissionModal(${s.id})" title="Configure Role & Module Access"><i class="fa-solid fa-key"></i></button> ` : ''}
+              ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="openResetStaffPasswordModal(${s.id})" title="Reset / Generate Login Password"><i class="fa-solid fa-lock"></i></button> ` : ''}
+              <button class="btn btn-outline btn-sm" onclick="openEditStaffModal(${s.id})" title="Edit Staff"><i class="fa-solid fa-pen"></i></button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStaffAndUser(${s.id})" title="Delete Staff &amp; Login ID"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="9" class="empty-state">No staff records yet. Click "+ Add Staff &amp; Generate Login".</td></tr>`}
       </tbody></table></div></div>`;
   }
+
   function openStaffModal() {
-    openModal("Add New Staff", `<div class="form-grid">
-      <div class="form-group"><label>Staff Code</label><input id="f_sc" class="input" value="${genCode('STF')}"></div>
-      <div class="form-group"><label>Full Name *</label><input id="f_sn" class="input"></div>
-      <div class="form-group"><label>Email</label><input id="f_se" class="input"></div>
-      <div class="form-group"><label>Phone</label><input id="f_sp" class="input"></div>
-      <div class="form-group"><label>Role</label><select id="f_sr"><option>Field Officer</option><option>Branch Manager</option><option>Accountant</option><option>S.O / Advisor</option><option>Viewer / Auditor</option><option>Admin</option></select></div>
-      <div class="form-group"><label>Branch</label><select id="f_sb">${branchOptions()}</select></div>
-      <div class="form-group"><label>Monthly Salary (₹)</label><input type="number" id="f_ss" class="input" value="15000"></div>
-    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveStaff()">Save Staff</button>`);
+    if (!isCurrentUserAdmin()) {
+      return toast("Access Denied: Only Administrator can add staff and create login IDs.", "error");
+    }
+    const newCode = genCode("STF");
+    const initLogin = generateStaffLoginId("staff", newCode);
+    const initPwd = generateStrongPassword(10);
+    window._staffLoginManuallyEdited = false;
+
+    openModal("Add New Staff & Generate Login ID / Password", `
+      <div class="form-grid">
+        <div class="form-group"><label>Staff Code *</label><input id="f_sc" class="input" value="${newCode}" oninput="autoRefreshStaffLogin()"></div>
+        <div class="form-group"><label>Full Name *</label><input id="f_sn" class="input" placeholder="e.g. Rahul Kumar" oninput="autoRefreshStaffLogin()"></div>
+        <div class="form-group"><label>Phone</label><input id="f_sp" class="input" placeholder="10-digit mobile"></div>
+        <div class="form-group"><label>Role *</label><select id="f_sr" class="input"><option>Field Officer</option><option>Branch Manager</option><option>Accountant</option><option>S.O / Advisor</option><option>Viewer / Auditor</option><option>Admin</option></select></div>
+        <div class="form-group"><label>Branch</label><select id="f_sb" class="input">${branchOptions()}</select></div>
+        <div class="form-group"><label>Monthly Salary (₹)</label><input type="number" id="f_ss" class="input" value="15000"></div>
+      </div>
+
+      <div style="margin-top:14px;background:#F0F9FF;border:1.5px solid var(--primary-border);border-radius:10px;padding:13px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:12px;font-weight:800;color:#003B7A;text-transform:uppercase;"><i class="fa-solid fa-id-badge" style="color:var(--primary);"></i> Auto-Generated Staff Login Credentials</div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#0F233A;cursor:pointer;">
+            <input type="checkbox" id="f_create_login" checked style="width:15px;height:15px;accent-color:#0078D4;" />
+            Create Active Login Account Immediately
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Generated Login ID / Email *</label>
+            <div style="display:flex;gap:5px;">
+              <input id="f_se" class="input" value="${esc(initLogin.email)}" oninput="window._staffLoginManuallyEdited = true;" placeholder="rahul.4f8k@avspragati.in">
+              <button type="button" class="btn btn-outline btn-sm" onclick="window._staffLoginManuallyEdited=false;autoRefreshStaffLogin();" title="Regenerate Login ID"><i class="fa-solid fa-rotate"></i></button>
+            </div>
+            <small style="font-size:10.5px;color:var(--muted);">Staff can sign in with short ID (before @) or full email.</small>
+          </div>
+
+          <div class="form-group">
+            <label>Generated Password *</label>
+            <div style="display:flex;gap:5px;">
+              <input id="f_spwd" type="text" class="input" value="${esc(initPwd)}" placeholder="Min 6 characters">
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('f_spwd').value=generateStrongPassword(10);" title="Generate New Password"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+            </div>
+            <small style="font-size:10.5px;color:var(--muted);">Auto-generated strong password (editable).</small>
+          </div>
+        </div>
+      </div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button id="btnSaveStaffLogin" class="btn btn-primary" onclick="saveStaff()"><i class="fa-solid fa-user-check"></i> Save Staff &amp; Create Login</button>`);
   }
+
+  function autoRefreshStaffLogin() {
+    if (window._staffLoginManuallyEdited) return;
+    const nameEl = document.getElementById("f_sn");
+    const codeEl = document.getElementById("f_sc");
+    const emailEl = document.getElementById("f_se");
+    if (!emailEl) return;
+    const gen = generateStaffLoginId(nameEl?.value || "staff", codeEl?.value || "");
+    emailEl.value = gen.email;
+  }
+
   async function saveStaff() {
-    const p = { staff_code: document.getElementById("f_sc").value.trim(), full_name: document.getElementById("f_sn").value.trim(), email: document.getElementById("f_se").value.trim(), phone: document.getElementById("f_sp").value.trim(), role: document.getElementById("f_sr").value, branch_name: document.getElementById("f_sb").value, salary: Number(document.getElementById("f_ss").value||0), status: "active" };
-    if (!p.full_name) return toast("Staff Name required.", "error");
-    if (await insertRow("staff", p)) closeModal();
+    if (!isCurrentUserAdmin()) {
+      return toast("Access Denied: Only Admin can add staff and generate login credentials.", "error");
+    }
+    const staff_code = document.getElementById("f_sc").value.trim() || genCode("STF");
+    const full_name = document.getElementById("f_sn").value.trim();
+    const rawLogin = document.getElementById("f_se").value.trim();
+    const password = document.getElementById("f_spwd").value.trim();
+    const phone = document.getElementById("f_sp").value.trim();
+    const role = document.getElementById("f_sr").value;
+    const branch_name = document.getElementById("f_sb").value;
+    const salary = Number(document.getElementById("f_ss").value || 0);
+    const createLogin = Boolean(document.getElementById("f_create_login")?.checked);
+
+    if (!full_name) return toast("Staff Full Name is required.", "error");
+    const loginEmail = normalizeLoginToEmail(rawLogin || generateStaffLoginId(full_name, staff_code).email);
+    const shortLoginId = loginEmail.split("@")[0];
+
+    if (createLogin && password.length < 6) {
+      return toast("Password must be at least 6 characters.", "error");
+    }
+
+    const btnEl = document.getElementById("btnSaveStaffLogin");
+    if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Creating...`; }
+
+    if (!createLogin) {
+      const ok = await insertRow("staff", { staff_code, full_name, email: loginEmail, phone, role, branch_name, salary, status: "active" });
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = `<i class="fa-solid fa-user-check"></i> Save Staff &amp; Create Login`; }
+      if (ok) closeModal();
+      return;
+    }
+
+    // 1. Primary path: SECURITY DEFINER RPC (creates immediately-active auth.users + public.staff without logging out Admin)
+    const { data: rpcData, error: rpcErr } = await sb.rpc("admin_create_staff_user", {
+      p_staff_code: staff_code,
+      p_full_name: full_name,
+      p_login_email: loginEmail,
+      p_password: password,
+      p_phone: phone,
+      p_role: role,
+      p_branch_name: branch_name,
+      p_salary: salary,
+      p_permissions: null,
+      p_login_id: shortLoginId
+    });
+
+    if (!rpcErr && rpcData?.success) {
+      toast(`Staff "${full_name}" & Login ID created!`, "success");
+      await refreshAllData();
+      openStaffCredentialsModal({
+        staffId: rpcData.staff_id,
+        staffCode: staff_code,
+        fullName: full_name,
+        role,
+        branchName: branch_name,
+        shortLoginId: rpcData.login_id || shortLoginId,
+        email: rpcData.email || loginEmail,
+        password,
+        note: "Account is immediately active. Staff can sign in right away using either the Short Login ID or Full Login Email."
+      });
+      return;
+    }
+
+    // Check if it was a real validation/duplicate error from RPC (not missing function)
+    const errMsg = rpcErr?.message || "";
+    const missingRpc = errMsg.toLowerCase().includes("could not find the function") || errMsg.toLowerCase().includes("does not exist");
+    if (rpcErr && !missingRpc) {
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = `<i class="fa-solid fa-user-check"></i> Save Staff &amp; Create Login`; }
+      return toast("Could not create staff login: " + errMsg, "error");
+    }
+
+    // 2. Graceful Fallback (if supabase_schema_v4.sql hasn't been run yet): isolated ephemeral client signUp + staff insert
+    try {
+      const sbUrl = HARDCODED_SUPABASE_URL || localStorage.getItem("avs_sb_url") || "";
+      const sbKey = HARDCODED_SUPABASE_ANON_KEY || localStorage.getItem("avs_sb_key") || "";
+      const tempSb = window.supabase.createClient(sbUrl, sbKey, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      });
+      const { error: signUpErr } = await tempSb.auth.signUp({
+        email: loginEmail,
+        password,
+        options: { data: { full_name, role, staff_code, login_id: shortLoginId } }
+      });
+      if (signUpErr) {
+        if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = `<i class="fa-solid fa-user-check"></i> Save Staff &amp; Create Login`; }
+        return toast("Auth SignUp failed: " + signUpErr.message + ". Run supabase_schema_v4.sql in Supabase SQL Editor.", "error");
+      }
+      const inserted = await insertRow("staff", { staff_code, full_name, email: loginEmail, phone, role, branch_name, salary, status: "active" });
+      if (inserted) {
+        openStaffCredentialsModal({
+          staffId: inserted.id || null,
+          staffCode: staff_code,
+          fullName: full_name,
+          role,
+          branchName: branch_name,
+          shortLoginId,
+          email: loginEmail,
+          password,
+          note: "Note: Run supabase_schema_v4.sql in Supabase SQL Editor so newly generated logins are auto-confirmed without email verification and support full Auth User deletion."
+        });
+      }
+    } catch (e) {
+      if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = `<i class="fa-solid fa-user-check"></i> Save Staff &amp; Create Login`; }
+      toast("Error creating staff login: " + e.message, "error");
+    }
+  }
+
+  function openStaffCredentialsModal(info) {
+    window._lastGeneratedCreds = info;
+    const shareText = `AVS PRAGATI MICRO CREDIT — Staff Login Credentials
+Name: ${info.fullName} (${info.staffCode || ''})
+Role: ${info.role} | Branch: ${info.branchName || 'All'}
+Login ID: ${info.shortLoginId}
+Login Email: ${info.email}
+Password: ${info.password}
+Portal: ${window.location.origin}`;
+    window._lastCredsCopyText = shareText;
+
+    openModal("Staff Login Credentials Generated", `
+      <div style="background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:10px;padding:14px;margin-bottom:14px;">
+        <div style="font-size:13px;font-weight:800;color:#15803D;margin-bottom:4px;"><i class="fa-solid fa-circle-check"></i> Login Account Ready!</div>
+        <div style="font-size:12px;color:#166534;">${esc(info.note || 'Save or share these credentials with the staff member now. Passwords are stored encrypted and cannot be viewed later (only reset).')}</div>
+      </div>
+
+      <table class="data-table" style="border:1px solid var(--border);margin-bottom:14px;">
+        <tbody>
+          <tr><td style="width:36%;font-weight:700;background:#F8FAFC;">Staff Name &amp; Code</td><td><b>${esc(info.fullName)}</b> (${esc(info.staffCode || '-')})</td></tr>
+          <tr><td style="font-weight:700;background:#F8FAFC;">Role &amp; Branch</td><td><span class="badge badge-orange">${esc(info.role)}</span> &nbsp; ${esc(info.branchName || '-')}</td></tr>
+          <tr><td style="font-weight:700;background:#F8FAFC;">Short Login ID</td><td><b style="font-size:14px;color:#003B7A;user-select:all;">${esc(info.shortLoginId)}</b></td></tr>
+          <tr><td style="font-weight:700;background:#F8FAFC;">Full Login Email</td><td><b style="font-size:13.5px;color:#0078D4;user-select:all;">${esc(info.email)}</b></td></tr>
+          <tr><td style="font-weight:700;background:#F8FAFC;">Generated Password</td><td><b style="font-size:15px;color:#DC2626;letter-spacing:0.6px;user-select:all;">${esc(info.password)}</b></td></tr>
+        </tbody>
+      </table>
+    `, `
+      <button class="btn btn-outline" onclick="copyLastStaffCreds()"><i class="fa-solid fa-copy"></i> Copy Credentials</button>
+      ${info.staffId ? `<button class="btn btn-outline" onclick="openUserPermissionModal(${info.staffId})"><i class="fa-solid fa-sliders"></i> Customize Access</button>` : ''}
+      <button class="btn btn-primary" onclick="closeModal()">Done</button>
+    `);
+  }
+
+  function copyLastStaffCreds() {
+    const txt = window._lastCredsCopyText || "";
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => toast("Login ID & Password copied to clipboard!", "success")).catch(() => prompt("Copy credentials:", txt));
+    } else {
+      prompt("Copy credentials:", txt);
+    }
+  }
+
+  function openResetStaffPasswordModal(staffId) {
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Only Admin can reset staff passwords.", "error");
+    const s = DB.staff.find(x => x.id === staffId);
+    if (!s) return toast("Staff member not found.", "error");
+    const freshPwd = generateStrongPassword(10);
+    const shortId = s.login_id || (s.email ? s.email.split("@")[0] : (s.staff_code || "stf" + s.id).toLowerCase());
+
+    openModal("Reset / Generate Password — " + s.full_name, `
+      <div style="background:#F0F9FF;border:1px solid var(--primary-border);border-radius:8px;padding:11px 13px;margin-bottom:14px;font-size:12.5px;">
+        <div><b>Staff:</b> ${esc(s.full_name)} (${esc(s.role)})</div>
+        <div><b>Login ID:</b> <b>${esc(shortId)}</b> &nbsp;|&nbsp; <b>Email:</b> ${esc(s.email || shortId + '@' + STAFF_LOGIN_DOMAIN)}</div>
+      </div>
+      <div class="form-group">
+        <label>New Password (Min 6 characters) *</label>
+        <div style="display:flex;gap:6px;">
+          <input id="rp_new_pwd" type="text" class="input" value="${esc(freshPwd)}" />
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('rp_new_pwd').value=generateStrongPassword(10);" title="Generate Random Password"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate</button>
+        </div>
+        <small style="font-size:11px;color:var(--muted);">If this staff member didn't have a Supabase Auth login yet, saving will automatically create and activate it.</small>
+      </div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button id="btnConfirmResetPwd" class="btn btn-primary" onclick="executeResetStaffPassword(${staffId})"><i class="fa-solid fa-key"></i> Update Password</button>`);
+  }
+
+  async function executeResetStaffPassword(staffId) {
+    if (!isCurrentUserAdmin()) return toast("Only Admin can reset passwords.", "error");
+    const s = DB.staff.find(x => x.id === staffId);
+    const newPwd = (document.getElementById("rp_new_pwd")?.value || "").trim();
+    if (newPwd.length < 6) return toast("Password must be at least 6 characters.", "error");
+
+    const btn = document.getElementById("btnConfirmResetPwd");
+    if (btn) btn.disabled = true;
+
+    const { data, error } = await sb.rpc("admin_reset_staff_password", {
+      p_staff_id: staffId,
+      p_new_password: newPwd
+    });
+
+    if (error) {
+      if (btn) btn.disabled = false;
+      const missing = (error.message || "").toLowerCase().includes("could not find the function") || (error.message || "").toLowerCase().includes("does not exist");
+      if (missing) {
+        return toast("Please run supabase_schema_v4.sql in Supabase SQL Editor first to enable Admin Password Reset.", "error");
+      }
+      return toast("Password reset failed: " + error.message, "error");
+    }
+
+    toast("Password updated successfully!", "success");
+    await refreshAllData();
+    openStaffCredentialsModal({
+      staffId,
+      staffCode: s?.staff_code || ("STF-" + staffId),
+      fullName: s?.full_name || "Staff",
+      role: s?.role || "Field Officer",
+      branchName: s?.branch_name || "-",
+      shortLoginId: data?.login_id || (data?.email || "").split("@")[0],
+      email: data?.email || s?.email || "",
+      password: newPwd,
+      note: data?.created_new_login
+        ? "A new active Login ID & Password has been created and linked for this staff member."
+        : "Password has been updated immediately in Supabase Auth."
+    });
+  }
+
+  async function deleteStaffAndUser(staffId) {
+    if (!isCurrentUserAdmin()) {
+      return toast("Access Denied: Only Admin can delete staff and user login accounts.", "error");
+    }
+    const s = DB.staff.find(x => x.id === staffId);
+    if (!s) return toast("Staff member not found.", "error");
+
+    const myEmail = (currentUserEmail || sessionStorage.getItem("avs_user_email") || "").trim().toLowerCase();
+    if (s.email && s.email.trim().toLowerCase() === myEmail) {
+      return toast("You cannot delete your own currently logged-in Admin account here. Use System Reset for a full wipe.", "error");
+    }
+
+    const okConfirm = confirm(
+      `PERMANENTLY DELETE STAFF & LOGIN ACCOUNT?
+
+` +
+      `Name: ${s.full_name}
+` +
+      `Role: ${s.role}
+` +
+      `Login ID / Email: ${s.email || s.login_id || 'N/A'}
+
+` +
+      `This will erase both their staff profile AND their login ID/password so they can no longer log in.`
+    );
+    if (!okConfirm) return;
+
+    // 1. Primary path: SECURITY DEFINER RPC deletes both public.staff AND auth.users
+    const { data, error } = await sb.rpc("admin_delete_staff_user", { p_staff_id: staffId });
+    if (!error && data?.success) {
+      toast(`Deleted "${s.full_name}" & ${data.auth_users_deleted || 0} Login ID(s) permanently!`, "success");
+      await refreshAllData();
+      return;
+    }
+
+    const errMsg = error?.message || "";
+    const missingRpc = errMsg.toLowerCase().includes("could not find the function") || errMsg.toLowerCase().includes("does not exist");
+    if (error && !missingRpc) {
+      return toast("Delete failed: " + errMsg, "error");
+    }
+
+    // 2. Fallback: delete from public.staff & notify admin to run supabase_schema_v4.sql
+    const { error: delErr } = await sb.from("staff").delete().eq("id", staffId);
+    if (delErr) return toast("Delete failed: " + delErr.message, "error");
+    toast("Staff profile deleted. Run supabase_schema_v4.sql in Supabase SQL Editor so Auth Login IDs are also erased automatically.", "info");
+    await refreshAllData();
   }
 
   function renderAdvances(root) {
@@ -9890,7 +10249,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           <div class="box-title"><i class="fa-solid fa-user-shield"></i> ADMIN USER ACCESS &amp; ROLE PERMISSION CONTROL</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-outline btn-sm" onclick="document.getElementById('rolePresetsCard').classList.toggle('hidden')"><i class="fa-solid fa-layer-group"></i> View Role Presets</button>
-            <button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Add Staff Account</button>
+            <button class="btn btn-primary btn-sm" onclick="openStaffModal()"><i class="fa-solid fa-user-plus"></i> + Add Staff &amp; Generate Login</button>
           </div>
         </div>
 
@@ -9946,6 +10305,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
                     <td>
                       <b>${esc(s.full_name)}</b>
                       ${p.is_custom ? '<span class="badge badge-warning" style="margin-left:4px;font-size:10px;">Custom</span>' : ''}
+                      <br><small style="color:#005A9E;font-weight:700;">ID: ${esc(s.login_id || (s.email ? s.email.split('@')[0] : 'Not created'))}</small>
                       <br><small style="color:var(--muted);">${esc(s.email || 'No email linked')}</small>
                     </td>
                     <td><span class="badge ${p.is_admin ? 'badge-danger' : 'badge-orange'}">${esc(s.role || 'Field Officer')}</span></td>
@@ -9961,7 +10321,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
                     <td><span class="badge ${isActive ? 'badge-success' : 'badge-danger'}">${isActive ? 'ACTIVE' : 'BLOCKED'}</span></td>
                     <td style="white-space:nowrap;">
                       <button class="btn btn-primary btn-sm" onclick="openUserPermissionModal(${s.id})"><i class="fa-solid fa-sliders"></i> Configure Access</button>
+                      <button class="btn btn-outline btn-sm" onclick="openResetStaffPasswordModal(${s.id})" title="Reset / Generate Login Password"><i class="fa-solid fa-lock"></i> Password</button>
                       <button class="btn btn-outline btn-sm" onclick="updateRow('staff',${s.id},{status:'${isActive ? 'inactive' : 'active'}'})">${isActive ? 'Block' : 'Enable'}</button>
+                      <button class="btn btn-danger btn-sm" onclick="deleteStaffAndUser(${s.id})" title="Delete Staff &amp; Login ID"><i class="fa-solid fa-trash"></i></button>
                     </td>
                   </tr>`;
                 }).join("") : `<tr><td colspan="7" class="empty-state">No staff accounts found. Click "+ Add Staff Account" and match the user's Supabase login email to assign role &amp; access rights.</td></tr>`}
