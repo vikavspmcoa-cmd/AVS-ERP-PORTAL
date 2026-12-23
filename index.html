@@ -510,7 +510,7 @@
             <button class="tn-link" onclick="openView('banking')">&gt; Company Bank A/c</button>
             <div class="tn-sec">***DAILY ACTIVITY***</div>
             <button class="tn-link" onclick="openView('branch_daily_collection')">&gt; Collection</button>
-            <button class="tn-link" onclick="openView('loans')">&gt; Disbursement</button>
+            <button class="tn-link" onclick="openView('today_disbursement')">&gt; Disbursement</button>
             <button class="tn-link" onclick="openView('daily_activity', 'Transfer Meeting')">&gt; Transfer Meeting</button>
             <button class="tn-link" onclick="openView('daily_activity', 'Settlement')">&gt; Settlement</button>
             <div class="tn-div"></div>
@@ -925,7 +925,8 @@
       case "centers": return renderCenters(root);
       case "center_report": return renderCenterReport(root, currentSub);
       case "members": return renderMembers(root);
-      case "members_profile": return renderMembersProfile(root);
+      case "members_profile": return renderMembersProfile(root, currentSub);
+      case "today_disbursement": return renderTodayDisbursement(root);
       case "sourcing_clients": return renderSourcingClients(root);
       case "member_report": return renderMemberReport(root, currentSub);
       case "cgt_grt": return renderCgtGrt(root);
@@ -1264,35 +1265,164 @@
   }
 
   function renderCenterReport(root, title) {
+    // 1. CENTER CLIENTS (Screenshot 33)
     if (title === "Center Clients") {
-      root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-users"></i> Center Clients (${DB.members.length})</div>
-        <div style="display:flex;gap:8px;"><select id="cc_flt_ctr" class="input" style="width:220px;" onchange="filterCenterClientsReport()"><option value="">-- All Centers --</option>${centerOptions()}</select><button class="btn btn-outline btn-sm" onclick="exportCSV('center_clients', DB.members)">Export CSV</button></div></div>
-        <div id="cc_rep_body" class="table-wrap"></div></div>`;
+      root.innerHTML = `
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTER CLIENTS</div>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('center_clients', getFilteredCenterClients())"><i class="fa-solid fa-download"></i> Download</button>
+          </div>
+          <div class="box-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:12px;align-items:end;margin-bottom:14px;">
+              <div class="form-group">
+                <label>Branch Name</label>
+                <select id="cc_flt_br" class="input" onchange="onCenterClientsBranchChange()">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Center Name</label>
+                <select id="cc_flt_ctr" class="input" onchange="filterCenterClientsReport()">
+                  <option value="ALL">ALL</option>
+                  ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Client Name</label>
+                <div style="display:flex;gap:6px;">
+                  <input id="cc_flt_name" class="input" placeholder="Name" onkeydown="if(event.key==='Enter') filterCenterClientsReport()" />
+                  <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterCenterClientsReport()">Find</button>
+                </div>
+              </div>
+            </div>
+            <div id="cc_rep_body" class="table-wrap"></div>
+          </div>
+        </div>`;
       filterCenterClientsReport();
       return;
     }
+
+    // 2. CENTER VISIT REPORT (Screenshot 32)
     if (title === "Center Visit Report") {
-      const visits = DB.daily_activity;
-      root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-clipboard-check"></i> Center Visit Report (${visits.length})</div>
-        <button class="btn btn-primary btn-sm" onclick="openDailyActivityModal('Center Meeting')">+ Log Center Visit</button></div>
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Center</th><th>Branch</th><th>Field Officer</th><th>Visit Type</th><th>Remarks</th><th>Status</th></tr></thead><tbody>
-          ${visits.length ? visits.map(v => `<tr><td>${esc(v.activity_date)}</td><td><b>${esc(v.center_name)}</b></td><td>${esc(v.branch_name)}</td><td>${esc(v.staff_name)}</td><td><span class="badge badge-orange">${esc(v.activity_type)}</span></td><td>${esc(v.remarks||'-')}</td><td><span class="badge badge-success">${esc(v.status)}</span></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No center visits logged yet. Click "+ Log Center Visit".</td></tr>`}
-        </tbody></table></div></div>`;
+      const yearStart = new Date().getFullYear() + "-01-01";
+      root.innerHTML = `
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title" style="text-transform:none;font-size:15px;">
+              Center Visit Report &nbsp;<span id="cvr_cnt" style="background:#FCE7F3;color:#9D174D;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700;">: 0</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-primary btn-sm" onclick="openDailyActivityModal('Center Meeting')">+ Log Visit</button>
+              <button class="btn btn-sm" style="background:#2563EB;color:#fff;" onclick="exportCSV('center_visit_report', getFilteredCenterVisits())">Export</button>
+            </div>
+          </div>
+          <div class="box-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+              <div class="form-group">
+                <label>Branch Name</label>
+                <select id="cvr_br" class="input" onchange="filterCenterVisits()">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Staff Name</label>
+                <select id="cvr_staff" class="input" onchange="filterCenterVisits()">
+                  <option value="ALL">ALL</option>
+                  ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>From Date</label>
+                <input type="date" id="cvr_from" class="input" value="${yearStart}" onchange="filterCenterVisits()" />
+              </div>
+              <div class="form-group">
+                <label>To Date</label>
+                <div style="display:flex;gap:6px;">
+                  <input type="date" id="cvr_to" class="input" value="${todayISO()}" onchange="filterCenterVisits()" />
+                  <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterCenterVisits()">Find</button>
+                </div>
+              </div>
+            </div>
+            <div id="cvr_results"></div>
+          </div>
+        </div>`;
+      filterCenterVisits();
       return;
     }
+
+    // 3. CENTERS MEETING SCHEDULE (Screenshot 34)
     if (title === "Meeting Schedule") {
-      const daysOrder = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
-      const sorted = [...DB.centers].sort((a,b) => daysOrder.indexOf(a.meeting_day) - daysOrder.indexOf(b.meeting_day));
-      root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-calendar-days"></i> Center Meeting Schedule (${sorted.length})</div>
-        <button class="btn btn-primary btn-sm" onclick="openCenterModal()">+ Add Center</button></div>
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>Meeting Day</th><th>Time</th><th>Center Code</th><th>Center Name</th><th>Branch</th><th>Field Officer</th><th>Total Clients</th><th>Edit</th></tr></thead><tbody>
-          ${sorted.length ? sorted.map(c => {
-            const cnt = DB.members.filter(m => m.center_name === c.center_name).length;
-            return `<tr><td><span class="badge badge-orange">${esc(c.meeting_day||'Monday')}</span></td><td><b>${esc(c.meeting_time||'10:00 AM')}</b></td><td>${esc(c.center_code)}</td><td><b>${esc(c.center_name)}</b></td><td>${esc(c.branch_name)}</td><td>${esc(c.field_officer||'Unmapped')}</td><td>${cnt}</td><td><button class="btn btn-outline btn-sm" onclick="openEditCenterModal(${c.id})"><i class="fa-solid fa-pen"></i></button></td></tr>`;
-          }).join("") : `<tr><td colspan="8" class="empty-state">No centers scheduled yet.</td></tr>`}
-        </tbody></table></div></div>`;
+      root.innerHTML = `
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title" style="text-transform:none;font-size:15px;">
+              Centers Meeting Schedule &nbsp;<span id="ms_count" style="color:#E11D48;font-size:12.5px;font-weight:700;">0 results found</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;position:relative;">
+              <div style="position:relative;display:inline-block;">
+                <button class="btn btn-outline btn-sm" onclick="document.getElementById('msAdvMenu').classList.toggle('hidden')">
+                  Advance &#9662;
+                </button>
+                <div id="msAdvMenu" class="hidden" style="position:absolute;right:0;top:110%;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 24px rgba(15,23,42,0.14);min-width:190px;z-index:180;padding:4px 0;">
+                  <button class="tn-link" onclick="openCenterModal()">+ Add New Center</button>
+                  <button class="tn-link" onclick="exportCSV('meeting_schedule', DB.centers)">Export Schedule CSV</button>
+                  <button class="tn-link" onclick="window.print()">Print Schedule</button>
+                </div>
+              </div>
+              <button class="btn btn-sm" style="background:#B91C1C;color:#fff;" onclick="openView('sms_sender')">Send SMS</button>
+            </div>
+          </div>
+          <div class="box-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.4fr;gap:10px;align-items:end;margin-bottom:14px;">
+              <div class="form-group">
+                <label>Branch Name</label>
+                <select id="ms_br" class="input" onchange="filterMeetingSchedule()">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Staff Name</label>
+                <select id="ms_staff" class="input" onchange="filterMeetingSchedule()">
+                  <option value="ALL">ALL</option>
+                  ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Meeting day</label>
+                <select id="ms_day" class="input" onchange="filterMeetingSchedule()">
+                  <option value="ALL">ALL</option>
+                  <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Active Status</label>
+                <select id="ms_status" class="input" onchange="filterMeetingSchedule()">
+                  <option value="active">ACTIVE</option>
+                  <option value="arrear">ARREAR</option>
+                  <option value="closed">CLOSED</option>
+                  <option value="blacklisted">BLACKLISTED</option>
+                  <option value="ALL">ALL</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Center Name</label>
+                <div style="display:flex;gap:5px;">
+                  <input id="ms_q" class="input" placeholder="Search Center name" onkeydown="if(event.key==='Enter') filterMeetingSchedule()" />
+                  <button class="btn" style="background:#2563EB;color:#fff;padding:8px 14px;" onclick="filterMeetingSchedule()">Search</button>
+                </div>
+              </div>
+            </div>
+            <div id="ms_table_wrap" class="table-wrap"></div>
+          </div>
+        </div>`;
+      filterMeetingSchedule();
       return;
     }
+
     if (title === "Center Sub Groups") {
       root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-layer-group"></i> Center Sub Groups (${DB.centers.length} Centers)</div>
         <button class="btn btn-primary btn-sm" onclick="openCenterModal()">+ New Center</button></div>
@@ -1305,6 +1435,7 @@
         </tbody></table></div></div>`;
       return;
     }
+
     let rows = DB.centers;
     if (title === "Closed Centers") rows = DB.centers.filter(c => c.status === "closed");
     if (title === "Black Listed Centers") rows = DB.centers.filter(c => c.status === "blacklisted");
@@ -1318,12 +1449,185 @@
         }).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(title)}.</td></tr>`}
       </tbody></table></div></div>`;
   }
+
+  function onCenterClientsBranchChange() {
+    const br = document.getElementById("cc_flt_br")?.value || "ALL";
+    const ctrSel = document.getElementById("cc_flt_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterCenterClientsReport();
+  }
+
+  function getFilteredCenterClients() {
+    const br = document.getElementById("cc_flt_br")?.value || "ALL";
+    const ctr = document.getElementById("cc_flt_ctr")?.value || "ALL";
+    const q = (document.getElementById("cc_flt_name")?.value || "").trim().toLowerCase();
+    return DB.members.filter(m =>
+      (br === "ALL" || m.branch_name === br) &&
+      (ctr === "ALL" || m.center_name === ctr) &&
+      (!q || `${m.full_name || ""} ${m.member_code || ""} ${m.phone || ""}`.toLowerCase().includes(q))
+    );
+  }
+
   function filterCenterClientsReport() {
-    const ctr = document.getElementById("cc_flt_ctr")?.value || "";
-    const rows = DB.members.filter(m => !ctr || m.center_name === ctr);
-    document.getElementById("cc_rep_body").innerHTML = `<table class="data-table"><thead><tr><th>Code</th><th>Client Name</th><th>Phone</th><th>Branch</th><th>Center</th><th>Group</th><th>Status</th></tr></thead><tbody>
-      ${rows.length ? rows.map(m => `<tr><td><b>${esc(m.member_code)}</b></td><td><b>${esc(m.full_name)}</b></td><td>${esc(m.phone||'-')}</td><td>${esc(m.branch_name)}</td><td>${esc(m.center_name)}</td><td>${esc(m.group_name||'-')}</td><td><span class="badge ${m.status==='active'?'badge-success':'badge-danger'}">${esc(m.status)}</span></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No clients in this center.</td></tr>`}
-    </tbody></table>`;
+    const rows = getFilteredCenterClients();
+    const wrap = document.getElementById("cc_rep_body");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #CBD5E1;font-size:12px;">
+        <thead>
+          <tr style="background:#EFF6FF;">
+            <th>SR.</th><th>ENROL DT</th><th>ENROL ID</th><th>GRT DT</th><th>CLIENT NAME</th>
+            <th>CLIENT ID</th><th>PHONE</th><th>ADDRESS</th><th>AADHAR</th><th>SUSPEND</th><th>P.OUTS</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((m, i) => {
+            const enrDt = (m.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
+            const grtRow = DB.cgt_grt.find(x => x.member_name === m.full_name && x.record_type === "GRT");
+            const grtDt = grtRow ? (grtRow.created_at || todayISO()).split("T")[0].split("-").reverse().join("/") : enrDt;
+            const mLoans = DB.loans.filter(l => l.member_name === m.full_name && (l.status === "Active" || l.status === "NPA"));
+            const pOuts = mLoans.reduce((s, l) => s + Math.max(0, Number(l.principal_amount || 0) - Number(l.total_paid || 0)), 0);
+            const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+            const suspTxt = m.status === "suspended" ? "YES" : "";
+            return `<tr style="border-bottom:1px solid #E2E8F0;">
+              <td>${i + 1}</td>
+              <td>${esc(enrDt)}</td>
+              <td>${esc(m.member_code)}</td>
+              <td>${esc(grtDt)}</td>
+              <td><b>${esc(fullLabel)}</b></td>
+              <td>${esc(m.member_code)}</td>
+              <td>${esc(m.phone || '-')}</td>
+              <td>${esc(m.address || '-')}</td>
+              <td>${esc(m.aadhaar_no || '')}</td>
+              <td>${suspTxt ? `<span class="badge badge-danger">${suspTxt}</span>` : ''}</td>
+              <td><b>${fmtNum(pOuts)}</b></td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  function getFilteredCenterVisits() {
+    const br = document.getElementById("cvr_br")?.value || "ALL";
+    const stf = document.getElementById("cvr_staff")?.value || "ALL";
+    const fromDt = document.getElementById("cvr_from")?.value || "";
+    const toDt = document.getElementById("cvr_to")?.value || "";
+    return DB.daily_activity.filter(v => {
+      if (br !== "ALL" && v.branch_name !== br) return false;
+      if (stf !== "ALL" && v.staff_name !== stf) return false;
+      if (fromDt && v.activity_date && v.activity_date < fromDt) return false;
+      if (toDt && v.activity_date && v.activity_date > toDt) return false;
+      return true;
+    });
+  }
+
+  function filterCenterVisits() {
+    const rows = getFilteredCenterVisits();
+    const cntEl = document.getElementById("cvr_cnt");
+    if (cntEl) cntEl.textContent = `: ${rows.length}`;
+    const wrap = document.getElementById("cvr_results");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>SR.</th><th>DATE</th><th>BRANCH</th><th>CENTER</th><th>STAFF NAME</th><th>VISIT TYPE</th><th>REMARKS</th><th>STATUS</th></tr></thead>
+        <tbody>
+          ${rows.map((v, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc((v.activity_date || '').split('-').reverse().join('/'))}</td>
+              <td>${esc(v.branch_name)}</td>
+              <td><b>${esc(v.center_name)}</b></td>
+              <td>${esc(v.staff_name)}</td>
+              <td><span class="badge badge-orange">${esc(v.activity_type)}</span></td>
+              <td>${esc(v.remarks || '-')}</td>
+              <td><span class="badge badge-success">${esc(v.status)}</span></td>
+            </tr>`).join("")}
+        </tbody>
+      </table></div>`;
+  }
+
+  function filterMeetingSchedule() {
+    const br = document.getElementById("ms_br")?.value || "ALL";
+    const stf = document.getElementById("ms_staff")?.value || "ALL";
+    const day = document.getElementById("ms_day")?.value || "ALL";
+    const status = document.getElementById("ms_status")?.value || "active";
+    const q = (document.getElementById("ms_q")?.value || "").trim().toLowerCase();
+
+    const daysOrder = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    const rows = DB.centers.filter(c => {
+      if (br !== "ALL" && c.branch_name !== br) return false;
+      if (stf !== "ALL" && c.field_officer !== stf) return false;
+      if (day !== "ALL" && (c.meeting_day || "").toLowerCase() !== day.toLowerCase()) return false;
+      if (status !== "ALL" && (c.status || "active").toLowerCase() !== status.toLowerCase()) return false;
+      if (q && !(c.center_name + " " + (c.center_code || "")).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => daysOrder.indexOf(a.meeting_day) - daysOrder.indexOf(b.meeting_day));
+
+    const cntEl = document.getElementById("ms_count");
+    if (cntEl) cntEl.textContent = `${rows.length} results found`;
+
+    const wrap = document.getElementById("ms_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #CBD5E1;font-size:12px;">
+        <thead>
+          <tr style="background:#EFF6FF;">
+            <th>SR.</th><th>CENTER INFO</th><th>LEADER INFO</th><th>CLIENT/LC</th>
+            <th>PR/INT OUTS</th><th>PORTFOLIO</th><th>N.ARR/P.OUTS</th><th>SUSPEND</th>
+            <th>RATING</th><th>STATUS</th><th>VIEW</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((c, i) => {
+            const cMems = DB.members.filter(m => m.center_name === c.center_name);
+            const suspCnt = cMems.filter(m => m.status === "suspended").length;
+            const cLoans = DB.loans.filter(l => l.center_name === c.center_name && (l.status === "Active" || l.status === "NPA"));
+            const totPay = cLoans.reduce((s, l) => s + Number(l.total_payable || 0), 0);
+            const totPaid = cLoans.reduce((s, l) => s + Number(l.total_paid || 0), 0);
+            const totPr = cLoans.reduce((s, l) => s + Number(l.principal_amount || 0), 0);
+            const portfolio = Math.max(0, totPay - totPaid);
+            const prOuts = Math.max(0, totPr - totPaid);
+            const intOuts = Math.max(0, portfolio - prOuts);
+            const arrLoans = cLoans.filter(l => l.status === "NPA" || Number(l.overdue_days || 0) > 0);
+            const arrOuts = arrLoans.reduce((s, l) => s + Math.max(0, Number(l.total_payable || 0) - Number(l.total_paid || 0)), 0);
+            const staffObj = DB.staff.find(s => s.full_name === c.field_officer);
+            const stfCode = staffObj ? (staffObj.staff_code || "STF-" + staffObj.id) : "STF";
+            const leader = cMems[0]?.full_name || "";
+            return `<tr>
+              <td>${i + 1}</td>
+              <td>
+                <div style="font-size:11px;color:#475569;">${esc(c.center_code)} - ${esc(c.meeting_day || 'Monday')} <span style="color:#E11D48;font-weight:700;">${esc(c.meeting_time || '9:00 AM')}</span> - (${esc(stfCode)}-${esc(c.field_officer || 'Unmapped')})</div>
+                <div style="font-weight:800;color:#0F172A;margin-top:2px;"><i class="fa-solid fa-people-group" style="color:#334155;margin-right:4px;"></i> ${esc(c.center_name)}</div>
+              </td>
+              <td>${leader ? `<b>${esc(leader)}</b>` : ''}</td>
+              <td><b>${cMems.length} / ${cLoans.length}</b></td>
+              <td>${fmtNum(prOuts)} / ${fmtNum(intOuts)}</td>
+              <td><b>${fmtNum(portfolio)}</b></td>
+              <td>${arrLoans.length} / ${fmtNum(arrOuts)}</td>
+              <td>${suspCnt}</td>
+              <td>${esc(c.rating || 'Average')}</td>
+              <td><span class="badge ${c.status==='active'?'badge-success':'badge-danger'}">${esc((c.status || 'active').toUpperCase())}</span></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-outline btn-sm" onclick="openView('members_profile', '${esc(c.center_name)}')" title="Open Center Profile"><i class="fa-solid fa-gear"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="openEditCenterModal(${c.id})" title="Edit Center"><i class="fa-solid fa-pen"></i></button>
+              </td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
   }
 
   // =========================================================================
@@ -1350,7 +1654,7 @@
       <div class="box">
         <div class="box-head">
           <div class="box-title" style="text-transform:none;font-size:15px;">
-            <i class="fa-solid fa-users"></i> ${esc(titleLabel)} &nbsp;<span id="enr_count_badge" class="badge badge-orange">${DB.members.length}</span>
+            ${esc(titleLabel)} &nbsp;<span id="enr_count_badge" style="color:#E11D48;font-size:12.5px;font-weight:700;">${DB.members.length} results Found</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative;">
             <div style="position:relative;display:inline-block;">
@@ -1440,35 +1744,45 @@
     });
 
     const cntBadge = document.getElementById("enr_count_badge");
-    if (cntBadge) cntBadge.textContent = rows.length;
+    if (cntBadge) cntBadge.textContent = `${rows.length} results Found`;
 
     const wrap = document.getElementById("enr_table_wrap");
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid var(--border);padding:10px 14px;border-radius:4px;font-size:12.5px;color:#64748B;">Records not found</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:10px 14px;border-radius:3px;font-size:12.5px;color:#334155;">Records not found</div>`;
       return;
     }
 
     wrap.innerHTML = `
-      <table class="data-table">
-        <thead><tr><th>Code</th><th>Client Name</th><th>Guardian</th><th>Phone</th><th>Branch / Center</th><th>Loan Status</th><th>KYC &amp; Docs</th><th>Action</th></tr></thead>
+      <table class="data-table" style="border:1px solid #CBD5E1;font-size:12px;">
+        <thead>
+          <tr style="background:#EFF6FF;">
+            <th>SR.</th><th>ID</th><th>ENROLL</th><th>FULL NAME</th><th>MOBILE</th>
+            <th>VILLAGE</th><th>Center Group</th><th>AADHAR</th><th>TYPE</th><th>VIEW</th>
+          </tr>
+        </thead>
         <tbody>
-          ${rows.map(m => {
+          ${rows.map((m, i) => {
+            const enrDt = (m.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
+            const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+            const ctrObj = DB.centers.find(c => c.center_name === m.center_name);
+            const ctrGrp = m.group_name || (ctrObj ? ctrObj.center_code : m.center_name || "-");
             const ls = getClientLoanSummary(m.full_name);
-            const loanBadge = ls.hasActive ? `<span class="badge badge-success">Active Loan</span>` : ls.hasClosed ? `<span class="badge badge-warning">Loan Closed (Old)</span>` : `<span class="badge badge-orange">No Loan</span>`;
-            const docCount = (m.photo_data?1:0)+(m.aadhaar_doc?1:0)+(m.other_doc?1:0);
+            const typeVal = m.pan_no || (ls.hasActive ? "ACTIVE" : "GROUP");
             return `<tr>
+              <td>${i + 1}</td>
               <td><b>${esc(m.member_code)}</b></td>
-              <td>${m.photo_data ? `<img src="${m.photo_data}" class="thumb-avatar">` : ''}<b>${esc(m.full_name)}</b><br><small style="color:var(--muted);">${esc(m.group_name||'')}</small></td>
-              <td>${esc(m.guardian_name||'-')}</td>
-              <td>${esc(m.phone||'-')}</td>
-              <td>${esc(m.branch_name)} / ${esc(m.center_name)}</td>
-              <td>${loanBadge}</td>
-              <td><span class="badge ${m.kyc_status==='Verified'?'badge-success':'badge-warning'}">${esc(m.kyc_status)}</span><br><small style="color:var(--muted);">${docCount} doc(s)</small></td>
+              <td>${esc(enrDt)}</td>
+              <td>${m.photo_data ? `<img src="${m.photo_data}" class="thumb-avatar">` : ''}<b>${esc(fullLabel)}</b></td>
+              <td>${esc(m.phone || '-')}</td>
+              <td>${esc(m.address || '-')}</td>
+              <td>${esc(ctrGrp)}</td>
+              <td>${esc(m.aadhaar_no || '')}</td>
+              <td>${esc(typeVal)}</td>
               <td style="white-space:nowrap;">
-                <button class="btn btn-outline btn-sm" onclick="openEditMemberModal(${m.id})" title="Edit Client"><i class="fa-solid fa-pen"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="openView('members_profile', '${esc(m.member_code)}')" title="View Member Profile"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="openEditMemberModal(${m.id})" title="Edit Client"><i class="fa-solid fa-gear"></i></button>
                 <button class="btn btn-outline btn-sm" onclick="openKycApprovalModal(${m.id})" title="KYC & Docs"><i class="fa-solid fa-id-card"></i></button>
-                <button class="btn btn-outline btn-sm" onclick="updateRow('members',${m.id},{status:'${m.status==='inactive'?'active':'inactive'}'})" title="${m.status==='inactive'?'Activate Client':'Mark Inactive'}">${m.status==='inactive'?'<i class="fa-solid fa-user-check" style="color:var(--success);"></i>':'<i class="fa-solid fa-user-slash" style="color:#B45309;"></i>'}</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteOldClient(${m.id})" title="${ls.hasClosed && !ls.hasActive ? 'Delete Old Closed-Loan Client' : 'Delete Client'}"><i class="fa-solid fa-trash"></i></button>
+                <button class="btn btn-danger btn-sm" onclick="deleteOldClient(${m.id})" title="Delete Client"><i class="fa-solid fa-trash"></i></button>
               </td>
             </tr>`;
           }).join("")}
@@ -1551,6 +1865,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderMemberReport(root, title) {
+    // 1. NOT RUNNING LOAN CLIENTS (Screenshot 31)
     if (title === "None Loan Clients" || title === "Never taken Loan") {
       root.innerHTML = `
         <div class="box">
@@ -1560,7 +1875,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           </div>
           <div class="box-body">
             <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
-              <div class="form-group" style="min-width:220px;">
+              <div class="form-group" style="min-width:240px;">
                 <label>Branch Name</label>
                 <div style="display:flex;gap:4px;">
                   <select id="nlc_br" class="input" onchange="filterNonLoanClients()">
@@ -1583,12 +1898,71 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       return;
     }
 
+    // 2. SUSPENDED CLIENTS (Screenshot 30)
+    if (title === "Suspended Clients") {
+      root.innerHTML = `
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title" style="font-size:14.5px;font-weight:800;">SUSPENDED CLIENTS</div>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('suspended_clients', getSuspendedClients())"><i class="fa-solid fa-download"></i> Download</button>
+          </div>
+          <div class="box-body">
+            <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+              <div class="form-group" style="min-width:260px;">
+                <label>Branch Name</label>
+                <div style="display:flex;gap:6px;">
+                  <select id="susp_br" class="input" onchange="filterSuspendedClients()">
+                    <option value="ALL">ALL</option>
+                    ${branchOptions()}
+                  </select>
+                  <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterSuspendedClients()">Find</button>
+                </div>
+              </div>
+            </div>
+            <div id="susp_results"></div>
+          </div>
+        </div>`;
+      filterSuspendedClients();
+      return;
+    }
+
     let rows = DB.members;
-    if (title === "Suspended Clients") rows = DB.members.filter(m => m.status === "suspended");
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-users"></i> ${esc(title)} (${rows.length})</div><button class="btn btn-outline btn-sm" onclick="exportCSV('${esc(title)}', DB.members)">Export CSV</button></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Name</th><th>Phone</th><th>Branch</th><th>Center</th><th>Status</th></tr></thead><tbody>
         ${rows.length ? rows.map(m => `<tr><td><b>${esc(m.member_code)}</b></td><td>${esc(m.full_name)}</td><td>${esc(m.phone)}</td><td>${esc(m.branch_name)}</td><td>${esc(m.center_name)}</td><td><span class="badge badge-orange">${esc(m.status)}</span></td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No clients matching "${esc(title)}".</td></tr>`}
       </tbody></table></div></div>`;
+  }
+
+  function getSuspendedClients() {
+    const br = document.getElementById("susp_br")?.value || "ALL";
+    return DB.members.filter(m => (m.status || "").toLowerCase() === "suspended" && (br === "ALL" || m.branch_name === br));
+  }
+
+  function filterSuspendedClients() {
+    const rows = getSuspendedClients();
+    const wrap = document.getElementById("susp_results");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table" style="border:1px solid #CBD5E1;">
+          <thead><tr><th>SR.</th><th>CLIENTS ID</th><th>CLIENT NAME</th><th>ADDRESS</th><th>MOBILE</th><th>BRANCH / CENTER</th><th>ACTION</th></tr></thead>
+          <tbody>
+            ${rows.map((m, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td><b>${esc(m.member_code)}</b></td>
+                <td><b>${esc(m.full_name)}</b>${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</td>
+                <td>${esc(m.address || '-')}</td>
+                <td>${esc(m.phone || '-')}</td>
+                <td>${esc(m.branch_name)} / ${esc(m.center_name)}</td>
+                <td><button class="btn btn-success btn-sm" onclick="updateRow('members',${m.id},{status:'active'})">Activate</button></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
   }
 
   function getNonLoanClients() {
@@ -1612,21 +1986,23 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     }
     wrap.innerHTML = `
       <div class="table-wrap">
-        <table class="data-table">
-          <thead><tr><th>SL</th><th>Code</th><th>Client Name</th><th>Guardian</th><th>Phone</th><th>Branch</th><th>Center</th><th>Status</th><th>Action</th></tr></thead>
+        <table class="data-table" style="border:1px solid #DC2626;">
+          <thead>
+            <tr style="background:#EFF6FF;">
+              <th>SR.</th><th>CLIENTS ID</th><th>CLIENT NAME</th><th>ADDRESS</th><th>MOBILE</th>
+            </tr>
+          </thead>
           <tbody>
-            ${rows.map((m, i) => `
-              <tr>
+            ${rows.map((m, i) => {
+              const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+              return `<tr style="border-bottom:1px solid #FCA5A5;">
                 <td>${i + 1}</td>
-                <td><b>${esc(m.member_code)}</b></td>
-                <td><b>${esc(m.full_name)}</b></td>
-                <td>${esc(m.guardian_name || '-')}</td>
+                <td>${esc(m.member_code)}</td>
+                <td><b>${esc(fullLabel)}</b></td>
+                <td>${esc(m.address || '-')}</td>
                 <td>${esc(m.phone || '-')}</td>
-                <td>${esc(m.branch_name)}</td>
-                <td>${esc(m.center_name)}</td>
-                <td><span class="badge badge-orange">${esc(m.status)}</span></td>
-                <td><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan</button></td>
-              </tr>`).join("")}
+              </tr>`;
+            }).join("")}
           </tbody>
         </table>
       </div>`;
@@ -4129,8 +4505,8 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   // =========================================================================
   // 17. MEMBERS PROFILE VIEW (SCREENSHOT 23 DESIGN)
   // =========================================================================
-  function renderMembersProfile(root) {
-    const defaultQuery = DB.centers[0]?.center_code || DB.centers[0]?.center_name || DB.members[0]?.member_code || "";
+  function renderMembersProfile(root, initialQuery = "") {
+    const defaultQuery = initialQuery || DB.centers[0]?.center_code || DB.centers[0]?.center_name || DB.members[0]?.member_code || "";
     root.innerHTML = `
       <div class="box">
         <div class="box-head" style="cursor:pointer;background:#F8FAFC;" onclick="document.getElementById('mp_sec1').classList.toggle('hidden')">
@@ -4303,6 +4679,118 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           ${targetLoans.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.loan_type)}</td><td>${fmtINR(l.principal_amount)}</td><td>${fmtINR(l.emi_amount)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(Math.max(0, l.total_payable - l.total_paid))}</td><td><span class="badge ${l.status==='Active'?'badge-success':'badge-orange'}">${esc(l.status)}</span></td><td><button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')"><i class="fa-solid fa-print"></i></button></td></tr>`).join("")}
         </tbody>
       </table></div>` : `<div class="empty-state">No loans recorded for this profile.</div>`;
+  }
+
+
+  // =========================================================================
+  // 18. TODAY DISBURSEMENT VIEW (SCREENSHOTS 26 & 27)
+  // =========================================================================
+  function renderTodayDisbursement(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">Today Disbursement</div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-sm" style="background:#B91C1C;color:#fff;" onclick="openView('sms_sender')">Send SMS</button>
+            <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('today_disbursement', getFilteredTodayDisbursements())"><i class="fa-solid fa-download"></i> Download</button>
+            <button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:14px;align-items:end;margin-bottom:16px;">
+            <div class="form-group">
+              <label>Branch name</label>
+              <select id="td_br" class="input" onchange="onTodayDisbBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers Name</label>
+              <div style="display:flex;gap:6px;">
+                <select id="td_ctr" class="input" onchange="filterTodayDisbursement()">
+                  <option value="">-- SELECT--</option>
+                  ${centerOptions()}
+                </select>
+                <button class="btn" style="background:#B91C1C;color:#fff;padding:8px 16px;" onclick="filterTodayDisbursement()">Show</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Disbursement Date</label>
+              <input type="date" id="td_dt" class="input" value="${todayISO()}" onchange="filterTodayDisbursement()" />
+            </div>
+          </div>
+          <div id="td_results"></div>
+        </div>
+      </div>`;
+    filterTodayDisbursement();
+  }
+
+  function onTodayDisbBranchChange() {
+    const br = document.getElementById("td_br")?.value || "ALL";
+    const ctrSel = document.getElementById("td_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="">-- SELECT--</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_name)}</option>`).join("");
+    }
+    filterTodayDisbursement();
+  }
+
+  function getFilteredTodayDisbursements() {
+    const br = document.getElementById("td_br")?.value || "ALL";
+    const ctr = document.getElementById("td_ctr")?.value || "";
+    const dt = document.getElementById("td_dt")?.value || "";
+    return DB.loans.filter(l => {
+      if (l.status === "Rejected") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      if (ctr && l.center_name !== ctr) return false;
+      if (dt && l.disbursement_date && l.disbursement_date !== dt) return false;
+      if (dt && !l.disbursement_date) return false;
+      return true;
+    });
+  }
+
+  function filterTodayDisbursement() {
+    const rows = getFilteredTodayDisbursements();
+    const wrap = document.getElementById("td_results");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const totAmt = rows.reduce((s, l) => s + Number(l.principal_amount || 0), 0);
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table" style="border:1px solid #CBD5E1;">
+          <thead>
+            <tr style="background:#EFF6FF;">
+              <th>SR.</th><th>LOAN NO</th><th>CLIENT NAME</th><th>BRANCH</th><th>CENTER</th>
+              <th>STAFF</th><th>TYPE</th><th>DISB DATE</th><th>AMOUNT</th><th>EMI</th><th>STATUS</th><th>PASSBOOK</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((l, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td><b>${esc(l.loan_no)}</b></td>
+                <td><b>${esc(l.member_name)}</b></td>
+                <td>${esc(l.branch_name)}</td>
+                <td>${esc(l.center_name)}</td>
+                <td>${esc(l.staff_name || '-')}</td>
+                <td>${esc(l.loan_type)}</td>
+                <td>${esc((l.disbursement_date || '').split('-').reverse().join('/'))}</td>
+                <td><b>${fmtINR(l.principal_amount)}</b></td>
+                <td>${fmtINR(l.emi_amount)}</td>
+                <td><span class="badge ${l.status==='Active'?'badge-success':'badge-warning'}">${esc(l.status)}</span></td>
+                <td><button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')"><i class="fa-solid fa-print"></i></button></td>
+              </tr>`).join("")}
+            <tr style="background:#F8FAFC;font-weight:800;">
+              <td colspan="8" style="text-align:right;">Total (${rows.length} Loans)</td>
+              <td>${fmtINR(totAmt)}</td>
+              <td colspan="3"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>`;
   }
 
 </script>
