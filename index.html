@@ -311,13 +311,84 @@
     @keyframes festBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
     @keyframes festShrink { from { width: 100%; } to { width: 0%; } }
 
+    /* ================= AVS 4-FORMAT LOAN DOCUMENTATION PACKAGE (EXACT PDF FORMAT) ================= */
+    .avs-doc-page {
+      background: #FFFFFF; color: #1E293B; max-width: 794px; margin: 0 auto 22px auto;
+      padding: 28px 34px 22px 34px; border: 1px solid #CBD5E1; box-shadow: 0 4px 18px rgba(15, 41, 66, 0.08);
+      font-family: 'Inter', Arial, sans-serif; font-size: 11px; line-height: 1.42;
+      -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+    }
+    .avs-doc-hdr {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding-bottom: 10px; border-bottom: 2px solid #0F2942; margin-bottom: 10px; gap: 12px;
+    }
+    .avs-doc-brand { display: flex; align-items: center; gap: 10px; }
+    .avs-monogram {
+      width: 40px; height: 40px; border-radius: 50%; border: 2px solid #B91C1C;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 12px; color: #B91C1C; background: #FFF5F5; flex-shrink: 0; letter-spacing: 0.4px;
+    }
+    .avs-org-name { font-size: 17px; font-weight: 900; color: #0F2942; letter-spacing: 0.4px; line-height: 1.15; }
+    .avs-org-sub { font-size: 9.5px; color: #475569; margin-top: 2px; }
+    .avs-hdr-meta { text-align: right; font-size: 9.5px; line-height: 1.5; color: #334155; }
+    .avs-hdr-meta b { color: #0F2942; }
+    .avs-doc-banner {
+      background: #0F2942; color: #FFFFFF; border-left: 5px solid #B91C1C;
+      padding: 7px 12px; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 8px;
+    }
+    .avs-doc-banner-title { font-size: 12px; font-weight: 800; letter-spacing: 0.3px; }
+    .avs-doc-banner-sub { font-size: 9.5px; color: #E2E8F0; font-weight: 500; text-align: right; }
+    .avs-sec-title {
+      font-size: 10.5px; font-weight: 800; color: #0F2942; text-transform: uppercase;
+      border-bottom: 1.2px solid #CBD5E1; padding-bottom: 3px; margin: 11px 0 6px 0; letter-spacing: 0.25px;
+    }
+    .avs-tbl { width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 10px; }
+    .avs-tbl th, .avs-tbl td { border: 1px solid #94A3B8; padding: 4.5px 7px; vertical-align: middle; text-align: left; }
+    .avs-tbl th { background: #0F2942; color: #FFFFFF; font-weight: 700; font-size: 9.5px; }
+    .avs-lbl { background: #F1F5F9; color: #0F2942; font-weight: 700; }
+    .avs-val { background: #FFFFFF; color: #0F172A; font-weight: 600; }
+    .avs-photo-cell {
+      width: 112px; text-align: center !important; vertical-align: middle !important;
+      background: #F8FAFC; color: #475569; font-size: 9.5px; font-weight: 600; line-height: 1.4;
+    }
+    .avs-sign-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 34px; text-align: center; font-size: 9.5px; color: #0F2942;
+    }
+    .avs-sign-line { border-top: 1px solid #334155; padding-top: 4px; font-weight: 700; }
+    .avs-sign-sub { font-size: 9px; color: #475569; font-weight: 500; margin-top: 1px; }
+    .avs-ack-box {
+      margin-top: 12px; padding: 8px 11px; background: #F8FAFC; border: 1px dashed #64748B;
+      font-size: 9.5px; color: #1E293B; line-height: 1.5;
+    }
+    .avs-doc-footer {
+      margin-top: 12px; padding-top: 5px; border-top: 1px solid #CBD5E1;
+      display: flex; justify-content: space-between; font-size: 8.5px; color: #64748B;
+    }
+    .avs-blank-line { display: inline-block; border-bottom: 1px solid #334155; min-width: 90px; padding: 0 4px; font-weight: 700; color: #0F2942; }
+    .avs-dpn-box {
+      border: 1.5px solid #0F2942; background: #F8FAFC; padding: 10px 12px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+    }
+    .avs-stamp-box {
+      width: 82px; height: 74px; border: 1.2px dashed #334155; background: #FFFFFF;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      font-size: 9px; color: #475569; font-weight: 700; flex-shrink: 0; padding: 4px;
+    }
     @media print {
       body * { visibility: hidden; }
-      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea *, #popupLoanLedgerPrintArea, #popupLoanLedgerPrintArea * { visibility: visible; }
-      #passbookPrintArea, #collectionPrintArea, #loanLedgerPrintArea, #popupLoanLedgerPrintArea {
+      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea *, #popupLoanLedgerPrintArea, #popupLoanLedgerPrintArea *, #enrollmentFormPrintArea, #enrollmentFormPrintArea * { visibility: visible; }
+      #passbookPrintArea, #collectionPrintArea, #loanLedgerPrintArea, #popupLoanLedgerPrintArea, #enrollmentFormPrintArea {
         position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important;
-        padding: 12px !important; background: #fff !important; border: none !important;
+        padding: 0 !important; background: #fff !important; border: none !important;
+        -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
       }
+      .avs-doc-page {
+        max-width: 100% !important; margin: 0 !important; padding: 14mm 14mm 10mm 14mm !important;
+        border: none !important; box-shadow: none !important;
+        page-break-after: always !important; break-after: page !important;
+      }
+      .avs-doc-page:last-child { page-break-after: auto !important; break-after: auto !important; }
       .modal-overlay { position: static !important; background: none !important; display: block !important; padding: 0 !important; }
       .modal { max-height: none !important; overflow: visible !important; box-shadow: none !important; max-width: 100% !important; }
       .modal-head, .modal-foot, .no-print { display: none !important; }
@@ -395,6 +466,7 @@
         <div class="sb-sub" id="sb_enroll">
           <button onclick="openView('cgt_sourcing')">CGT ENTRY</button>
           <button onclick="openView('members')">NEW ENROLLMENT</button>
+          <button onclick="openEnrollmentFormModal()">ENROLLMENT &amp; LOAN FORM (PDF)</button>
           <button onclick="openView('cic')">UPDATE CIS</button>
           <button onclick="openView('kyc')">KYC UPLOAD &amp; VERIFY</button>
         </div>
@@ -1931,6 +2003,7 @@
                 <div class="tn-div"></div>
                 <button class="tn-link" onclick="exportCSV('members', DB.members)">Export CSV</button>
                 <button class="tn-link" onclick="openMemberModal()">+ New Enrollment</button>
+                <button class="tn-link" onclick="openEnrollmentFormModal()">Print Enrollment Form</button>
               </div>
             </div>
             <button class="btn btn-sm" style="background:#B91C1C;color:#fff;" onclick="openView('sms_sender')">Send SMS</button>
@@ -2044,6 +2117,7 @@
               <td style="white-space:nowrap;">
                 <button class="btn btn-outline btn-sm" onclick="openView('members_profile', '${esc(m.member_code)}')" title="View Member Profile"><i class="fa-solid fa-magnifying-glass"></i></button>
                 <button class="btn btn-outline btn-sm" onclick="openEditMemberModal(${m.id})" title="Edit Client"><i class="fa-solid fa-gear"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(${m.id})" title="Print Enrollment Form"><i class="fa-solid fa-file-lines"></i></button>
                 <button class="btn btn-outline btn-sm" onclick="openKycApprovalModal(${m.id})" title="KYC & Docs"><i class="fa-solid fa-id-card"></i></button>
                 <button class="btn btn-danger btn-sm" onclick="deleteOldClient(${m.id})" title="Delete Client"><i class="fa-solid fa-trash"></i></button>
               </td>
@@ -2487,6 +2561,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Type</th><th>Principal</th><th>EMI</th><th>Payable</th><th>Paid</th><th>Status</th><th>Actions</th></tr></thead><tbody>
         ${DB.loans.length ? DB.loans.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.loan_type)}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td>${fmtINR(l.total_payable)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td><td><span class="badge ${l.status==='Active'?'badge-success':l.status==='Pending Approval'?'badge-warning':'badge-danger'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">
   <button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')" title="Passbook Print"><i class="fa-solid fa-print"></i></button>
+  <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'all', '${esc(l.loan_no)}')" title="Loan Documentation Package (4 Formats)"><i class="fa-solid fa-file-pdf"></i></button>
   <button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit Loan"><i class="fa-solid fa-pen"></i></button>
   ${l.status==='Pending Approval'?`<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>`:''}
   <button class="btn btn-danger btn-sm" onclick="deleteRow('loans',${l.id})" title="Delete Loan"><i class="fa-solid fa-trash"></i></button>
@@ -2528,6 +2603,15 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     if (reportName === "Center Loan Clients") return renderCenterLoanClientsReport(root);
     if (reportName === "Multi Loan Clients") return renderMultiLoanClientsReport(root);
     if (reportName === "Loan Ageing") return renderLoanAgingReport(root);
+    if (reportName === "LastPaidUp Aging") return renderLastRepaymentAging(root);
+    if (reportName === "Over Loan Duration Aging") return renderOverDurationAging(root);
+    if (reportName === "StaffWise Sale") return renderStaffWiseSale(root);
+    if (reportName === "Sale Performance") return renderProductSaleReport(root);
+    if (reportName === "Upcoming Loan Closers") return renderUpcomingLoanClosers(root);
+    if (reportName === "Closed Loan A/c") return renderClosedLoanAccounts(root);
+    if (reportName === "Pre-Closed Loan") return renderPreClosedLoanAccounts(root);
+    if (reportName === "D.C Clients") return renderDeathClientsReport(root);
+    if (reportName === "Loan Proposals") return renderProposalsViewReport(root);
 
     let rows = DB.loans;
     if (reportName === "Closed Loan A/c") rows = DB.loans.filter(l => l.status === "Closed");
@@ -6734,6 +6818,1920 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   window.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => initFestivalCelebration(false), 400);
   });
+
+
+  // =========================================================================
+  // 22. LOAN REPORTS PART 2 (SCREENSHOTS 52, 53, 54, 55, 56, 57, 58, 59, 60, 61)
+  // =========================================================================
+
+  // Helper: Expected closer date & last payment info for a loan
+  function getLoanRepaymentMeta(l) {
+    const disbISO = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+    const weeks = Math.max(1, Number(l.tenure_weeks || 26));
+    const emi = Math.max(1, Number(l.emi_amount || Math.round(Number(l.total_payable || l.principal_amount || 0) / weeks)));
+    const paid = Number(l.total_paid || 0);
+    const cEmi = Math.floor(paid / emi);
+    const pOut = Math.max(0, Number(l.principal_amount || 0) - paid);
+    const totOut = Math.max(0, Number(l.total_payable || l.principal_amount || 0) - paid);
+    const intOut = Math.max(0, totOut - pOut);
+
+    const expObj = new Date(disbISO);
+    expObj.setDate(expObj.getDate() + weeks * 14);
+    const expCloserISO = expObj.toISOString().split("T")[0];
+
+    const colls = DB.collections.filter(c => c.loan_no === l.loan_no).sort((a, b) => (b.collection_date || "").localeCompare(a.collection_date || ""));
+    const lastPayISO = colls.length ? (colls[0].collection_date || disbISO).split("T")[0] : disbISO;
+    const todayDt = new Date(todayISO());
+    const lastPayDt = new Date(lastPayISO);
+    const payDpd = Math.max(0, Math.round((todayDt - lastPayDt) / (1000 * 60 * 60 * 24)));
+    const overDays = Math.max(0, Math.round((todayDt - new Date(expCloserISO)) / (1000 * 60 * 60 * 24)));
+
+    const pObj = DB.loan_products.find(p => p.product_name === l.loan_type || p.loan_type === l.loan_type);
+    const prodName = pObj ? pObj.product_name : (l.loan_type || "Group Loan");
+    const prodCode = pObj ? pObj.product_code : ("AV" + weeks);
+    const lastSettleAmt = colls.length ? Number(colls[0].amount_paid || 0) : paid;
+
+    return { disbISO, weeks, emi, paid, cEmi, pOut, intOut, totOut, expCloserISO, lastPayISO, payDpd, overDays, prodName, prodCode, lastSettleAmt };
+  }
+
+  // --- 22A. LAST REPAYMENT AGING (Screenshot 52) ---
+  function renderLastRepaymentAging(root) {
+    const startDt = new Date(new Date().getFullYear(), new Date().getMonth() - 4, 1).toISOString().split("T")[0];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">LAST REPAYMENT AGING</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('last_repayment_aging', getLastRepaymentAgingRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.2fr 1fr 1.3fr;gap:12px;align-items:end;max-width:860px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch name</label>
+              <select id="lra_br" class="input" onchange="filterLastRepaymentAging()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>DB From</label>
+              <input type="date" id="lra_from" class="input" value="${startDt}" onchange="filterLastRepaymentAging()" />
+            </div>
+            <div class="form-group">
+              <label>AGING</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" id="lra_days" class="input" placeholder="Days Like 30,60,90,120" onkeydown="if(event.key==='Enter') filterLastRepaymentAging()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterLastRepaymentAging()">View</button>
+              </div>
+            </div>
+          </div>
+          <div id="lra_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterLastRepaymentAging();
+  }
+
+  function getLastRepaymentAgingRows() {
+    const br = document.getElementById("lra_br")?.value || "ALL";
+    const fromDt = document.getElementById("lra_from")?.value || "";
+    const minDaysVal = document.getElementById("lra_days")?.value;
+    const minDays = minDaysVal !== "" && minDaysVal != null ? Number(minDaysVal) : 0;
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Active" && l.status !== "NPA") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      const meta = getLoanRepaymentMeta(l);
+      if (fromDt && meta.disbISO < fromDt) return false;
+      if (minDays > 0 && meta.payDpd < minDays) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const meta = getLoanRepaymentMeta(l);
+      return {
+        loan_id: l.loan_no,
+        center_name: l.center_name || "-",
+        client_name: l.member_name,
+        phone: m.phone || "-",
+        db_date: meta.disbISO,
+        db_amount: Number(l.principal_amount || 0),
+        product: meta.prodName,
+        c_emi: meta.cEmi,
+        emi: meta.emi,
+        p_out: meta.pOut,
+        exp_closer: meta.expCloserISO,
+        staff: l.staff_name || "-",
+        last_pay: meta.lastPayISO,
+        pay_dpd: meta.payDpd
+      };
+    });
+  }
+
+  function filterLastRepaymentAging() {
+    const rows = getLastRepaymentAgingRows();
+    const wrap = document.getElementById("lra_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>ClientLoanID</th><th>CENTER NAME</th><th>CLIENT NAME</th><th>PHONE</th>
+            <th>DB DATE</th><th>DB AMOUNT</th><th>PRODUCT</th><th>C.EMI</th><th>EMI</th>
+            <th>P.OUT</th><th>EXP CLOSER</th><th>STAFF</th><th>LAST PAY</th><th>PAY.DPD</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${esc(r.db_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.db_amount)}</td>
+              <td>${esc(r.product)}</td>
+              <td>${r.c_emi}</td>
+              <td>${fmtNum(r.emi)}</td>
+              <td><b>${fmtNum(r.p_out)}</b></td>
+              <td>${esc(r.exp_closer.split('-').reverse().join('/'))}</td>
+              <td>${esc(r.staff)}</td>
+              <td>${esc(r.last_pay.split('-').reverse().join('/'))}</td>
+              <td><b>${r.pay_dpd}</b></td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // --- 22B. OVER DURATION LOAN AGING (Screenshot 53) ---
+  function renderOverDurationAging(root) {
+    const startDt = new Date(new Date().getFullYear(), new Date().getMonth() - 7, 1).toISOString().split("T")[0];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">OVER DURATION LOAN AGING</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('over_duration_loan_aging', getOverDurationRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.2fr 1fr 1.1fr;gap:12px;align-items:end;max-width:780px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch name</label>
+              <select id="oda_br" class="input" onchange="filterOverDurationAging()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Disbursement From</label>
+              <input type="date" id="oda_from" class="input" value="${startDt}" onchange="filterOverDurationAging()" />
+            </div>
+            <div class="form-group">
+              <label>AGING</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" id="oda_days" class="input" value="60" onkeydown="if(event.key==='Enter') filterOverDurationAging()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterOverDurationAging()">View</button>
+              </div>
+            </div>
+          </div>
+          <div id="oda_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterOverDurationAging();
+  }
+
+  function getOverDurationRows() {
+    const br = document.getElementById("oda_br")?.value || "ALL";
+    const fromDt = document.getElementById("oda_from")?.value || "";
+    const minOver = Number(document.getElementById("oda_days")?.value || 0);
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Active" && l.status !== "NPA") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      const meta = getLoanRepaymentMeta(l);
+      if (fromDt && meta.disbISO < fromDt) return false;
+      const effectiveOver = Math.max(meta.overDays, Number(l.overdue_days || 0));
+      return effectiveOver >= minOver && effectiveOver > 0;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const meta = getLoanRepaymentMeta(l);
+      return {
+        loan_id: l.loan_no,
+        center_name: l.center_name || "-",
+        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        phone: m.phone || "-",
+        db_date: meta.disbISO,
+        db_amount: Number(l.principal_amount || 0),
+        exp_closer: meta.expCloserISO,
+        over_days: Math.max(meta.overDays, Number(l.overdue_days || 0)),
+        p_out: meta.pOut,
+        int_out: meta.intOut,
+        staff: l.staff_name || "-"
+      };
+    });
+  }
+
+  function filterOverDurationAging() {
+    const rows = getOverDurationRows();
+    const wrap = document.getElementById("oda_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>ClientLoanID</th><th>CENTER NAME</th><th>CLIENT NAME</th><th>PHONE</th>
+            <th>DB DATE</th><th>DB AMOUNT</th><th>EXP CLOSER</th><th>OVER DAYS</th><th>P.OUT</th><th>INT.OUT</th><th>STAFF</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${esc(r.db_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.db_amount)}</td>
+              <td>${esc(r.exp_closer.split('-').reverse().join('/'))}</td>
+              <td><span class="badge badge-danger">${r.over_days} d</span></td>
+              <td><b>${fmtNum(r.p_out)}</b></td>
+              <td>${fmtNum(r.int_out)}</td>
+              <td>${esc(r.staff)}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // --- 22C. STAFFWISE SALE PERFORMANCE (Screenshot 54) ---
+  function renderStaffWiseSale(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">StaffWise Sale Performance</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('staffwise_sale_performance', getStaffWiseSaleRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:14px;align-items:end;max-width:520px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="sws_from" class="input" value="${yr}-01-01" onchange="filterStaffWiseSale()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="sws_to" class="input" value="${todayISO()}" onchange="filterStaffWiseSale()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterStaffWiseSale()">OK</button>
+              </div>
+            </div>
+          </div>
+          <div id="sws_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterStaffWiseSale();
+  }
+
+  function getStaffWiseSaleRows() {
+    const fromDt = document.getElementById("sws_from")?.value || "";
+    const toDt = document.getElementById("sws_to")?.value || "";
+    const map = new Map();
+
+    DB.loans.filter(l => l.status !== "Rejected").forEach(l => {
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const sName = l.staff_name || "UNASSIGNED";
+      const sObj = DB.staff.find(s => s.full_name === sName) || {};
+      const sId = sObj.staff_code || ("STF-" + (sObj.id || "01"));
+      const amt = Number(l.principal_amount || 0);
+      const totPay = Number(l.total_payable || amt);
+      const fee = Math.round(amt * 0.01);
+      const gst = Number((fee * 0.18).toFixed(2));
+      const pOut = Math.max(0, amt - Number(l.total_paid || 0));
+
+      if (!map.has(sName)) {
+        map.set(sName, { staff_id: sId, staff_name: sName, branch: l.branch_name || "-", num_loan: 0, disb_amount: 0, loan_fee: 0, gst: 0, portfolio: 0, p_outs: 0 });
+      }
+      const r = map.get(sName);
+      r.num_loan += 1; r.disb_amount += amt; r.loan_fee += fee;
+      r.gst = Number((r.gst + gst).toFixed(2)); r.portfolio += totPay; r.p_outs += pOut;
+    });
+    return Array.from(map.values()).sort((a, b) => b.disb_amount - a.disb_amount);
+  }
+
+  function filterStaffWiseSale() {
+    const rows = getStaffWiseSaleRows();
+    const wrap = document.getElementById("sws_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr><th>SRN</th><th>STAFF ID</th><th>STAFF NAME</th><th>BRANCH</th><th>NUM LOAN</th><th>DISB AMOUNT</th><th>LOAN FEE</th><th>GST</th><th>PORTFOLIO</th><th>P.OUTS</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.staff_id)}</td>
+              <td><b>${esc(r.staff_name)}</b></td>
+              <td>${esc(r.branch)}</td>
+              <td>${r.num_loan}</td>
+              <td><b>${fmtNum(r.disb_amount)}</b></td>
+              <td>${fmtNum(r.loan_fee)}</td>
+              <td>${r.gst}</td>
+              <td>${fmtNum(r.portfolio)}</td>
+              <td><b>${fmtNum(r.p_outs)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${sum('num_loan')}</td>
+            <td>${fmtNum(sum('disb_amount'))}</td>
+            <td>${fmtNum(sum('loan_fee'))}</td>
+            <td>${sum('gst').toFixed(2)}</td>
+            <td>${fmtNum(sum('portfolio'))}</td>
+            <td>${fmtNum(sum('p_outs'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 22D. PRODUCT SALE / SALE PERFORMANCE (Screenshot 55) ---
+  function renderProductSaleReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">Product Sale</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('product_sale_report', getProductSaleRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;align-items:end;max-width:740px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="psr_from" class="input" value="${yr}-01-01" onchange="filterProductSaleReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <input type="date" id="psr_to" class="input" value="${yr}-12-31" onchange="filterProductSaleReport()" />
+            </div>
+            <div class="form-group">
+              <label>Branch Name</label>
+              <div style="display:flex;gap:6px;">
+                <select id="psr_br" class="input" onchange="filterProductSaleReport()">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterProductSaleReport()">OK</button>
+              </div>
+            </div>
+          </div>
+          <div id="psr_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterProductSaleReport();
+  }
+
+  function getProductSaleRows() {
+    const fromDt = document.getElementById("psr_from")?.value || "";
+    const toDt = document.getElementById("psr_to")?.value || "";
+    const br = document.getElementById("psr_br")?.value || "ALL";
+    const map = new Map();
+
+    DB.loans.filter(l => l.status !== "Rejected").forEach(l => {
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (br !== "ALL" && l.branch_name !== br) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const prod = l.loan_type || "Group Loan";
+      const key = `${l.branch_name || 'MAIN'}||${prod}`;
+      const amt = Number(l.principal_amount || 0);
+      const totPay = Number(l.total_payable || amt);
+      const fee = Math.round(amt * 0.01);
+      const gst = Number((fee * 0.18).toFixed(2));
+      const pOut = Math.max(0, amt - Number(l.total_paid || 0));
+
+      if (!map.has(key)) {
+        map.set(key, { branch: l.branch_name || "MAIN", product: prod, num_loan: 0, db_amount: 0, loan_fee: 0, gst: 0, portfolio: 0, p_outs: 0 });
+      }
+      const r = map.get(key);
+      r.num_loan += 1; r.db_amount += amt; r.loan_fee += fee;
+      r.gst = Number((r.gst + gst).toFixed(2)); r.portfolio += totPay; r.p_outs += pOut;
+    });
+    return Array.from(map.values());
+  }
+
+  function filterProductSaleReport() {
+    const rows = getProductSaleRows();
+    const wrap = document.getElementById("psr_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr><th>SRN</th><th>BRANCH</th><th>PRODUCT</th><th>NUM LOAN</th><th>DB AMOUNT</th><th>LOAN FEE</th><th>GST</th><th>PORTFOLIO</th><th>P.OUTS</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.branch)}</td>
+              <td><b>${esc(r.product)}</b></td>
+              <td>${r.num_loan}</td>
+              <td><b>${fmtNum(r.db_amount)}</b></td>
+              <td>${fmtNum(r.loan_fee)}</td>
+              <td>${r.gst}</td>
+              <td>${fmtNum(r.portfolio)}</td>
+              <td><b>${fmtNum(r.p_outs)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="3" style="text-align:right;">Total</td>
+            <td>${sum('num_loan')}</td>
+            <td>${fmtNum(sum('db_amount'))}</td>
+            <td>${fmtNum(sum('loan_fee'))}</td>
+            <td>${sum('gst').toFixed(2)}</td>
+            <td>${fmtNum(sum('portfolio'))}</td>
+            <td>${fmtNum(sum('p_outs'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 22E. UPCOMING LOAN CLOSERS (Screenshot 56) ---
+  function renderUpcomingLoanClosers(root) {
+    const prodNames = [...new Set([...DB.loan_products.map(p => p.product_name), ...DB.loans.map(l => l.loan_type)].filter(Boolean))];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">UPCOMING LOAN CLOSERS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('upcoming_loan_closers', getUpcomingLoanClosersRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="ulc_br" class="input" onchange="filterUpcomingLoanClosers()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="ulc_stf" class="input" onchange="filterUpcomingLoanClosers()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Product <span style="color:#DC2626;">*</span></label>
+              <select id="ulc_prod" class="input" onchange="filterUpcomingLoanClosers()">
+                <option value="ALL">ALL</option>
+                ${prodNames.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Loan Age=&gt;</label>
+              <div style="display:flex;gap:6px;">
+                <input type="number" id="ulc_age" class="input" placeholder="EMI no" onkeydown="if(event.key==='Enter') filterUpcomingLoanClosers()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterUpcomingLoanClosers()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="ulc_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterUpcomingLoanClosers();
+  }
+
+  function getUpcomingLoanClosersRows() {
+    const br = document.getElementById("ulc_br")?.value || "ALL";
+    const stf = document.getElementById("ulc_stf")?.value || "ALL";
+    const prod = document.getElementById("ulc_prod")?.value || "ALL";
+    const minEmiVal = document.getElementById("ulc_age")?.value;
+    const minEmi = minEmiVal !== "" && minEmiVal != null ? Number(minEmiVal) : 0;
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Active" && l.status !== "NPA") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      if (stf !== "ALL" && l.staff_name !== stf) return false;
+      const meta = getLoanRepaymentMeta(l);
+      if (prod !== "ALL" && l.loan_type !== prod && meta.prodName !== prod) return false;
+      if (minEmi > 0 && meta.cEmi < minEmi) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const meta = getLoanRepaymentMeta(l);
+      return {
+        center_name: l.center_name || "-",
+        staff_name: l.staff_name || "-",
+        loan_id: l.loan_no,
+        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        disb_date: meta.disbISO,
+        loan_amt: Number(l.principal_amount || 0),
+        exp_paid: meta.expCloserISO,
+        paid_date: "",
+        current_emi: meta.cEmi,
+        pr_outs: meta.pOut
+      };
+    });
+  }
+
+  function filterUpcomingLoanClosers() {
+    const rows = getUpcomingLoanClosersRows();
+    const wrap = document.getElementById("ulc_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>CENTER NAME</th><th>STAFF NAME</th><th>LOAN ID</th><th>CLIENT NAME</th>
+            <th>DISB DATE</th><th>LOAN AMT</th><th>EXP.PAID</th><th>PAID DATE</th><th>CURRENT EMI</th><th>PR.OUTS</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td>${esc(r.staff_name)}</td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.disb_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.loan_amt)}</td>
+              <td>${esc(r.exp_paid.split('-').reverse().join('/'))}</td>
+              <td style="background:#00B4D8;color:#fff;font-weight:700;">${esc(r.paid_date)}</td>
+              <td>${r.current_emi}</td>
+              <td><b>${fmtNum(r.pr_outs)}</b></td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // --- 22F. CLOSED LOAN ACCOUNT (Screenshots 57 & 58) ---
+  function renderClosedLoanAccounts(root) {
+    const yr = new Date().getFullYear();
+    const prodNames = [...new Set([...DB.loan_products.map(p => p.product_name), ...DB.loans.map(l => l.loan_type)].filter(Boolean))];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">CLOSED LOAN ACCOUNT</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('closed_loan_accounts', getClosedLoanAccountRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 0.9fr 1.2fr;gap:10px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="cla_br" class="input" onchange="filterClosedLoanAccounts()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="cla_stf" class="input" onchange="filterClosedLoanAccounts()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Product <span style="color:#DC2626;">*</span></label>
+              <select id="cla_prod" class="input" onchange="filterClosedLoanAccounts()">
+                <option value="ALL">ALL</option>
+                ${prodNames.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="cla_from" class="input" value="${yr}-01-01" onchange="filterClosedLoanAccounts()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:5px;">
+                <input type="date" id="cla_to" class="input" value="${todayISO()}" onchange="filterClosedLoanAccounts()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterClosedLoanAccounts()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="cla_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterClosedLoanAccounts();
+  }
+
+  function getClosedLoanAccountRows() {
+    const br = document.getElementById("cla_br")?.value || "ALL";
+    const stf = document.getElementById("cla_stf")?.value || "ALL";
+    const prod = document.getElementById("cla_prod")?.value || "ALL";
+    const fromDt = document.getElementById("cla_from")?.value || "";
+    const toDt = document.getElementById("cla_to")?.value || "";
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Closed") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      if (stf !== "ALL" && l.staff_name !== stf) return false;
+      const meta = getLoanRepaymentMeta(l);
+      if (prod !== "ALL" && l.loan_type !== prod && meta.prodName !== prod) return false;
+      if (fromDt && meta.lastPayISO < fromDt) return false;
+      if (toDt && meta.lastPayISO > toDt) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const meta = getLoanRepaymentMeta(l);
+      return {
+        paidup: meta.lastPayISO,
+        center: l.center_name || "-",
+        staff: l.staff_name || "-",
+        loan_id: l.loan_no,
+        product: meta.prodCode,
+        client: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        phone: m.phone || "-",
+        loan: Number(l.principal_amount || 0),
+        p_outs: 0,
+        c_emi: meta.cEmi,
+        emi: meta.emi
+      };
+    });
+  }
+
+  function filterClosedLoanAccounts() {
+    const rows = getClosedLoanAccountRows();
+    const wrap = document.getElementById("cla_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>PAIDUP</th><th>CENTER</th><th>STAFF</th><th>LOAN ID</th>
+            <th>PRODUCT</th><th>CLIENT</th><th>PHONE</th><th>LOAN</th><th>P.OUTS</th><th>C.EMI</th><th>EMI</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td style="background:#00B4D8;color:#fff;font-weight:700;">${esc(r.paidup.split('-').reverse().join('/'))}</td>
+              <td><b>${esc(r.center)}</b></td>
+              <td>${esc(r.staff)}</td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td>${esc(r.product)}</td>
+              <td><b>${esc(r.client)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${fmtNum(r.loan)}</td>
+              <td>${r.p_outs}</td>
+              <td>${r.c_emi}</td>
+              <td>${fmtNum(r.emi)}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // --- 22G. PRE CLOSED LOAN ACCOUNT (Screenshot 59) ---
+  function renderPreClosedLoanAccounts(root) {
+    const prevYr = new Date().getFullYear() - 1;
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">PRE CLOSED LOAN ACCOUNT</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('pre_closed_loans', getPreClosedLoanRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:12px;align-items:end;max-width:740px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="pcla_br" class="input" onchange="filterPreClosedLoanAccounts()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="pcla_from" class="input" value="${prevYr}-12-01" onchange="filterPreClosedLoanAccounts()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="pcla_to" class="input" value="${todayISO()}" onchange="filterPreClosedLoanAccounts()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterPreClosedLoanAccounts()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="pcla_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterPreClosedLoanAccounts();
+  }
+
+  function getPreClosedLoanRows() {
+    const br = document.getElementById("pcla_br")?.value || "ALL";
+    const fromDt = document.getElementById("pcla_from")?.value || "";
+    const toDt = document.getElementById("pcla_to")?.value || "";
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Pre-Closed") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      const meta = getLoanRepaymentMeta(l);
+      if (fromDt && meta.lastPayISO < fromDt) return false;
+      if (toDt && meta.lastPayISO > toDt) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const meta = getLoanRepaymentMeta(l);
+      return {
+        center_name: l.center_name || "-",
+        loan_id: l.loan_no,
+        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        phone: m.phone || "-",
+        loan_amt: Number(l.principal_amount || 0),
+        p_outs: 0,
+        current_emi: meta.cEmi,
+        paidup_date: meta.lastPayISO,
+        settle_amt: meta.lastSettleAmt
+      };
+    });
+  }
+
+  function filterPreClosedLoanAccounts() {
+    const rows = getPreClosedLoanRows();
+    const wrap = document.getElementById("pcla_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>CENTER NAME</th><th>LOAN ID</th><th>CLIENT NAME</th><th>PHONE</th>
+            <th>LOAN AMT</th><th>P.OUTS</th><th>CURRENT EMI</th><th>PAIDUP DATE</th><th>SETTLE.AMT</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${fmtNum(r.loan_amt)}</td>
+              <td>${r.p_outs}</td>
+              <td>${r.current_emi}</td>
+              <td style="background:#00B4D8;color:#fff;font-weight:700;">${esc(r.paidup_date.split('-').reverse().join('/'))}</td>
+              <td style="background:#D99B26;color:#fff;font-weight:800;">${fmtNum(r.settle_amt)}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // --- 22H. DEATH CLIENT'S REPORT / D.C CLIENTS (Screenshot 60) ---
+  function renderDeathClientsReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:12px;align-items:end;max-width:740px;margin-bottom:18px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="dc_flt_br" class="input" onchange="filterDeathClientsReport()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="dc_flt_from" class="input" value="${yr}-01-01" onchange="filterDeathClientsReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="dc_flt_to" class="input" value="${todayISO()}" onchange="filterDeathClientsReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterDeathClientsReport()">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:12px;">
+            <div style="font-size:14px;font-weight:800;color:#0F233A;">Death client's</div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <button class="btn btn-outline btn-sm" onclick="openInsuranceModal()">+ Log Death Claim</button>
+              <button style="background:none;border:none;color:#0078D4;font-size:12.5px;font-weight:700;cursor:pointer;" onclick="exportCSV('death_clients', getDeathClientsRows())">Excel export</button>
+            </div>
+          </div>
+
+          <div id="dc_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterDeathClientsReport();
+  }
+
+  function getDeathClientsRows() {
+    const br = document.getElementById("dc_flt_br")?.value || "ALL";
+    const fromDt = document.getElementById("dc_flt_from")?.value || "";
+    const toDt = document.getElementById("dc_flt_to")?.value || "";
+
+    const claimedNames = new Set(DB.insurance.filter(i => (i.claim_status || "").toLowerCase() === "claimed").map(i => i.member_name));
+    return DB.loans.filter(l => {
+      const isDc = (l.status || "").toLowerCase().includes("death") || (l.status || "").toLowerCase() === "dc" || claimedNames.has(l.member_name);
+      if (!isDc) return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (fromDt && dt < fromDt) return false;
+      if (toDt && dt > toDt) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const ins = DB.insurance.find(i => i.member_name === l.member_name) || {};
+      const meta = getLoanRepaymentMeta(l);
+      return {
+        loan_id: l.loan_no,
+        branch: l.branch_name || "-",
+        center: l.center_name || "-",
+        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        phone: m.phone || "-",
+        disb_date: meta.disbISO,
+        loan_amt: Number(l.principal_amount || 0),
+        p_outs: meta.pOut,
+        nominee: ins.nominee_name || "-",
+        claim_status: ins.claim_status || l.status
+      };
+    });
+  }
+
+  function filterDeathClientsReport() {
+    const rows = getDeathClientsRows();
+    const wrap = document.getElementById("dc_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr><th>SRN</th><th>LOAN ID</th><th>BRANCH</th><th>CENTER</th><th>CLIENT NAME</th><th>PHONE</th><th>DISB DATE</th><th>LOAN AMT</th><th>P.OUTS</th><th>NOMINEE</th><th>STATUS</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(r.loan_id)}</b></td>
+              <td>${esc(r.branch)}</td>
+              <td>${esc(r.center)}</td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${esc(r.disb_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.loan_amt)}</td>
+              <td><b>${fmtNum(r.p_outs)}</b></td>
+              <td>${esc(r.nominee)}</td>
+              <td><span class="badge badge-danger">${esc(r.claim_status)}</span></td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // --- 22I. PROPOSALS VIEW (Screenshot 61) ---
+  function renderProposalsViewReport(root) {
+    const yr = new Date().getFullYear();
+    const prodNames = [...new Set([...DB.loan_products.map(p => p.product_name), ...DB.loans.map(l => l.loan_type)].filter(Boolean))];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">PROPOSALS VIEW</div>
+          <button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan Proposal</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:repeat(6, 1fr);gap:10px;align-items:end;margin-bottom:10px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="pv_br" class="input" onchange="onProposalsBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center name</label>
+              <select id="pv_ctr" class="input" onchange="filterProposalsView()">
+                <option value="ALL">ALL</option>
+                ${centerOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Funder name</label>
+              <select id="pv_funder" class="input" onchange="filterProposalsView()">
+                <option value="ALL">ALL</option>
+                <option value="AVS">AVS : SELF</option>
+                ${DB.funding_agencies.map(f => `<option value="${esc(f.agency_name)}">${esc(f.agency_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff name</label>
+              <select id="pv_stf" class="input" onchange="filterProposalsView()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Product name</label>
+              <select id="pv_prod" class="input" onchange="filterProposalsView()">
+                <option value="ALL">ALL</option>
+                ${prodNames.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="pv_stat" class="input" onchange="filterProposalsView()">
+                <option value="PENDING">PENDING</option>
+                <option value="APPROVED">APPROVED</option>
+                <option value="REJECTED">REJECTED</option>
+                <option value="ALL">ALL</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+            <div class="form-group" style="width:170px;">
+              <label>From Date</label>
+              <input type="date" id="pv_from" class="input" value="${yr}-01-01" onchange="filterProposalsView()" />
+            </div>
+            <div class="form-group" style="width:170px;">
+              <label>To Date</label>
+              <input type="date" id="pv_to" class="input" value="${todayISO()}" onchange="filterProposalsView()" />
+            </div>
+            <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterProposalsView()">Find</button>
+            <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="exportCSV('loan_proposals', getProposalsViewRows())">Download</button>
+          </div>
+
+          <div id="pv_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterProposalsView();
+  }
+
+  function onProposalsBranchChange() {
+    const br = document.getElementById("pv_br")?.value || "ALL";
+    const ctrSel = document.getElementById("pv_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_name)}</option>`).join("");
+    }
+    filterProposalsView();
+  }
+
+  function getProposalsViewRows() {
+    const br = document.getElementById("pv_br")?.value || "ALL";
+    const ctr = document.getElementById("pv_ctr")?.value || "ALL";
+    const funder = document.getElementById("pv_funder")?.value || "ALL";
+    const stf = document.getElementById("pv_stf")?.value || "ALL";
+    const prod = document.getElementById("pv_prod")?.value || "ALL";
+    const stat = document.getElementById("pv_stat")?.value || "PENDING";
+    const fromDt = document.getElementById("pv_from")?.value || "";
+    const toDt = document.getElementById("pv_to")?.value || "";
+
+    return DB.loans.filter(l => {
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      if (ctr !== "ALL" && l.center_name !== ctr) return false;
+      if (funder !== "ALL" && (l.funder_name || "AVS") !== funder) return false;
+      if (stf !== "ALL" && l.staff_name !== stf) return false;
+      if (prod !== "ALL" && l.loan_type !== prod) return false;
+
+      const sLow = (l.status || "").toLowerCase();
+      if (stat === "PENDING" && !sLow.includes("pending")) return false;
+      if (stat === "APPROVED" && sLow !== "active" && sLow !== "closed" && sLow !== "pre-closed") return false;
+      if (stat === "REJECTED" && sLow !== "rejected") return false;
+
+      const reqDt = (l.created_at || l.disbursement_date || todayISO()).split("T")[0];
+      if (fromDt && reqDt < fromDt) return false;
+      if (toDt && reqDt > toDt) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const reqDt = (l.created_at || l.disbursement_date || todayISO()).split("T")[0];
+      const reqAmt = Number(l.principal_amount || 0);
+      const isApproved = l.status === "Active" || l.status === "Closed" || l.status === "Pre-Closed";
+      const bankParts = (m.bank_account || "").split(/[\/,\-\s]+/).filter(Boolean);
+      const prevBal = DB.loans
+        .filter(x => x.member_name === l.member_name && x.id !== l.id && (x.status === "Active" || x.status === "NPA"))
+        .reduce((s, x) => s + Math.max(0, Number(x.principal_amount || 0) - Number(x.total_paid || 0)), 0);
+
+      return {
+        id: l.id,
+        proposal: l.loan_no,
+        uid: m.aadhaar_no || "-",
+        name: l.member_name,
+        phone: m.phone || "-",
+        group: m.group_name || l.center_name || "-",
+        req_date: reqDt,
+        req_amt: reqAmt,
+        review: isApproved ? reqAmt : 0,
+        approve: isApproved ? reqAmt : 0,
+        p_balance: prevBal,
+        bank: bankParts[0] || "0",
+        ac_no: bankParts[1] || "0",
+        ifsc: bankParts[2] || "0",
+        status: l.status
+      };
+    });
+  }
+
+  function filterProposalsView() {
+    const rows = getProposalsViewRows();
+    const wrap = document.getElementById("pv_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const totReq = rows.reduce((s, r) => s + r.req_amt, 0);
+    const totApp = rows.reduce((s, r) => s + r.approve, 0);
+    const totPbal = rows.reduce((s, r) => s + r.p_balance, 0);
+
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SR.</th><th>PROPOSAL</th><th>UID</th><th>NAME</th><th>PHONE</th><th>GROUP</th>
+            <th>REQ-DATE</th><th>REQ-AMT</th><th>REVIEW</th><th>APROVE</th><th>P.BALANCE</th>
+            <th>BANK</th><th>AC/NO</th><th>IFSC</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(r.proposal)}</b></td>
+              <td>${esc(r.uid)}</td>
+              <td><b>${esc(r.name)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${esc(r.group)}</td>
+              <td>${esc(r.req_date.split('-').reverse().join('/'))}</td>
+              <td><b>${fmtNum(r.req_amt)}</b></td>
+              <td>${fmtNum(r.review)}</td>
+              <td>${fmtNum(r.approve)}</td>
+              <td>${fmtNum(r.p_balance)}</td>
+              <td>${esc(r.bank)}</td>
+              <td>${esc(r.ac_no)}</td>
+              <td>${esc(r.ifsc)}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="6"></td>
+            <td>Total</td>
+            <td>${fmtNum(totReq)}</td>
+            <td></td>
+            <td>${fmtNum(totApp)}</td>
+            <td>${fmtNum(totPbal)}</td>
+            <td colspan="3"></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // =========================================================================
+  // 23. AVS PRAGATI MICRO CREDIT — 4-FORMAT ENROLLMENT & LOAN DOCUMENTATION PACKAGE
+  // =========================================================================
+  function getMemberExtStore() {
+    try { return JSON.parse(localStorage.getItem("avs_member_ext_v1") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function getMemberExtra(code) {
+    if (!code) return {};
+    const store = getMemberExtStore();
+    return store[code] || {};
+  }
+  function saveMemberExtra(code, patch) {
+    if (!code) return;
+    const store = getMemberExtStore();
+    store[code] = { ...(store[code] || {}), ...patch, updated_utc: new Date().toISOString().replace("T", " ").slice(0, 19) };
+    if (!store[code].created_utc) store[code].created_utc = store[code].updated_utc;
+    localStorage.setItem("avs_member_ext_v1", JSON.stringify(store));
+  }
+
+  function maskLast4(val, prefix = "XXXX-XXXX-") {
+    const digits = String(val || "").replace(/\D/g, "");
+    if (!digits) return "";
+    const last4 = digits.slice(-4);
+    return prefix + last4;
+  }
+
+  function numToIndianWords(num) {
+    num = Math.round(Number(num || 0));
+    if (!num) return "";
+    const a = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+    const b = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+    const twoDigits = (n) => n < 20 ? a[n] : b[Math.floor(n/10)] + (n%10 ? " " + a[n%10] : "");
+    const threeDigits = (n) => (n >= 100 ? a[Math.floor(n/100)] + " Hundred" + (n%100 ? " " : "") : "") + twoDigits(n%100);
+    let out = "";
+    const crore = Math.floor(num / 10000000); num %= 10000000;
+    const lakh = Math.floor(num / 100000); num %= 100000;
+    const thousand = Math.floor(num / 1000); num %= 1000;
+    if (crore) out += twoDigits(crore) + " Crore ";
+    if (lakh) out += twoDigits(lakh) + " Lakh ";
+    if (thousand) out += twoDigits(thousand) + " Thousand ";
+    if (num) out += threeDigits(num);
+    return out.trim();
+  }
+
+  function calcCreditScores(ext, annualIncome) {
+    let ageScore = "";
+    if (ext.dob) {
+      const dob = new Date(ext.dob);
+      const age = Math.floor((Date.now() - dob.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+      if (age >= 18 && age <= 25) ageScore = 5;
+      else if (age > 25 && age <= 40) ageScore = 10;
+      else if (age > 40 && age <= 65) ageScore = 8;
+    }
+    let eduScore = "";
+    const edu = (ext.education || "").toLowerCase();
+    if (edu) {
+      if (edu.includes("grad") || edu.includes("12") || edu.includes("10") || edu.includes("matric") || edu.includes("inter")) eduScore = 10;
+      else if (edu.includes("7") || edu.includes("8") || edu.includes("middle")) eduScore = 8;
+      else eduScore = 5;
+    }
+    let famScore = "";
+    const fam = Number(ext.family_members || 0);
+    if (fam > 0) {
+      if (fam < 3) famScore = 10;
+      else if (fam <= 4) famScore = 8;
+      else if (fam <= 6) famScore = 6;
+      else famScore = 0;
+    }
+    let earnScore = "";
+    const earn = Number(ext.earning_members || 0);
+    if (earn > 0) {
+      if (earn > 2) earnScore = 10;
+      else if (earn === 2) earnScore = 8;
+      else earnScore = 6;
+    }
+    let houseScore = "";
+    if (ext.house_ownership === "Own") houseScore = 10;
+    else if (ext.house_ownership === "Rented >2 yrs") houseScore = 8;
+    else if (ext.house_ownership === "Rented <2 yrs") houseScore = 6;
+
+    let incScore = "";
+    if (annualIncome > 0) {
+      if (annualIncome >= 240000) incScore = 16;
+      else if (annualIncome >= 180000) incScore = 14;
+      else if (annualIncome >= 120000) incScore = 10;
+      else incScore = 6;
+    }
+    let expScore = "";
+    const exp = Number(ext.business_exp || 0);
+    if (ext.business_exp !== undefined && ext.business_exp !== "") {
+      if (exp >= 10) expScore = 15;
+      else if (exp >= 3) expScore = 10;
+      else if (exp >= 1) expScore = 5;
+      else expScore = 0;
+    }
+    let purpScore = "";
+    if (ext.purpose_type === "Year-round Income") purpScore = 15;
+    else if (ext.purpose_type === "Seasonal") purpScore = 10;
+    else if (ext.purpose_type === "Debt Repay") purpScore = 5;
+    else if (ext.purpose_type === "Consumption") purpScore = 2;
+
+    const vals = [ageScore, eduScore, famScore, earnScore, houseScore, incScore, expScore, purpScore];
+    const hasAll = vals.every(v => v !== "");
+    const total = vals.reduce((s, v) => s + (v === "" ? 0 : Number(v)), 0);
+    return { ageScore, eduScore, famScore, earnScore, houseScore, incScore, expScore, purpScore, total, hasAll };
+  }
+
+  function openEnrollmentFormModal(memberId = null, formatMode = "all", loanNoParam = "") {
+    let loan = loanNoParam ? DB.loans.find(l => l.loan_no === loanNoParam) : null;
+    let m = null;
+    if (memberId) m = DB.members.find(x => x.id === memberId);
+    else if (loan) m = DB.members.find(x => x.full_name === loan.member_name);
+    if (!m) m = DB.members[0] || {};
+    if (!loan && m.full_name) {
+      loan = DB.loans.find(l => l.member_name === m.full_name && (l.status === "Active" || l.status === "Pending Approval"))
+          || DB.loans.find(l => l.member_name === m.full_name) || {};
+    }
+    loan = loan || {};
+
+    window._pkgMemberId = m.id || null;
+    window._pkgFormatMode = formatMode || "all";
+    window._pkgLoanNo = loan.loan_no || "";
+
+    const ext = getMemberExtra(m.member_code || m.full_name);
+    const ctrObj = DB.centers.find(c => c.center_name === (m.center_name || loan.center_name)) || {};
+    const branchName = (m.branch_name || loan.branch_name || "MAIN BRANCH").toUpperCase();
+    const centerNo = ctrObj.center_code || m.center_name || loan.center_name || "101";
+    const refDate = (m.created_at || todayISO()).split("T")[0];
+    const enrollStatus = m.kyc_status === "Verified" ? "Approved" : (m.id ? "Submitted" : "Draft");
+
+    const applicantName = m.full_name || "";
+    const relativeName = m.guardian_name || "";
+    const mobileNo = m.phone || "";
+    const dob = ext.dob || "";
+    const genderMarital = [ext.gender, ext.marital_status].filter(Boolean).join(" / ");
+    const education = ext.education || "";
+    const monthlyInc = Number(ext.monthly_income || 0);
+    const annualInc = monthlyInc ? monthlyInc * 12 : Number(ext.annual_income || 0);
+    const monthlyExp = Number(ext.monthly_expenditure || 0);
+    const monthlySurplus = (monthlyInc && monthlyExp) ? Math.max(0, monthlyInc - monthlyExp) : 0;
+    const famLabel = ext.family_members ? `${ext.family_members} Members${ext.earning_members ? ` (${ext.earning_members} Earning)` : ''}` : "";
+
+    // Address breakdown
+    const houseNo = ext.house_no || "";
+    const landmark = ext.landmark || "";
+    const village = ext.village || m.address || "";
+    const wardNo = ext.ward_no || "";
+    const gramPanchayat = ext.gram_panchayat || "";
+    const block = ext.block || "";
+    const postOffice = ext.post_office || "";
+    const district = ext.district || "";
+    const state = ext.state || "Uttar Pradesh";
+    const pinCode = ext.pin_code || "";
+    const permSame = ext.perm_same || "Yes (True)";
+
+    const fullAddrParts = [
+      houseNo ? "H.No. " + houseNo : "",
+      landmark,
+      village ? "Vill. " + village : "",
+      wardNo ? "Ward " + wardNo : "",
+      gramPanchayat ? "GP " + gramPanchayat : "",
+      block ? "Block " + block : "",
+      postOffice ? "PO " + postOffice : "",
+      district ? "Dist. " + district : "",
+      state ? state + (pinCode ? " - " + pinCode : "") : pinCode
+    ].filter(Boolean);
+    const fullAddressStr = fullAddrParts.length ? fullAddrParts.join(", ") : (m.address || "");
+
+    // KYC, Nominee & Bank
+    const kycType = ext.kyc_type || (m.aadhaar_no ? "Aadhaar" : (m.pan_no ? "PAN" : "Aadhaar"));
+    const kycLast4 = maskLast4(m.aadhaar_no, "XXXX-XXXX-");
+    const kycShort = kycLast4 ? "XX" + kycLast4.slice(-4) : "";
+    const bankParts = (m.bank_account || "").split(/[\/,\|]+/).map(s => s.trim()).filter(Boolean);
+    const bankName = ext.bank_name || bankParts[0] || "";
+    const bankBranch = ext.bank_branch || "";
+    const ifscCode = ext.ifsc_code || bankParts[2] || "";
+    const rawAccNo = ext.acc_number || bankParts[1] || "";
+    const accLast4 = maskLast4(rawAccNo, "XX");
+    const accLast4Full = maskLast4(rawAccNo, "XXXX-XXXX-");
+    const accHolder = ext.acc_holder || mobileNo || applicantName;
+
+    // Loan terms
+    const loanAmt = Number(loan.principal_amount || ext.proposed_loan_amount || 0);
+    const loanPurpose = loan.loan_purpose || ext.business_activity || "";
+    const roi = loan.interest_rate || "";
+    const tenure = loan.tenure_weeks ? `${loan.tenure_weeks} Weeks` : "";
+    const emiAmt = Number(loan.emi_amount || 0);
+    const procFee = loanAmt ? Math.round(loanAmt * 0.01) : 0;
+    const insRec = DB.insurance.find(i => i.loan_no === loan.loan_no || i.member_name === m.full_name) || {};
+    const insPrem = Number(insRec.premium_amount || 0);
+    const netDisbAmt = loanAmt ? Math.max(0, loanAmt - procFee - insPrem) : 0;
+    const loanWords = loanAmt ? numToIndianWords(loanAmt) : "";
+
+    // Geo & Audit
+    const gpsLat = ext.gps_lat || "";
+    const gpsLng = ext.gps_lng || "";
+    const gpsAcc = ext.gps_acc || "";
+    const gpsTime = ext.gps_time || "";
+    const createdUtc = ext.created_utc || (m.created_at ? m.created_at.replace("T", " ").slice(0, 19) : "");
+    const updatedUtc = ext.updated_utc || createdUtc;
+
+    // Credit Score Calculation
+    const sc = calcCreditScores(ext, annualInc);
+
+    // Fellow JLG members (same group or center)
+    const jlgPeers = DB.members.filter(x =>
+      x.id !== m.id &&
+      ((m.group_name && x.group_name === m.group_name) || (m.center_name && x.center_name === m.center_name))
+    ).slice(0, 4);
+    const jlgList = [m, ...jlgPeers];
+    while (jlgList.length < 5) jlgList.push({});
+
+    const makeHeader = (rightHtml) => `
+      <div class="avs-doc-hdr">
+        <div class="avs-doc-brand">
+          <div class="avs-monogram">AVS</div>
+          <div>
+            <div class="avs-org-name">AVS PRAGATI MICRO CREDIT</div>
+            <div class="avs-org-sub">Regd. No.: U85320UP2014NPL065984 | Naini, Allahabad (Prayagraj), U.P.</div>
+          </div>
+        </div>
+        <div class="avs-hdr-meta">${rightHtml}</div>
+      </div>`;
+
+    const makeFooter = (fmtNumIdx) => `
+      <div class="avs-doc-footer">
+        <span>AVS Pragati Micro Credit | Regd. No. U85320UP2014NPL065984 | Branch: ${esc(branchName)}</span>
+        <span>Format ${fmtNumIdx}: Enrollment &amp; Application Form</span>
+      </div>`;
+
+    // ---------------- FORMAT 1: ENROLLMENT & MICRO-LOAN APPLICATION FORM ----------------
+    const format1Html = `
+      <div class="avs-doc-page">
+        ${makeHeader(`
+          <div><b>Branch:</b> ${esc(branchName)}</div>
+          <div><b>Center No.:</b> ${esc(centerNo)}</div>
+          <div><b>Enrollment Status:</b> ${esc(enrollStatus)}</div>
+          <div><b>Ref Date:</b> ${esc(refDate)}</div>
+        `)}
+        <div class="avs-doc-banner">
+          <div class="avs-doc-banner-title">1. ENROLLMENT &amp; MICRO-LOAN APPLICATION FORM</div>
+          <div class="avs-doc-banner-sub">Individual / JLG Member | Digital Field Enrollment</div>
+        </div>
+
+        <p style="font-size:10px;margin-bottom:8px;color:#1E293B;">
+          I/We hereby apply for a medium-term micro credit facility of Rs. <span class="avs-blank-line">${loanAmt ? fmtNum(loanAmt) : ''}</span>
+          for the purpose of <span class="avs-blank-line" style="min-width:155px;">${esc(loanPurpose)}</span>.
+          My personal, household, KYC, nominee, and banking details captured during field enrollment are furnished below:
+        </p>
+
+        <div class="avs-sec-title">A. APPLICANT PERSONAL &amp; HOUSEHOLD PROFILE</div>
+        <table class="avs-tbl">
+          <tbody>
+            <tr>
+              <td class="avs-lbl" style="width:20%;">Applicant Name</td>
+              <td class="avs-val" style="width:22%;">${esc(applicantName)}</td>
+              <td class="avs-lbl" style="width:21%;">Relative Name<br><span style="font-weight:500;font-size:9px;">(Father/Spouse)</span></td>
+              <td class="avs-val" style="width:20%;">${esc(relativeName)}</td>
+              <td rowspan="5" class="avs-photo-cell">
+                ${m.photo_data
+                  ? `<img src="${m.photo_data}" style="width:94px;height:112px;object-fit:cover;border:1px solid #0F2942;border-radius:3px;">`
+                  : `Affix<br>Recent<br>Passport Size<br>Photograph<br><span style="font-size:8.5px;">(Sign Across)</span>`}
+              </td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Date of Birth</td>
+              <td class="avs-val">${esc(dob)}</td>
+              <td class="avs-lbl">Gender / Marital Status</td>
+              <td class="avs-val">${esc(genderMarital)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Mobile Number</td>
+              <td class="avs-val">${esc(mobileNo)}</td>
+              <td class="avs-lbl">Education</td>
+              <td class="avs-val">${esc(education)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Monthly Income (Rs.)</td>
+              <td class="avs-val">${monthlyInc ? fmtNum(monthlyInc) : ''}</td>
+              <td class="avs-lbl">Annual Household<br>Income (Rs.)</td>
+              <td class="avs-val">${annualInc ? fmtNum(annualInc) : ''}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Family / Earning<br>Members</td>
+              <td class="avs-val">${esc(famLabel)}</td>
+              <td class="avs-lbl">Religion / Caste<br>Category</td>
+              <td class="avs-val">${esc(ext.religion_caste || '')}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="avs-sec-title">B. ADDRESS DETAILS (PRESENT &amp; PERMANENT)</div>
+        <table class="avs-tbl">
+          <tbody>
+            <tr>
+              <td class="avs-lbl" style="width:15%;">House No.</td><td class="avs-val" style="width:18%;">${esc(houseNo)}</td>
+              <td class="avs-lbl" style="width:15%;">Landmark</td><td class="avs-val" colspan="3">${esc(landmark)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Village</td><td class="avs-val">${esc(village)}</td>
+              <td class="avs-lbl">Ward No.</td><td class="avs-val" style="width:16%;">${esc(wardNo)}</td>
+              <td class="avs-lbl" style="width:18%;">Gram Panchayat</td><td class="avs-val">${esc(gramPanchayat)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Block</td><td class="avs-val">${esc(block)}</td>
+              <td class="avs-lbl">Post Office</td><td class="avs-val">${esc(postOffice)}</td>
+              <td class="avs-lbl">District</td><td class="avs-val">${esc(district)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">State</td><td class="avs-val">${esc(state)}</td>
+              <td class="avs-lbl">PIN Code</td><td class="avs-val">${esc(pinCode)}</td>
+              <td class="avs-lbl">Perm. Same as Present</td><td class="avs-val">${esc(permSame)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="avs-sec-title">C. KYC, NOMINEE &amp; BANK ACCOUNT DETAILS</div>
+        <table class="avs-tbl">
+          <thead>
+            <tr>
+              <th colspan="2" style="width:33.3%;">KYC Verification Details</th>
+              <th colspan="2" style="width:33.3%;">Nominee Details</th>
+              <th colspan="2" style="width:33.4%;">Bank Account (Disbursement)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="avs-lbl" style="width:15%;">KYC Type</td><td class="avs-val">${esc(kycType)}</td>
+              <td class="avs-lbl" style="width:15%;">Nominee Name</td><td class="avs-val">${esc(ext.nominee_name || insRec.nominee_name || '')}</td>
+              <td class="avs-lbl" style="width:15%;">Bank Name</td><td class="avs-val">${esc(bankName)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">KYC Last 4</td><td class="avs-val">${esc(kycLast4)}</td>
+              <td class="avs-lbl">Relationship</td><td class="avs-val">${esc(ext.nominee_relation || '')}</td>
+              <td class="avs-lbl">Branch</td><td class="avs-val">${esc(bankBranch)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Consent Given</td><td class="avs-val">Yes (True)</td>
+              <td class="avs-lbl">Mobile No.</td><td class="avs-val">${esc(ext.nominee_mobile || '')}</td>
+              <td class="avs-lbl">IFSC Code</td><td class="avs-val">${esc(ifscCode)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Activity/Shop</td><td class="avs-val">${esc(ext.business_activity || '')}</td>
+              <td class="avs-lbl">Activity Since</td><td class="avs-val">${esc(ext.activity_since || '')}</td>
+              <td class="avs-lbl">Holder / Acc Last 4</td><td class="avs-val">${esc(accHolder)}${accLast4 ? ' / ' + esc(accLast4) : ''}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="avs-sec-title">D. DIGITAL GEO-VERIFICATION &amp; SYSTEM AUDIT TRAIL</div>
+        <table class="avs-tbl">
+          <thead>
+            <tr>
+              <th>Latitude</th><th>Longitude</th><th>GPS Accuracy</th><th>Captured At (UTC)</th><th>Created At (UTC)</th><th>Updated At (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="avs-val">${esc(gpsLat || '-')}</td>
+              <td class="avs-val">${esc(gpsLng || '-')}</td>
+              <td class="avs-val">${esc(gpsAcc ? gpsAcc + ' m' : '-')}</td>
+              <td class="avs-val">${esc(gpsTime || '-')}</td>
+              <td class="avs-val">${esc(createdUtc || '-')}</td>
+              <td class="avs-val">${esc(updatedUtc || '-')}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="avs-sec-title">E. BORROWER DECLARATIONS &amp; UNDERTAKINGS</div>
+        <ol style="font-size:9.5px;color:#1E293B;padding-left:16px;line-height:1.48;margin-bottom:8px;">
+          <li>I declare that my total indebtedness does not exceed regulatory norms, I have not availed loans from more than two MFIs/institutions, and I am not a defaulter to any Bank or Financial Institution.</li>
+          <li>I authorize AVS Pragati Micro Credit to verify my business activities, family borrowing details, and KYC records, and to share relevant credit information with any Credit Information Bureau (CIBIL/CRIF/Equifax/Experian).</li>
+          <li>The loan amount will be utilized strictly for the stated income-generating purpose within one month of disbursement, and any asset created out of the loan shall remain hypothecated to AVS Pragati Micro Credit until full repayment.</li>
+          <li>I agree that any overdue amount with accrued interest may be recovered jointly or severally from me/us as per extant laws and regulations governing micro-credit recoveries.</li>
+          <li>Upon sanction, I request AVS Pragati Micro Credit to credit the net disbursed loan amount directly to my bank account specified in Section C above.</li>
+        </ol>
+
+        <div class="avs-sign-grid">
+          <div><div class="avs-sign-line">Applicant Signature / Thumb Impression</div><div class="avs-sign-sub">${esc(applicantName)}</div></div>
+          <div><div class="avs-sign-line">Field Officer Verification</div><div class="avs-sign-sub">Date: ${esc(refDate)}</div></div>
+          <div><div class="avs-sign-line">Branch Manager</div><div class="avs-sign-sub">${esc(branchName)} Branch</div></div>
+        </div>
+
+        <div class="avs-ack-box">
+          <b>ACKNOWLEDGMENT RECEIPT:</b> Received Loan Application Form from Shri/Smt. <b>${esc(applicantName || '____________')}</b>
+          ${relativeName ? `(S/o / W/o ${esc(relativeName)})` : ''}, Center No. <b>${esc(centerNo)}</b>, Branch <b>${esc(branchName)}</b> on Date: <b>${esc(refDate)}</b>.
+          <div style="text-align:right;margin-top:8px;font-weight:700;color:#0F2942;">Signature &amp; Seal of Officer: _________________________</div>
+        </div>
+
+        ${makeFooter(1)}
+      </div>`;
+
+    // ---------------- FORMAT 2: LOAN PROPOSAL & CREDIT APPRAISAL NOTE ----------------
+    const format2Html = `
+      <div class="avs-doc-page">
+        ${makeHeader(`
+          <div><b>Branch:</b> ${esc(branchName)}</div>
+          <div><b>Center No.:</b> ${esc(centerNo)}</div>
+          <div><b>Applicant:</b> ${esc(applicantName)}</div>
+        `)}
+        <div class="avs-doc-banner">
+          <div class="avs-doc-banner-title">2. LOAN PROPOSAL &amp; CREDIT APPRAISAL NOTE</div>
+          <div class="avs-doc-banner-sub">Internal Assessment &amp; Scoring Matrix</div>
+        </div>
+
+        <div class="avs-sec-title">A. CASHFLOW &amp; REPAYMENT CAPACITY APPRAISAL</div>
+        <table class="avs-tbl">
+          <tbody>
+            <tr>
+              <td class="avs-lbl" style="width:27%;">A) Applicant Name</td><td class="avs-val" style="width:23%;">${esc(applicantName)}</td>
+              <td class="avs-lbl" style="width:27%;">B) Dealing with AVS Since</td><td class="avs-val" style="width:23%;">${esc(refDate)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">C) Nature of Business Activity</td><td class="avs-val">${esc(ext.business_activity || loanPurpose)}</td>
+              <td class="avs-lbl">D) Experience in Activity (Yrs)</td><td class="avs-val">${esc(ext.business_exp || '')}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">E) Est. Monthly Income (Rs.)</td><td class="avs-val">${monthlyInc ? fmtNum(monthlyInc) : ''}</td>
+              <td class="avs-lbl">F) Est. Monthly Expenditure (Rs.)</td><td class="avs-val">${monthlyExp ? fmtNum(monthlyExp) : ''}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">G) Monthly Surplus (E - F)</td><td class="avs-val">Rs. ${monthlySurplus ? fmtNum(monthlySurplus) : ''}</td>
+              <td class="avs-lbl">H) Proposed EMI / Installment</td><td class="avs-val">Rs. ${emiAmt ? fmtNum(emiAmt) : ''}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">I) Repayment Frequency</td><td class="avs-val">Monthly / Fortnightly / Weekly</td>
+              <td class="avs-lbl">J) Insurance Coverage</td><td class="avs-val">${insPrem ? `Yes (Rs. ${fmtNum(insPrem)})` : 'Yes / No (Rs. ______)'}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">K) Credit Bureau Score / Status</td><td class="avs-val">${m.cic_score ? `${m.cic_score} (${esc(m.cic_status || 'Clear')})` : esc(m.cic_status || '')}</td>
+              <td class="avs-lbl">L) Proposed Loan Amount (Rs.)</td><td class="avs-val">Rs. ${loanAmt ? fmtNum(loanAmt) : ''}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="avs-sec-title">B. MICRO-LOAN CREDIT SCORING MODEL (MAX: 100 | MIN. REQUIRED: 55)</div>
+        <table class="avs-tbl">
+          <thead>
+            <tr>
+              <th style="width:7%;">S.No</th>
+              <th style="width:57%;">Parameter &amp; Assessment Criteria</th>
+              <th style="width:12%;text-align:center;">Possible</th>
+              <th style="width:11%;text-align:center;">Max Score</th>
+              <th style="width:13%;text-align:center;">Applicant Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:center;">1</td>
+              <td>Borrower's Age (18-25: 5 | Above 25-40: 10 | Above 40-65: 8) ${dob ? `[DOB: ${esc(dob)}]` : ''}</td>
+              <td style="text-align:center;">5/8/10</td><td style="text-align:center;">10</td><td style="text-align:center;font-weight:800;">${sc.ageScore}</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;">2</td>
+              <td>Educational Qualification (Matric &amp; Above: 10 | 7th Std: 8 | Illiterate: 5) ${education ? `[${esc(education)}]` : ''}</td>
+              <td style="text-align:center;">5/8/10</td><td style="text-align:center;">10</td><td style="text-align:center;font-weight:800;">${sc.eduScore}</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;">3</td>
+              <td>Family Dependents (&lt;3: 10 | 3-4: 8 | 5-6: 6 | &gt;6: 0) ${ext.family_members ? `[Family Size: ${esc(ext.family_members)}]` : ''}</td>
+              <td style="text-align:center;">0-10</td><td style="text-align:center;">10</td><td style="text-align:center;font-weight:800;">${sc.famScore}</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;">4</td>
+              <td>Contributors to Household Income (&gt;2: 10 | Two: 8 | Only Borrower: 6) ${ext.earning_members ? `[${esc(ext.earning_members)} Earning]` : ''}</td>
+              <td style="text-align:center;">6/8/10</td><td style="text-align:center;">10</td><td style="text-align:center;font-weight:800;">${sc.earnScore}</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;">5</td>
+              <td>House Ownership &amp; Tenure (Own: 10 | Rented &gt;2 yrs: 8 | Rented &lt;2 yrs: 6) ${ext.house_ownership ? `[${esc(ext.house_ownership)}]` : ''}</td>
+              <td style="text-align:center;">6/8/10</td><td style="text-align:center;">10</td><td style="text-align:center;font-weight:800;">${sc.houseScore}</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;">6</td>
+              <td>Annual Household Income (Rural / Urban Slab Assessment) ${annualInc ? `[Est. Rs. ${(annualInc/100000).toFixed(2)} Lakh/yr]` : ''}</td>
+              <td style="text-align:center;">0-20</td><td style="text-align:center;">20</td><td style="text-align:center;font-weight:800;">${sc.incScore}</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;">7</td>
+              <td>Experience in Business Activity (&ge;10 yrs: 15 | 3-10 yrs: 10 | 1-3 yrs: 5 | &lt;1 yr: 0)</td>
+              <td style="text-align:center;">0-15</td><td style="text-align:center;">15</td><td style="text-align:center;font-weight:800;">${sc.expScore}</td>
+            </tr>
+            <tr>
+              <td style="text-align:center;">8</td>
+              <td>Purpose of Loan (Year-round Income: 15 | Seasonal: 10 | Debt Repay: 5 | Consumption: 2)</td>
+              <td style="text-align:center;">2-15</td><td style="text-align:center;">15</td><td style="text-align:center;font-weight:800;">${sc.purpScore}</td>
+            </tr>
+            <tr style="background:#0F2942;color:#FFFFFF;font-weight:800;">
+              <td colspan="3" style="background:#0F2942;color:#FFFFFF;">TOTAL CREDIT SCORE (Minimum Required: 55 / 100)</td>
+              <td style="background:#0F2942;color:#FFFFFF;text-align:center;">100</td>
+              <td style="background:#0F2942;color:#FFFFFF;text-align:center;">${sc.total > 0 ? sc.total : '___'} / 100</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="avs-sec-title">C. FIELD OFFICER COMMENTS &amp; RECOMMENDATION</div>
+        <table class="avs-tbl">
+          <tbody>
+            <tr><td class="avs-lbl" style="width:28%;">Comments on Creditworthiness</td><td class="avs-val" style="height:28px;">${esc(ext.fo_comments || '')}</td></tr>
+            <tr><td class="avs-lbl">Key Strengths of Proposal</td><td class="avs-val" style="height:28px;">${esc(ext.fo_strengths || '')}</td></tr>
+            <tr><td class="avs-lbl">Weaknesses / Risks (if any)</td><td class="avs-val" style="height:28px;">${esc(ext.fo_risks || '')}</td></tr>
+          </tbody>
+        </table>
+
+        <div class="avs-sign-grid">
+          <div><div class="avs-sign-line">Appraising / Field Officer</div><div class="avs-sign-sub">Place: ${esc(branchName)} | Date: ${esc(todayISO())}</div></div>
+          <div><div class="avs-sign-line">Credit / Cluster Officer</div><div class="avs-sign-sub">Verification Date: ____________</div></div>
+          <div><div class="avs-sign-line">Branch Head / Sanctioning Authority</div><div class="avs-sign-sub">Name &amp; Rubber Stamp</div></div>
+        </div>
+
+        ${makeFooter(2)}
+      </div>`;
+
+    // ---------------- FORMAT 3: LOAN APPROVAL NOTE & ACCEPTANCE LETTER ----------------
+    const format3Html = `
+      <div class="avs-doc-page">
+        ${makeHeader(`
+          <div><b>Branch:</b> ${esc(branchName)}</div>
+          <div><b>Center No.:</b> ${esc(centerNo)}</div>
+          <div><b>Date:</b> ${esc(todayISO())}</div>
+        `)}
+        <div class="avs-doc-banner">
+          <div class="avs-doc-banner-title">3. LOAN APPROVAL NOTE &amp; ACCEPTANCE LETTER</div>
+          <div class="avs-doc-banner-sub">Sanctioning Authority Copy &amp; Borrower Copy</div>
+        </div>
+
+        <div style="font-size:10.5px;line-height:1.55;margin-bottom:8px;color:#0F172A;">
+          <div><b>To:</b> Shri/Smt. <b>${esc(applicantName)}</b> ${relativeName ? `(S/o / W/o ${esc(relativeName)})` : ''}</div>
+          <div><b>Address:</b> ${esc(fullAddressStr || '-')}</div>
+          <div><b>Mobile:</b> ${esc(mobileNo || '-')}</div>
+        </div>
+
+        <p style="font-size:10px;line-height:1.5;margin-bottom:10px;color:#1E293B;">
+          Dear Sir/Madam, with reference to your enrollment and loan application dated <b>${esc(refDate)}</b>, we are pleased to inform you
+          that AVS Pragati Micro Credit has approved and sanctioned your micro-loan facility subject to the following terms and conditions:
+        </p>
+
+        <div class="avs-sec-title">A. SANCTIONED LOAN TERMS &amp; CONDITIONS</div>
+        <table class="avs-tbl">
+          <tbody>
+            <tr>
+              <td class="avs-lbl" style="width:26%;">Sanctioned Loan Amount</td><td class="avs-val" style="width:24%;">Rs. ${loanAmt ? fmtNum(loanAmt) : ''}</td>
+              <td class="avs-lbl" style="width:26%;">Loan Account / Ref No.</td><td class="avs-val" style="width:24%;">${esc(loan.loan_no || '')}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Purpose of Loan</td><td class="avs-val">${esc(loanPurpose)}</td>
+              <td class="avs-lbl">Rate of Interest (% p.a.)</td><td class="avs-val">${roi ? roi + ' % p.a.' : '____ % p.a.'}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Repayment Period / Tenure</td><td class="avs-val">${esc(tenure || '____ Months/Weeks')}</td>
+              <td class="avs-lbl">Installment Amount (EMI)</td><td class="avs-val">Rs. ${emiAmt ? fmtNum(emiAmt) : ''}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Processing / Admin Fee</td><td class="avs-val">Rs. ${procFee ? fmtNum(procFee) : ''}</td>
+              <td class="avs-lbl">Insurance Premium (if any)</td><td class="avs-val">Rs. ${insPrem ? fmtNum(insPrem) : ''}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Disbursement Mode</td>
+              <td class="avs-val" colspan="3">Bank Transfer (NEFT/IMPS) — ${esc(bankName || '____')}${bankBranch ? ', ' + esc(bankBranch) + ' Branch' : ''} | IFSC: ${esc(ifscCode || '____')} | A/c Last 4: ${esc(accLast4 || '____')}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Loan Utilization Mandate</td>
+              <td class="avs-val" colspan="3">Within 30 days of disbursement, strictly for the purpose stated in the loan application form.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-left:3.5px solid #B91C1C;padding:8px 10px;font-size:9.5px;color:#334155;line-height:1.48;margin:10px 0;">
+          <b>Default &amp; Reporting Notice:</b> In case the borrower fails to pay dues within the stipulated time or the account becomes Non-Performing as per applicable norms, AVS Pragati Micro Credit reserves the right to report default details to Credit Information Bureaus (CIBIL/CRIF/Equifax/Experian) and appropriate statutory authorities, and to initiate recovery proceedings as per law. Terms and conditions remain subject to revision at the sole discretion of AVS Pragati Micro Credit.
+        </div>
+
+        <div class="avs-sec-title">B. BORROWER ACCEPTANCE &amp; SANCTION SIGN-OFF</div>
+        <p style="font-size:10px;color:#1E293B;margin-bottom:10px;">
+          I/We hereby confirm that I/We have read and understood all terms and conditions stipulated in this Loan Approval &amp; Acceptance Letter and agree to abide by them unconditionally.
+        </p>
+
+        <div class="avs-sign-grid">
+          <div><div class="avs-sign-line">Borrower's Acceptance Signature</div><div class="avs-sign-sub">${esc(applicantName)} | Date: ${esc(todayISO())}</div></div>
+          <div><div class="avs-sign-line">Branch Manager / Approving Officer</div><div class="avs-sign-sub">${esc(branchName)} Branch</div></div>
+          <div><div class="avs-sign-line">Regional / Head Office Approval</div><div class="avs-sign-sub">Seal &amp; Signature</div></div>
+        </div>
+
+        ${makeFooter(3)}
+      </div>`;
+
+    // ---------------- FORMAT 4: DISBURSEMENT APPROVAL, PROMISSORY NOTE & EXECUTION PACK ----------------
+    const format4Html = `
+      <div class="avs-doc-page">
+        ${makeHeader(`
+          <div><b>Branch:</b> ${esc(branchName)}</div>
+          <div><b>Center No.:</b> ${esc(centerNo)}</div>
+          <div><b>Borrower:</b> ${esc(applicantName)}</div>
+        `)}
+        <div class="avs-doc-banner">
+          <div class="avs-doc-banner-title">4. DISBURSEMENT APPROVAL, PROMISSORY NOTE &amp; EXECUTION PACK</div>
+          <div class="avs-doc-banner-sub">Post-Sanction Security Documents</div>
+        </div>
+
+        <div class="avs-sec-title">A. DISBURSEMENT APPROVAL &amp; FUND RELEASE NOTE</div>
+        <table class="avs-tbl">
+          <tbody>
+            <tr>
+              <td class="avs-lbl" style="width:25%;">Beneficiary Name</td><td class="avs-val" style="width:27%;">${esc(applicantName)}${accHolder ? ` (Holder: ${esc(accHolder)})` : ''}</td>
+              <td class="avs-lbl" style="width:23%;">Bank / Branch</td><td class="avs-val" style="width:25%;">${esc(bankName)}${bankBranch ? ' / ' + esc(bankBranch) : ''}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">IFSC Code</td><td class="avs-val">${esc(ifscCode)}</td>
+              <td class="avs-lbl">Account No. (Last 4)</td><td class="avs-val">${esc(accLast4Full)}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Sanctioned Amount</td><td class="avs-val">Rs. ${loanAmt ? fmtNum(loanAmt) : ''}</td>
+              <td class="avs-lbl">Net Disbursement Amount</td><td class="avs-val">Rs. ${netDisbAmt ? fmtNum(netDisbAmt) : ''}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Pre-Disbursement Check</td>
+              <td class="avs-val" colspan="3" style="font-size:9.5px;line-height:1.6;">
+                &#9744; KYC Verified ${kycShort ? `(Aadhaar ${esc(kycShort)})` : ''} &nbsp;&nbsp;
+                &#9744; GPS Verified ${gpsLat && gpsLng ? `(${Number(gpsLat).toFixed(4)}, ${Number(gpsLng).toFixed(4)})` : ''} &nbsp;&nbsp;
+                &#9744; Agreement Signed &nbsp;&nbsp;
+                &#9744; Bank Mandate Checked
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="avs-sec-title">B. DEMAND PROMISSORY NOTE (DPN)</div>
+        <div class="avs-dpn-box">
+          <div style="flex:1;font-size:10px;line-height:1.65;color:#0F172A;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <div><b>Rs.</b> <span class="avs-blank-line">${loanAmt ? fmtNum(loanAmt) : ''}</span></div>
+              <div><b>Place:</b> ${esc(branchName)} | <b>Date:</b> <span class="avs-blank-line" style="min-width:70px;">${esc(todayISO())}</span></div>
+            </div>
+            <div>
+              <b>ON DEMAND,</b> I/We, <b>${esc(applicantName || '____________')}</b> ${relativeName ? `(S/o / W/o ${esc(relativeName)})` : ''},
+              promise to pay <b>AVS Pragati Micro Credit, ${esc(branchName)} Branch</b>, or Order, the sum of
+              <b>Rs.</b> <span class="avs-blank-line">${loanAmt ? fmtNum(loanAmt) : ''}</span>
+              (Rupees <span class="avs-blank-line" style="min-width:170px;">${esc(loanWords)}</span> only),
+              together with interest thereon at <span class="avs-blank-line" style="min-width:40px;">${roi || ''}</span>% per annum compounded monthly/fixed for the value received.
+            </div>
+            <div style="margin-top:8px;font-size:9.5px;color:#334155;">
+              <b>Borrower:</b> ${esc(applicantName)} &nbsp;|&nbsp; <b>Mob:</b> ${esc(mobileNo)}
+            </div>
+          </div>
+          <div style="text-align:center;">
+            <div class="avs-stamp-box">Affix Re. 1<br>Revenue<br>Stamp</div>
+            <div style="font-size:8.5px;font-weight:700;color:#0F2942;margin-top:4px;">Signature Across Stamp</div>
+          </div>
+        </div>
+
+        <div class="avs-sec-title">C. MUTUAL GUARANTEE FORM (FOR JLG / GROUP MEMBERS)</div>
+        <p style="font-size:9.5px;color:#1E293B;margin-bottom:6px;line-height:1.48;">
+          We, the members of Joint Liability Group (JLG) <b>${esc(m.group_name || '____________')}</b>, Center No. <b>${esc(centerNo)}</b>,
+          Village <b>${esc(village || '____________')}</b>, unconditionally and irrevocably guarantee jointly and severally the repayment of the total loan amount of
+          Rs. <span class="avs-blank-line">${loanAmt ? fmtNum(loanAmt) : ''}</span> along with accrued interest granted by AVS Pragati Micro Credit.
+        </p>
+        <table class="avs-tbl">
+          <thead>
+            <tr><th style="width:9%;text-align:center;">No.</th><th style="width:38%;">Member Name</th><th style="width:23%;">Loan Amount (Rs.)</th><th style="width:30%;">Signature / Thumb Impression</th></tr>
+          </thead>
+          <tbody>
+            ${jlgList.map((peer, idx) => {
+              const pLoan = peer.full_name ? (DB.loans.find(l => l.member_name === peer.full_name && (l.status === "Active" || l.status === "Pending Approval")) || {}) : {};
+              const pAmt = idx === 0 ? loanAmt : Number(pLoan.principal_amount || 0);
+              return `<tr>
+                <td style="text-align:center;font-weight:700;">${idx + 1}</td>
+                <td class="avs-val" style="height:22px;">${esc(peer.full_name || '')}</td>
+                <td class="avs-val">${pAmt ? fmtNum(pAmt) : ''}</td>
+                <td class="avs-val"></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+
+        <div class="avs-sec-title">D. CERTIFICATE OF EXECUTION OF DOCUMENTS</div>
+        <p style="font-size:9.5px;color:#1E293B;line-height:1.48;margin-bottom:8px;">
+          Certified that the contents of all attached loan documents in respect of credit facilities aggregating to
+          Rs. <span class="avs-blank-line">${loanAmt ? fmtNum(loanAmt) : ''}</span> sanctioned in favour of
+          <b>${esc(applicantName || '____________')}</b> ${relativeName ? `(S/o / W/o ${esc(relativeName)})` : ''}
+          have been read out and fully explained to the borrower/guarantor(s) in Hindi / Vernacular language, and that the executant has signed/affixed thumb impression with free and sound mind without any undue influence or coercion in my presence.
+        </p>
+
+        <div class="avs-sign-grid">
+          <div><div class="avs-sign-line">Witness / Declarant</div><div class="avs-sign-sub">Name &amp; Address</div></div>
+          <div><div class="avs-sign-line">Accounts / Disbursement Officer</div><div class="avs-sign-sub">Fund Release Authorized</div></div>
+          <div><div class="avs-sign-line">Branch Manager</div><div class="avs-sign-sub">AVS Pragati Micro Credit</div></div>
+        </div>
+
+        ${makeFooter(4)}
+      </div>`;
+
+    let renderedPages = "";
+    if (formatMode === "f1") renderedPages = format1Html;
+    else if (formatMode === "f2") renderedPages = format2Html;
+    else if (formatMode === "f3") renderedPages = format3Html;
+    else if (formatMode === "f4") renderedPages = format4Html;
+    else renderedPages = format1Html + format2Html + format3Html + format4Html;
+
+    const toolbar = `
+      <div class="no-print" style="background:#F0F9FF;border:1px solid var(--primary-border);border-radius:9px;padding:10px 12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div style="flex:1.2;min-width:210px;">
+          <label style="font-size:11px;font-weight:800;color:#003B7A;display:block;margin-bottom:3px;">Select Client</label>
+          <select class="input" onchange="openEnrollmentFormModal(Number(this.value), window._pkgFormatMode)">
+            ${DB.members.length ? DB.members.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${esc(x.member_code)} — ${esc(x.full_name)} (${esc(x.branch_name || '')})</option>`).join("") : `<option value="">-- Blank Sample Form --</option>`}
+          </select>
+        </div>
+        <div style="flex:1;min-width:200px;">
+          <label style="font-size:11px;font-weight:800;color:#003B7A;display:block;margin-bottom:3px;">Document Format</label>
+          <select class="input" onchange="openEnrollmentFormModal(window._pkgMemberId, this.value, window._pkgLoanNo)">
+            <option value="all" ${formatMode==='all'?'selected':''}>All 4 Formats (Complete Loan Package)</option>
+            <option value="f1" ${formatMode==='f1'?'selected':''}>Format 1: Enrollment &amp; Application Form</option>
+            <option value="f2" ${formatMode==='f2'?'selected':''}>Format 2: Loan Proposal &amp; Credit Appraisal</option>
+            <option value="f3" ${formatMode==='f3'?'selected':''}>Format 3: Loan Approval &amp; Acceptance Letter</option>
+            <option value="f4" ${formatMode==='f4'?'selected':''}>Format 4: Disbursement, DPN &amp; Execution Pack</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:6px;align-items:flex-end;padding-top:15px;">
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('pkgQuickEditPanel').classList.toggle('hidden')"><i class="fa-solid fa-pen-to-square"></i> Fill / Edit Form Details</button>
+          <button class="btn btn-success btn-sm" onclick="captureEnrollmentGPS('${esc(m.member_code || m.full_name || '')}')"><i class="fa-solid fa-location-crosshairs"></i> Capture GPS</button>
+        </div>
+      </div>
+
+      <!-- COLLAPSIBLE FORM DETAILS EDITOR -->
+      <div id="pkgQuickEditPanel" class="no-print hidden" style="background:#FFFFFF;border:1.5px solid #0078D4;border-radius:10px;padding:14px;margin-bottom:16px;">
+        <div style="font-size:12.5px;font-weight:800;color:#003B7A;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+          <span><i class="fa-solid fa-sliders"></i> Fill / Update Extended Enrollment &amp; Credit Appraisal Details</span>
+          <button class="btn btn-primary btn-sm" onclick="savePkgQuickEdit('${esc(m.member_code || m.full_name || '')}')"><i class="fa-solid fa-floppy-disk"></i> Save &amp; Refresh Form</button>
+        </div>
+        <div class="form-grid" style="grid-template-columns:repeat(4, 1fr);gap:9px;">
+          <div class="form-group"><label>Date of Birth</label><input type="date" id="pq_dob" class="input" value="${esc(dob)}"></div>
+          <div class="form-group"><label>Gender</label><select id="pq_gen" class="input"><option value="">--</option><option ${ext.gender==='Male'?'selected':''}>Male</option><option ${ext.gender==='Female'?'selected':''}>Female</option></select></div>
+          <div class="form-group"><label>Marital Status</label><select id="pq_mar" class="input"><option value="">--</option><option ${ext.marital_status==='Married'?'selected':''}>Married</option><option ${ext.marital_status==='Unmarried'?'selected':''}>Unmarried</option><option ${ext.marital_status==='Widowed'?'selected':''}>Widowed</option></select></div>
+          <div class="form-group"><label>Education</label><select id="pq_edu" class="input"><option value="">--</option><option ${education==='Graduate'?'selected':''}>Graduate</option><option ${education==='12th / Inter'?'selected':''}>12th / Inter</option><option ${education==='10th / Matric'?'selected':''}>10th / Matric</option><option ${education==='7th Std'?'selected':''}>7th Std</option><option ${education==='Illiterate'?'selected':''}>Illiterate</option></select></div>
+
+          <div class="form-group"><label>Monthly Income (Rs.)</label><input type="number" id="pq_minc" class="input" value="${monthlyInc || ''}"></div>
+          <div class="form-group"><label>Monthly Expense (Rs.)</label><input type="number" id="pq_mexp" class="input" value="${monthlyExp || ''}"></div>
+          <div class="form-group"><label>Family Members</label><input type="number" id="pq_fam" class="input" value="${esc(ext.family_members || '')}"></div>
+          <div class="form-group"><label>Earning Members</label><input type="number" id="pq_earn" class="input" value="${esc(ext.earning_members || '')}"></div>
+
+          <div class="form-group"><label>Religion / Caste</label><input id="pq_rel" class="input" value="${esc(ext.religion_caste || '')}" placeholder="e.g. Hindu / OBC"></div>
+          <div class="form-group"><label>House Ownership</label><select id="pq_house" class="input"><option value="">--</option><option ${ext.house_ownership==='Own'?'selected':''}>Own</option><option ${ext.house_ownership==='Rented >2 yrs'?'selected':''}>Rented &gt;2 yrs</option><option ${ext.house_ownership==='Rented <2 yrs'?'selected':''}>Rented &lt;2 yrs</option></select></div>
+          <div class="form-group"><label>Business Activity</label><input id="pq_act" class="input" value="${esc(ext.business_activity || '')}" placeholder="e.g. Kirana Shop"></div>
+          <div class="form-group"><label>Experience (Yrs)</label><input type="number" id="pq_exp" class="input" value="${esc(ext.business_exp || '')}"></div>
+
+          <div class="form-group"><label>House No.</label><input id="pq_hno" class="input" value="${esc(houseNo)}"></div>
+          <div class="form-group"><label>Landmark</label><input id="pq_lmk" class="input" value="${esc(landmark)}"></div>
+          <div class="form-group"><label>Village</label><input id="pq_vil" class="input" value="${esc(village)}"></div>
+          <div class="form-group"><label>Ward No.</label><input id="pq_wrd" class="input" value="${esc(wardNo)}"></div>
+
+          <div class="form-group"><label>Gram Panchayat</label><input id="pq_gp" class="input" value="${esc(gramPanchayat)}"></div>
+          <div class="form-group"><label>Block</label><input id="pq_blk" class="input" value="${esc(block)}"></div>
+          <div class="form-group"><label>Post Office</label><input id="pq_po" class="input" value="${esc(postOffice)}"></div>
+          <div class="form-group"><label>District / PIN</label><div style="display:flex;gap:4px;"><input id="pq_dist" class="input" value="${esc(district)}" placeholder="District"><input id="pq_pin" class="input" value="${esc(pinCode)}" placeholder="PIN" style="width:90px;"></div></div>
+
+          <div class="form-group"><label>Nominee Name</label><input id="pq_nname" class="input" value="${esc(ext.nominee_name || insRec.nominee_name || '')}"></div>
+          <div class="form-group"><label>Nominee Relation</label><input id="pq_nrel" class="input" value="${esc(ext.nominee_relation || '')}" placeholder="Father / Husband"></div>
+          <div class="form-group"><label>Nominee Mobile</label><input id="pq_nmob" class="input" value="${esc(ext.nominee_mobile || '')}"></div>
+          <div class="form-group"><label>Loan Purpose Type</label><select id="pq_ptype" class="input"><option value="">--</option><option ${ext.purpose_type==='Year-round Income'?'selected':''}>Year-round Income</option><option ${ext.purpose_type==='Seasonal'?'selected':''}>Seasonal</option><option ${ext.purpose_type==='Debt Repay'?'selected':''}>Debt Repay</option><option ${ext.purpose_type==='Consumption'?'selected':''}>Consumption</option></select></div>
+
+          <div class="form-group"><label>Bank Name</label><input id="pq_bname" class="input" value="${esc(bankName)}" placeholder="SBI"></div>
+          <div class="form-group"><label>Bank Branch</label><input id="pq_bbr" class="input" value="${esc(bankBranch)}" placeholder="VIJAYPUR"></div>
+          <div class="form-group"><label>IFSC Code</label><input id="pq_ifsc" class="input" value="${esc(ifscCode)}" placeholder="SBIN0000001"></div>
+          <div class="form-group"><label>Bank Account No.</label><input id="pq_acc" class="input" value="${esc(rawAccNo)}" placeholder="Account No"></div>
+        </div>
+      </div>`;
+
+    openModal("AVS Pragati Micro Credit — Loan Documentation Package", `${toolbar}
+      <div id="enrollmentFormPrintArea" style="background:#E2E8F0;padding:14px;border-radius:8px;">
+        ${renderedPages}
+      </div>`,
+      `<button class="btn btn-outline" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print / Save PDF</button>`,
+      true
+    );
+  }
+
+  function savePkgQuickEdit(code) {
+    if (!code) return toast("Select an enrolled client first.", "error");
+    saveMemberExtra(code, {
+      dob: document.getElementById("pq_dob")?.value || "",
+      gender: document.getElementById("pq_gen")?.value || "",
+      marital_status: document.getElementById("pq_mar")?.value || "",
+      education: document.getElementById("pq_edu")?.value || "",
+      monthly_income: Number(document.getElementById("pq_minc")?.value || 0),
+      monthly_expenditure: Number(document.getElementById("pq_mexp")?.value || 0),
+      family_members: document.getElementById("pq_fam")?.value || "",
+      earning_members: document.getElementById("pq_earn")?.value || "",
+      religion_caste: document.getElementById("pq_rel")?.value.trim() || "",
+      house_ownership: document.getElementById("pq_house")?.value || "",
+      business_activity: document.getElementById("pq_act")?.value.trim() || "",
+      business_exp: document.getElementById("pq_exp")?.value || "",
+      house_no: document.getElementById("pq_hno")?.value.trim() || "",
+      landmark: document.getElementById("pq_lmk")?.value.trim() || "",
+      village: document.getElementById("pq_vil")?.value.trim() || "",
+      ward_no: document.getElementById("pq_wrd")?.value.trim() || "",
+      gram_panchayat: document.getElementById("pq_gp")?.value.trim() || "",
+      block: document.getElementById("pq_blk")?.value.trim() || "",
+      post_office: document.getElementById("pq_po")?.value.trim() || "",
+      district: document.getElementById("pq_dist")?.value.trim() || "",
+      pin_code: document.getElementById("pq_pin")?.value.trim() || "",
+      nominee_name: document.getElementById("pq_nname")?.value.trim() || "",
+      nominee_relation: document.getElementById("pq_nrel")?.value.trim() || "",
+      nominee_mobile: document.getElementById("pq_nmob")?.value.trim() || "",
+      purpose_type: document.getElementById("pq_ptype")?.value || "",
+      bank_name: document.getElementById("pq_bname")?.value.trim() || "",
+      bank_branch: document.getElementById("pq_bbr")?.value.trim() || "",
+      ifsc_code: document.getElementById("pq_ifsc")?.value.trim().toUpperCase() || "",
+      acc_number: document.getElementById("pq_acc")?.value.trim() || ""
+    });
+    toast("Enrollment & Credit Appraisal details saved!", "success");
+    openEnrollmentFormModal(window._pkgMemberId, window._pkgFormatMode, window._pkgLoanNo);
+  }
+
+  function captureEnrollmentGPS(code) {
+    if (!code) return toast("Select a client first.", "error");
+    if (!navigator.geolocation) return toast("Geolocation not supported by this browser.", "error");
+    toast("Capturing live GPS coordinates...", "info");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        saveMemberExtra(code, {
+          gps_lat: pos.coords.latitude.toFixed(7),
+          gps_lng: pos.coords.longitude.toFixed(7),
+          gps_acc: pos.coords.accuracy.toFixed(2),
+          gps_time: new Date().toISOString().replace("T", " ").slice(0, 19)
+        });
+        toast("Live GPS captured & stamped onto form!", "success");
+        openEnrollmentFormModal(window._pkgMemberId, window._pkgFormatMode, window._pkgLoanNo);
+      },
+      (err) => toast("GPS error: " + err.message, "error"),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
 
 </script>
 </body>
