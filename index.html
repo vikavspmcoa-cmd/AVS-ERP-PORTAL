@@ -571,7 +571,7 @@
           <button onclick="openView('adv_tool', 'DATA TRUNCATE')">DATA TRUNCATE</button>
           <button onclick="openView('adv_tool', 'BULK ENROLLMENT')">BULK ENROLLMENT</button>
           <button onclick="openView('backup_restore')">DATA BACKUP &amp; RESTORE</button>
-          <button onclick="openView('system_reset')" style="color:#F87171;">SYSTEM RESET</button>
+          <button id="sbSystemResetBtn" onclick="openView('system_reset')" style="color:#F87171;font-weight:700;">SYSTEM RESET (ADMIN)</button>
           <button onclick="openSettingsModal()">SYSTEM SETUP</button>
           <button onclick="openView('company_profile')">COMPANY PROFILE</button>
         </div>
@@ -852,6 +852,7 @@
   let currentView = "dashboard";
   let currentSub = "";
   let currentUserLabel = "ADMIN";
+  let currentUserEmail = "";
   let charts = {};
 
   const DB = {
@@ -895,8 +896,10 @@
     if (!email || !password) return toast("Enter email & password.", "error");
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (error) return toast("Login failed: " + error.message, "error");
-    currentUserLabel = (data.user?.email || "STAFF").split("@")[0].toUpperCase();
+    currentUserEmail = (data.user?.email || email).trim().toLowerCase();
+    currentUserLabel = currentUserEmail.split("@")[0].toUpperCase();
     sessionStorage.setItem("avs_logged_in", "1");
+    sessionStorage.setItem("avs_user_email", currentUserEmail);
     enterApp();
   }
   function enterDirectMode() {
@@ -904,18 +907,44 @@
     sessionStorage.setItem("avs_logged_in", "1");
     enterApp();
   }
+  function isCurrentUserAdmin() {
+    const activeAdmins = DB.staff.filter(s =>
+      (s.role || "").toLowerCase() === "admin" &&
+      (s.status || "active").toLowerCase() === "active"
+    );
+    // If no Admin staff records exist yet in HR, allow the signed-in primary user
+    if (!activeAdmins.length) return true;
+    const emailLow = (currentUserEmail || sessionStorage.getItem("avs_user_email") || "").trim().toLowerCase();
+    if (!emailLow) return false;
+    return activeAdmins.some(s => (s.email || "").trim().toLowerCase() === emailLow);
+  }
   async function enterApp() {
+    if (sb) {
+      try {
+        const { data } = await sb.auth.getUser();
+        if (data?.user?.email) {
+          currentUserEmail = data.user.email.trim().toLowerCase();
+          currentUserLabel = currentUserEmail.split("@")[0].toUpperCase();
+          sessionStorage.setItem("avs_user_email", currentUserEmail);
+        }
+      } catch (e) {}
+    }
+    if (!currentUserEmail) currentUserEmail = sessionStorage.getItem("avs_user_email") || "";
     document.getElementById("authScreen").classList.add("hidden");
     document.getElementById("appShell").classList.remove("hidden");
     document.getElementById("userDisplayName").textContent = currentUserLabel;
     document.getElementById("userAvatar").textContent = currentUserLabel.charAt(0);
     await refreshAllData();
+    const sysResetBtn = document.getElementById("sbSystemResetBtn");
+    if (sysResetBtn) sysResetBtn.classList.toggle("hidden", !isCurrentUserAdmin());
     openView("dashboard");
     initFestivalCelebration(false);
   }
   async function logoutERP() {
-    if (sb) await sb.auth.signOut();
+    if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
+    currentUserEmail = "";
     sessionStorage.removeItem("avs_logged_in");
+    sessionStorage.removeItem("avs_user_email");
     document.getElementById("appShell").classList.add("hidden");
     document.getElementById("authScreen").classList.remove("hidden");
   }
@@ -3623,55 +3652,189 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderSystemReset(root) {
+    if (!isCurrentUserAdmin()) {
+      root.innerHTML = `
+        <div class="box" style="border:2px solid #FCA5A5;">
+          <div class="box-head" style="background:#FEF2F2;border-bottom-color:#FECACA;">
+            <div class="box-title" style="color:var(--danger);"><i class="fa-solid fa-lock" style="color:var(--danger);"></i> ACCESS DENIED — ADMIN ONLY</div>
+          </div>
+          <div class="box-body" style="max-width:600px;">
+            <p style="font-size:13.5px;color:#7F1D1D;line-height:1.6;">
+              <b>System Reset is restricted to Administrators only.</b><br>
+              Your signed-in account (<b>${esc(currentUserEmail || currentUserLabel)}</b>) does not have the <b>Admin</b> role in HR Employee Master. Please sign in with an Admin account to perform a full system wipe.
+            </p>
+          </div>
+        </div>`;
+      return;
+    }
+
     const totalRecords = Object.values(DB).reduce((s, arr) => s + arr.length, 0);
     root.innerHTML = `
-      <div class="box" style="border:2px solid #FCA5A5;">
+      <div class="box" style="border:2px solid #DC2626;">
         <div class="box-head" style="background:#FEF2F2;border-bottom-color:#FECACA;">
-          <div class="box-title" style="color:var(--danger);"><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger);"></i> ADVANCE SETTING — SYSTEM RESET (CLEAR ALL DATA)</div>
-          <button class="btn btn-outline btn-sm" onclick="exportAllBackup()"><i class="fa-solid fa-download"></i> Backup First</button>
+          <div class="box-title" style="color:var(--danger);"><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger);"></i> ADMIN FACTORY SYSTEM RESET — COMPLETE WIPE</div>
+          <button class="btn btn-outline btn-sm" onclick="exportAllBackup()"><i class="fa-solid fa-download"></i> Download Backup First</button>
         </div>
-        <div class="box-body" style="max-width:660px;">
-          <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:14px;margin-bottom:16px;font-size:13px;color:#991B1B;">
-            <b>WARNING:</b> System Reset will permanently delete <b>ALL ${totalRecords} records</b> across every table in your live Supabase database (Branches, Centers, Staff, Clients, Loans, Collections, Accounts, Banking, Daily Activity, Insurance, Advances, CGT/GRT, Loan Products, Funding Agencies).<br><br>
-            Please click <b>"Backup First"</b> above before resetting if you may need this data later.
+        <div class="box-body" style="max-width:720px;">
+          <div class="kpi-row">
+            <div class="kpi-mini"><small>Signed-in Admin</small><div style="font-size:13px;word-break:break-all;">${esc(currentUserEmail || currentUserLabel)}</div></div>
+            <div class="kpi-mini"><small>Total Cloud Records</small><div style="color:var(--danger);">${totalRecords}</div></div>
+            <div class="kpi-mini"><small>Staff Records</small><div style="color:var(--danger);">${DB.staff.length}</div></div>
+            <div class="kpi-mini"><small>Clients / Loans</small><div>${DB.members.length} / ${DB.loans.length}</div></div>
           </div>
-          <div class="form-group" style="margin-bottom:14px;">
-            <label>Type <b>RESET</b> below to confirm full system wipe:</label>
-            <input id="sysResetConfirm" class="input" placeholder="Type RESET in capital letters">
+
+          <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:14px;margin-bottom:16px;font-size:12.5px;color:#991B1B;line-height:1.65;">
+            <b>CRITICAL WARNING — IRREVERSIBLE FULL WIPE:</b><br>
+            Executing System Reset will permanently erase <b>EVERYTHING</b> across the entire software:
+            <ul style="margin:6px 0 8px 18px;">
+              <li><b>All 14 Cloud Database Tables</b> (Branches, Centers, Members/KYC, Loans, Collections, Accounts Ledger, Banking, Daily Activity, Insurance, Advances, CGT/GRT, Loan Products, Funding Agencies) and reset all serial IDs back to 1.</li>
+              <li><b>All Staff Information</b> (Employee Master, Salaries, Roles, Mappings).</li>
+              <li><b>All User Login IDs &amp; Sessions</b> (Supabase Authentication <code>auth.users</code> accounts).</li>
+              <li><b>All Local Browser Data</b> (Extended Enrollment PDF forms, custom loan purposes, notices, and cached sessions).</li>
+            </ul>
+            Download a JSON backup above if you might need to restore any data later.
           </div>
-          <button class="btn btn-danger" onclick="executeSystemReset()"><i class="fa-solid fa-trash-can"></i> SYSTEM RESET — CLEAR ALL DATA</button>
+
+          <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:11px 14px;margin-bottom:14px;">
+            <label style="display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;color:#92400E;cursor:pointer;">
+              <input type="checkbox" id="sysResetEraseAuth" checked style="width:17px;height:17px;accent-color:#DC2626;" />
+              Also erase ALL User Login IDs (Supabase Auth users &amp; passwords) — Complete Zero-State Reset
+            </label>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:14px;">
+            <div class="form-group">
+              <label>1. Re-enter Admin Password *</label>
+              <input type="password" id="sysResetPassword" class="input" placeholder="Enter your current Admin password" autocomplete="current-password">
+            </div>
+            <div class="form-group">
+              <label>2. Type <b>RESET ALL</b> in capital letters *</label>
+              <input type="text" id="sysResetConfirm" class="input" placeholder="Type RESET ALL">
+            </div>
+          </div>
+
+          <button id="btnExecuteReset" class="btn btn-danger" style="padding:10px 18px;font-size:13px;" onclick="executeSystemReset()">
+            <i class="fa-solid fa-skull-crossbones"></i> SYSTEM RESET — ERASE ALL DATA &amp; USER IDs
+          </button>
           <div id="resetStatus" style="font-size:12.5px;margin-top:12px;font-weight:700;"></div>
         </div>
       </div>`;
   }
 
   async function executeSystemReset() {
-    const val = (document.getElementById("sysResetConfirm")?.value || "").trim();
-    if (val !== "RESET") return toast('Please type "RESET" in capital letters to confirm.', "error");
-    if (!confirm("FINAL WARNING: This will permanently erase ALL ERP data from Supabase. Continue?")) return;
+    if (!isCurrentUserAdmin()) {
+      return toast("Access denied: Only an Admin can run System Reset.", "error");
+    }
+
+    const confirmVal = (document.getElementById("sysResetConfirm")?.value || "").trim();
+    const adminPwd = document.getElementById("sysResetPassword")?.value || "";
+    const eraseAuth = Boolean(document.getElementById("sysResetEraseAuth")?.checked);
     const statusEl = document.getElementById("resetStatus");
-    statusEl.innerHTML = `<span style="color:var(--danger);">Clearing all tables... please wait.</span>`;
-    const clearOrder = [
-      "collections", "accounts_ledger", "daily_activity", "advances", "insurance",
-      "cgt_grt", "loans", "members", "centers", "branches",
-      "staff", "loan_products", "banking", "funding_agencies"
-    ];
-    let errTables = [];
-    for (const table of clearOrder) {
-      let { error } = await sb.from(table).delete().gt("id", 0);
-      if (error) {
-        const res2 = await sb.from(table).delete().not("id", "is", null);
-        if (res2.error) errTables.push(table);
+    const btnEl = document.getElementById("btnExecuteReset");
+
+    if (confirmVal !== "RESET ALL") {
+      return toast('Please type "RESET ALL" in capital letters to confirm.', "error");
+    }
+
+    if (currentUserEmail && !adminPwd) {
+      return toast("Please re-enter your Admin password to authorize System Reset.", "error");
+    }
+
+    const finalMsg = eraseAuth
+      ? "FINAL WARNING: This will permanently erase ALL database tables, ALL staff records, ALL user login IDs (including your own login), and ALL local data. You will be logged out immediately. Continue?"
+      : "FINAL WARNING: This will permanently erase ALL database tables, ALL staff records, and ALL local data. Continue?";
+    if (!confirm(finalMsg)) return;
+
+    if (btnEl) btnEl.disabled = true;
+    statusEl.innerHTML = `<span style="color:var(--primary);">Verifying Admin credentials...</span>`;
+
+    // 1. Re-verify Admin password live with Supabase Auth
+    if (currentUserEmail) {
+      const { error: authErr } = await sb.auth.signInWithPassword({
+        email: currentUserEmail,
+        password: adminPwd
+      });
+      if (authErr) {
+        if (btnEl) btnEl.disabled = false;
+        statusEl.innerHTML = `<span style="color:var(--danger);">Admin password verification failed: ${esc(authErr.message)}</span>`;
+        return toast("Incorrect Admin password.", "error");
       }
     }
-    localStorage.removeItem("avs_erp_notice");
-    await refreshAllData();
-    if (errTables.length) {
-      statusEl.innerHTML = `<span style="color:#B45309;">Reset finished, but these tables blocked DELETE (check Supabase RLS policy): ${esc(errTables.join(", "))}</span>`;
-      toast("Reset completed with RLS warnings on some tables.", "error");
+
+    statusEl.innerHTML = `<span style="color:var(--danger);">Erasing ALL database tables, staff info, and user IDs... please wait.</span>`;
+
+    // 2. Call Supabase SECURITY DEFINER RPC for complete wipe (tables + staff + auth.users)
+    let rpcResult = null;
+    let rpcError = null;
+    try {
+      const res = await sb.rpc("admin_full_system_reset", { erase_auth_users: eraseAuth });
+      rpcResult = res.data;
+      rpcError = res.error;
+    } catch (e) {
+      rpcError = { message: e.message || String(e) };
+    }
+
+    // 3. Fallback table-by-table delete if RPC SQL hasn't been executed yet in Supabase
+    let usedFallback = false;
+    let errTables = [];
+    if (rpcError) {
+      const msgLow = (rpcError.message || "").toLowerCase();
+      if (msgLow.includes("access denied") || msgLow.includes("unauthorized")) {
+        if (btnEl) btnEl.disabled = false;
+        statusEl.innerHTML = `<span style="color:var(--danger);">${esc(rpcError.message)}</span>`;
+        return toast(rpcError.message, "error");
+      }
+      usedFallback = true;
+      const clearOrder = [
+        "collections", "accounts_ledger", "daily_activity", "advances", "insurance",
+        "cgt_grt", "loans", "members", "centers", "branches",
+        "staff", "loan_products", "banking", "funding_agencies"
+      ];
+      for (const table of clearOrder) {
+        let { error } = await sb.from(table).delete().gt("id", 0);
+        if (error) {
+          const res2 = await sb.from(table).delete().not("id", "is", null);
+          if (res2.error) errTables.push(table);
+        }
+      }
+    }
+
+    // 4. Completely clear all local browser data & in-memory state
+    const keepUrl = localStorage.getItem("avs_sb_url");
+    const keepKey = localStorage.getItem("avs_sb_key");
+    localStorage.clear();
+    if (keepUrl) localStorage.setItem("avs_sb_url", keepUrl);
+    if (keepKey) localStorage.setItem("avs_sb_key", keepKey);
+    sessionStorage.clear();
+    Object.keys(DB).forEach(k => { DB[k] = []; });
+
+    if (!usedFallback) {
+      const deletedUsers = rpcResult?.auth_users_deleted ?? 0;
+      toast(`System Reset Complete! 14 tables & ${deletedUsers} User ID(s) erased.`, "success");
+      if (eraseAuth) {
+        await logoutERP();
+        alert(`FULL SYSTEM RESET COMPLETE!
+
+- All 14 database tables erased & IDs reset to 1
+- All staff records erased
+- ${deletedUsers} User Login ID(s) permanently deleted
+- All local browser data cleared
+
+To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
+        window.location.reload();
+        return;
+      }
+      await refreshAllData();
+      statusEl.innerHTML = `<span style="color:var(--success);">Full System Reset Complete! All 14 tables, staff records, and local data have been erased.</span>`;
+      if (btnEl) btnEl.disabled = false;
     } else {
-      statusEl.innerHTML = `<span style="color:var(--success);">System Reset Complete! All ERP data has been cleared.</span>`;
-      toast("System Reset Complete! All data cleared.", "success");
+      await refreshAllData();
+      if (btnEl) btnEl.disabled = false;
+      const warnText = errTables.length
+        ? `Fallback cleared tables except: ${esc(errTables.join(", "))}. `
+        : `All 14 tables & local data cleared. `;
+      statusEl.innerHTML = `<span style="color:#B45309;">${warnText}To also erase Supabase Auth User Login IDs (auth.users), please run <b>supabase_schema_v2.sql</b> in Supabase SQL Editor first.</span>`;
+      toast("Tables cleared. Run supabase_schema_v2.sql to enable Auth User ID erasure.", "info");
     }
   }
 
