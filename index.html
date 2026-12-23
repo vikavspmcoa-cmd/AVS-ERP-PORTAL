@@ -2717,6 +2717,10 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderNPA(root, title) {
+    if (title === "Dormant Loan Clients") return renderDormantLoanClients(root);
+    if (title === "Arrear Centers") return renderArrearsCenter(root);
+    if (title === "Arrear Clients") return renderArrearClients(root);
+    if (title === "Arrear Installments") return renderArrearInstallments(root);
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-triangle-exclamation"></i> NPA — ${esc(title)}</div><button class="btn btn-outline btn-sm" onclick="exportCSV('npa_report', DB.loans)">Export CSV</button></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Balance Due</th><th>Overdue Days</th><th>Bucket</th><th>Action</th></tr></thead><tbody>
         ${DB.loans.length ? DB.loans.map(l => {
@@ -8731,6 +8735,620 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       (err) => toast("GPS error: " + err.message, "error"),
       { enableHighAccuracy: true, timeout: 10000 }
     );
+  }
+
+
+  // =========================================================================
+  // 24. NPA MODULE REPORTS (SCREENSHOTS 64, 65, 66, 67, 68)
+  // =========================================================================
+
+  // Shared helper to compute arrear & dormant metrics for an active/NPA loan
+  function getLoanArrearMetrics(l) {
+    const meta = getLoanRepaymentMeta(l);
+    const amt = Number(l.principal_amount || 0);
+    const totPay = Number(l.total_payable || amt);
+    const prRatio = amt / Math.max(1, totPay);
+    const todayDt = new Date(todayISO());
+    const disbDt = new Date(meta.disbISO);
+    const daysElapsed = Math.max(0, Math.round((todayDt - disbDt) / (1000 * 60 * 60 * 24)));
+    const intervalDays = meta.weeks <= 30 ? 14 : 7;
+    const expEmi = Math.min(meta.weeks, Math.max(0, Math.floor(daysElapsed / intervalDays)));
+    const missedEmis = Math.max(0, expEmi - meta.cEmi);
+
+    const isNpaOrOverdue = l.status === "NPA" || Number(l.overdue_days || 0) > 0;
+    const effectiveMissed = missedEmis > 0 ? missedEmis : (isNpaOrOverdue ? Math.max(1, Math.ceil(Number(l.overdue_days || 14) / intervalDays)) : 0);
+    const runArr = Math.min(meta.totOut, effectiveMissed * meta.emi);
+    const prnArr = Math.min(meta.pOut, Math.round(runArr * prRatio));
+    const intArr = Math.max(0, runArr - prnArr);
+
+    return {
+      ...meta,
+      amt,
+      totPay,
+      prRatio,
+      intervalDays,
+      expEmi,
+      missedEmis: effectiveMissed,
+      runArr,
+      prnArr,
+      intArr,
+      isDormant: effectiveMissed > 0 || meta.payDpd >= 15 || isNpaOrOverdue
+    };
+  }
+
+  // --- 24A. DORMANT LOAN CLIENTS (Screenshot 64) ---
+  function renderDormantLoanClients(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">
+            Dormant Loan Clients &nbsp;<span id="dlc_cnt" style="background:#FCE7F3;color:#BE123C;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700;">0</span>
+            &nbsp;<span style="font-size:12.5px;font-weight:700;color:#0F233A;">Note: CDS CLient Not will show</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('dormant_loan_clients', getDormantLoanRows())">Export</button>
+            <button class="btn btn-sm" style="background:#B91C1C;color:#fff;" onclick="openView('sms_sender')">Send SMS</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1.1fr 1.1fr;gap:12px;align-items:end;max-width:920px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="dlc_br" class="input" onchange="onDormantBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center Name</label>
+              <select id="dlc_ctr" class="input" onchange="filterDormantLoanClients()">
+                <option value="ALL">ALL</option>
+                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <div style="display:flex;gap:6px;">
+                <select id="dlc_stf" class="input" onchange="filterDormantLoanClients()">
+                  <option value="ALL">ALL</option>
+                  ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+                </select>
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterDormantLoanClients()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="dlc_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterDormantLoanClients();
+  }
+
+  function onDormantBranchChange() {
+    const br = document.getElementById("dlc_br")?.value || "ALL";
+    const ctrSel = document.getElementById("dlc_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterDormantLoanClients();
+  }
+
+  function getDormantLoanRows() {
+    const br = document.getElementById("dlc_br")?.value || "ALL";
+    const ctr = document.getElementById("dlc_ctr")?.value || "ALL";
+    const stf = document.getElementById("dlc_stf")?.value || "ALL";
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Active" && l.status !== "NPA") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      if (ctr !== "ALL" && l.center_name !== ctr) return false;
+      if (stf !== "ALL" && l.staff_name !== stf) return false;
+      const m = getLoanArrearMetrics(l);
+      return m.isDormant;
+    }).map(l => {
+      const mem = DB.members.find(x => x.full_name === l.member_name) || {};
+      const m = getLoanArrearMetrics(l);
+      const dueAmt = Math.max(m.emi, m.runArr);
+      return {
+        center_name: l.center_name || "-",
+        loan_id: l.loan_no,
+        client_name: mem.guardian_name ? `${l.member_name} W/O ${mem.guardian_name}` : l.member_name,
+        mobile: mem.phone || "-",
+        loan: m.amt,
+        p_out: m.pOut,
+        arr: m.runArr,
+        last_tdate: m.lastPayISO,
+        exp_emi: m.expEmi,
+        ins: m.emi,
+        c_emi: m.cEmi,
+        due_amt: dueAmt
+      };
+    });
+  }
+
+  function filterDormantLoanClients() {
+    const rows = getDormantLoanRows();
+    const cntEl = document.getElementById("dlc_cnt");
+    if (cntEl) cntEl.textContent = rows.length;
+    const wrap = document.getElementById("dlc_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const totDue = rows.reduce((s, r) => s + r.due_amt, 0);
+    const fmtDec = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th colspan="5" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">CLIENT INFO</th>
+            <th colspan="4" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">LOAN INFO</th>
+            <th colspan="5" style="text-align:center;background:linear-gradient(90deg,#FBCFE8,#F472B6);color:#0F233A;font-size:13px;">DORMANT INFO</th>
+          </tr>
+          <tr>
+            <th>SRN</th><th>CENTER NAME</th><th>LOAN ID</th><th>CLIENT NAME</th><th>MOBILE</th>
+            <th>LOAN</th><th>P.OUT</th><th>ARR</th><th>LAST.TDATE</th>
+            <th>EXP.EMI</th><th>INS</th><th>C.EMI</th><th>DUE.AMT</th><th>:</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td>${esc(r.loan_id)}</td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.mobile)}</td>
+              <td>${fmtNum(r.loan)}</td>
+              <td>${fmtNum(r.p_out)}</td>
+              <td>${fmtNum(r.arr)}</td>
+              <td>${esc(r.last_tdate.split('-').reverse().join('/'))}</td>
+              <td>${r.exp_emi}</td>
+              <td>${fmtNum(r.ins)}</td>
+              <td>${r.c_emi}</td>
+              <td><b>${fmtNum(r.due_amt)}</b></td>
+              <td><button class="btn btn-outline btn-sm" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">Ledger</button></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4"></td>
+            <td>Total</td>
+            <td colspan="7"></td>
+            <td>${fmtDec(totDue)}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 24B. ARREARS CENTER (Screenshot 65) ---
+  function renderArrearsCenter(root) {
+    const startOfMonth = todayISO().slice(0, 8) + "01";
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">ARREARS CENTER</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('arrears_center', getArrearsCenterRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:920px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="ac_br" class="input" onchange="filterArrearsCenter()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="ac_stf" class="input" onchange="filterArrearsCenter()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="ac_from" class="input" value="${startOfMonth}" onchange="filterArrearsCenter()" />
+            </div>
+            <div class="form-group">
+              <label>ToDate</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="ac_to" class="input" value="${todayISO()}" onchange="filterArrearsCenter()" />
+                <button class="btn btn-outline" style="padding:8px 16px;" onclick="filterArrearsCenter()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="ac_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterArrearsCenter();
+  }
+
+  function getArrearsCenterRows() {
+    const br = document.getElementById("ac_br")?.value || "ALL";
+    const stf = document.getElementById("ac_stf")?.value || "ALL";
+    const fromDt = document.getElementById("ac_from")?.value || "";
+    const toDt = document.getElementById("ac_to")?.value || "";
+
+    return DB.centers.filter(c => {
+      if (br !== "ALL" && c.branch_name !== br) return false;
+      if (stf !== "ALL" && c.field_officer !== stf) return false;
+      return true;
+    }).map(c => {
+      const bObj = DB.branches.find(b => b.branch_name === c.branch_name) || {};
+      const sObj = DB.staff.find(s => s.full_name === c.field_officer) || {};
+      const cLoans = DB.loans.filter(l => l.center_name === c.center_name && (l.status === "Active" || l.status === "NPA"));
+
+      let numArr = 0, prnArr = 0, intArr = 0, tArr = 0;
+      let pOut = 0, iOut = 0, portfolio = 0;
+      let cpArr = 0, ciArr = 0, ctArr = 0;
+
+      cLoans.forEach(l => {
+        const m = getLoanArrearMetrics(l);
+        pOut += m.pOut;
+        iOut += m.intOut;
+        portfolio += m.totOut;
+
+        if (m.runArr > 0) {
+          cpArr += m.prnArr;
+          ciArr += m.intArr;
+          ctArr += m.runArr;
+
+          const inRange = (!fromDt || m.lastPayISO >= fromDt) && (!toDt || m.lastPayISO <= toDt);
+          if (inRange) {
+            numArr += 1;
+            const rangeAmt = Math.min(m.runArr, m.emi);
+            const rPr = Math.round(rangeAmt * m.prRatio);
+            const rIn = Math.max(0, rangeAmt - rPr);
+            prnArr += rPr;
+            intArr += rIn;
+            tArr += rangeAmt;
+          }
+        }
+      });
+
+      return {
+        br_id: bObj.branch_code || "BR-01",
+        branch_name: c.branch_name || "-",
+        staff_id: sObj.staff_code || (sObj.id ? "STF-" + sObj.id : "-"),
+        staff_name: c.field_officer || "-",
+        cent_id: c.center_code || "-",
+        cnt_name: c.center_name || "-",
+        lc: cLoans.length,
+        num_arr: numArr,
+        prn_arr: prnArr,
+        int_arr: intArr,
+        t_arr: tArr,
+        p_out: pOut,
+        i_out: iOut,
+        portfolio,
+        cp_arr: cpArr,
+        ci_arr: ciArr,
+        ct_arr: ctArr
+      };
+    });
+  }
+
+  function filterArrearsCenter() {
+    const rows = getArrearsCenterRows();
+    const wrap = document.getElementById("ac_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>BR ID</th><th>BRANCH NAME</th><th>STAFF ID</th><th>STAFF NAME</th>
+            <th>CENT ID</th><th>CNT NAME</th><th>L.C</th><th>NUM.ARR</th><th>PRN.ARR</th>
+            <th>INT.ARR</th><th>T.ARR</th><th>P.OUT</th><th>I.OUT</th><th>PORTFOLIO</th>
+            <th>C.P.ARR</th><th>C.I.ARR</th><th>C.T.ARR</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.br_id)}</td>
+              <td>${esc(r.branch_name)}</td>
+              <td>${esc(r.staff_id)}</td>
+              <td>${esc(r.staff_name)}</td>
+              <td>${esc(r.cent_id)}</td>
+              <td><b>${esc(r.cnt_name)}</b></td>
+              <td>${r.lc}</td>
+              <td>${r.num_arr}</td>
+              <td>${r.prn_arr ? fmtNum(r.prn_arr) : ''}</td>
+              <td>${r.int_arr ? fmtNum(r.int_arr) : ''}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.t_arr)}</td>
+              <td>${fmtNum(r.p_out)}</td>
+              <td>${fmtNum(r.i_out)}</td>
+              <td><b>${fmtNum(r.portfolio)}</b></td>
+              <td>${fmtNum(r.cp_arr)}</td>
+              <td>${fmtNum(r.ci_arr)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.ct_arr)}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="7" style="text-align:right;">Total</td>
+            <td>${sum('lc')}</td>
+            <td>${sum('num_arr')}</td>
+            <td>${fmtNum(sum('prn_arr'))}</td>
+            <td>${fmtNum(sum('int_arr'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtNum(sum('t_arr'))}</td>
+            <td>${fmtNum(sum('p_out'))}</td>
+            <td>${fmtNum(sum('i_out'))}</td>
+            <td>${fmtNum(sum('portfolio'))}</td>
+            <td>${fmtNum(sum('cp_arr'))}</td>
+            <td>${fmtNum(sum('ci_arr'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtNum(sum('ct_arr'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 24C. ARREAR CLIENTS (Screenshot 66) ---
+  function renderArrearClients(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">ARREAR CLIENTS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('arrear_clients', getArrearClientsRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:740px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="acl_br" class="input" onchange="filterArrearClients()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="acl_from" class="input" value="${yr}-01-01" onchange="filterArrearClients()" />
+            </div>
+            <div class="form-group">
+              <label>ToDate</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="acl_to" class="input" value="${todayISO()}" onchange="filterArrearClients()" />
+                <button class="btn btn-outline" style="padding:8px 16px;" onclick="filterArrearClients()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="acl_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterArrearClients();
+  }
+
+  function getArrearClientsRows() {
+    const br = document.getElementById("acl_br")?.value || "ALL";
+    const fromDt = document.getElementById("acl_from")?.value || "";
+    const toDt = document.getElementById("acl_to")?.value || "";
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Active" && l.status !== "NPA") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      const m = getLoanArrearMetrics(l);
+      if (m.runArr <= 0) return false;
+      if (fromDt && m.lastPayISO < fromDt && m.disbISO < fromDt) return false;
+      if (toDt && m.disbISO > toDt) return false;
+      return true;
+    }).map(l => {
+      const mem = DB.members.find(x => x.full_name === l.member_name) || {};
+      const m = getLoanArrearMetrics(l);
+      const rangeArr = Math.min(m.runArr, m.emi * Math.max(1, Math.min(m.missedEmis, 2)));
+      return {
+        id: l.id,
+        overdue_days: Number(l.overdue_days || 0),
+        staff_name: l.staff_name || "-",
+        center_name: l.center_name || "-",
+        loan_id: l.loan_no,
+        client_name: l.member_name,
+        mobile: mem.phone || "-",
+        loan_amt: m.amt,
+        disb_date: m.disbISO,
+        cur_dur: `${m.cEmi}/${m.weeks}`,
+        prn_out: m.pOut,
+        int_out: m.intOut,
+        prn_arr: m.prnArr,
+        int_arr: m.intArr,
+        range_arr: rangeArr,
+        run_arr: m.runArr
+      };
+    });
+  }
+
+  function filterArrearClients() {
+    const rows = getArrearClientsRows();
+    const wrap = document.getElementById("acl_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>STAFF NAME</th><th>CENTER NAME</th><th>LOAN ID</th><th>CLIENT NAME</th>
+            <th>MOBILE</th><th>LOAN AMT</th><th>DISB DATE</th><th>CUR/DUR</th><th>PRN.OUT</th>
+            <th>INT.OUT</th><th>PRN ARR</th><th>INT ARR</th><th>RANGE ARR</th><th>RUN ARR</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.staff_name)}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.mobile)}</td>
+              <td>${fmtNum(r.loan_amt)}</td>
+              <td>${esc(r.disb_date.split('-').reverse().join('/'))}</td>
+              <td>${esc(r.cur_dur)}</td>
+              <td>${fmtNum(r.prn_out)}</td>
+              <td>${fmtNum(r.int_out)}</td>
+              <td>${fmtNum(r.prn_arr)}</td>
+              <td>${fmtNum(r.int_arr)}</td>
+              <td style="background:#00A6B4;color:#fff;font-weight:800;">${fmtNum(r.range_arr)}</td>
+              <td style="background:#EF4444;color:#fff;font-weight:800;">${fmtNum(r.run_arr)}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="6" style="text-align:right;">Total</td>
+            <td>${fmtNum(sum('loan_amt'))}</td>
+            <td colspan="2"></td>
+            <td>${fmtNum(sum('prn_out'))}</td>
+            <td>${fmtNum(sum('int_out'))}</td>
+            <td>${fmtNum(sum('prn_arr'))}</td>
+            <td>${fmtNum(sum('int_arr'))}</td>
+            <td style="background:#008B99;color:#fff;">${fmtNum(sum('range_arr'))}</td>
+            <td style="background:#DC2626;color:#fff;">${fmtNum(sum('run_arr'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 24D. ARREAR INSTALLMENT (Screenshots 67 & 68) ---
+  function renderArrearInstallments(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14px;font-weight:800;">ARREAR INSTALLMENT</div>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:740px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="ai_br" class="input" onchange="filterArrearInstallments()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="ai_from" class="input" value="${yr}-01-01" onchange="filterArrearInstallments()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="ai_to" class="input" value="${todayISO()}" onchange="filterArrearInstallments()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterArrearInstallments()">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="ai_table_wrap" class="table-wrap" style="margin-bottom:12px;"></div>
+
+          <div>
+            <button class="btn btn-outline btn-sm" onclick="exportCSV('arrear_installments', getArrearInstallmentRows())">Download</button>
+          </div>
+        </div>
+      </div>`;
+    filterArrearInstallments();
+  }
+
+  function getArrearInstallmentRows() {
+    const br = document.getElementById("ai_br")?.value || "ALL";
+    const fromDt = document.getElementById("ai_from")?.value || "";
+    const toDt = document.getElementById("ai_to")?.value || "";
+
+    const rows = [];
+    DB.loans.filter(l => (l.status === "Active" || l.status === "NPA") && (br === "ALL" || l.branch_name === br)).forEach(l => {
+      const mem = DB.members.find(x => x.full_name === l.member_name) || {};
+      const m = getLoanArrearMetrics(l);
+      if (m.runArr <= 0) return;
+
+      const trDtObj = new Date(m.lastPayISO);
+      trDtObj.setDate(trDtObj.getDate() + m.intervalDays);
+      const trISO = trDtObj.toISOString().split("T")[0];
+      if (fromDt && trISO < fromDt && m.lastPayISO < fromDt) return;
+      if (toDt && m.disbISO > toDt) return;
+
+      const tDue = m.emi;
+      const pDue = Math.round(tDue * m.prRatio);
+      const iDue = Math.max(0, tDue - pDue);
+
+      // Check partial collection on or after trISO
+      const partCol = DB.collections
+        .filter(c => c.loan_no === l.loan_no && c.collection_date === trISO)
+        .reduce((s, c) => s + Number(c.amount_paid || 0), 0);
+      const pColtd = Math.round(partCol * m.prRatio);
+      const iColtd = Math.max(0, partCol - pColtd);
+
+      rows.push({
+        center_name: l.center_name || "-",
+        loan_id: l.loan_no,
+        tr_date: trISO,
+        client_name: mem.guardian_name ? `${l.member_name} W/O ${mem.guardian_name}` : l.member_name,
+        phone: mem.phone || "-",
+        p_due: pDue,
+        i_due: iDue,
+        t_due: tDue,
+        p_coltd: pColtd,
+        i_coltd: iColtd,
+        t_coltd: partCol,
+        oth_col: 0
+      });
+    });
+    return rows.sort((a, b) => a.tr_date.localeCompare(b.tr_date));
+  }
+
+  function filterArrearInstallments() {
+    const rows = getArrearInstallmentRows();
+    const wrap = document.getElementById("ai_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th colspan="6" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">BASIC INFO</th>
+            <th colspan="3" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">DUE COLLECTION</th>
+            <th colspan="4" style="text-align:center;background:linear-gradient(90deg,#FBCFE8,#F472B6);color:#0F233A;font-size:13px;">COLLECTED</th>
+          </tr>
+          <tr>
+            <th>SRN</th><th>CENTER NAME</th><th>LOAN ID</th><th>TR DATE</th><th>CLIENT NAME</th><th>PHONE</th>
+            <th>P-DUE</th><th>I-DUE</th><th>T-DUE</th>
+            <th>P-COLTD</th><th>I-COLTD</th><th>T-COLTD</th><th>OTH COL</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td>${esc(r.tr_date.split('-').reverse().join('/'))}</td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${fmtNum(r.p_due)}</td>
+              <td>${fmtNum(r.i_due)}</td>
+              <td style="background:#6D8B37;color:#fff;font-weight:800;">${fmtNum(r.t_due)}</td>
+              <td>${fmtNum(r.p_coltd)}</td>
+              <td>${fmtNum(r.i_coltd)}</td>
+              <td style="background:#A63A3A;color:#fff;font-weight:800;">${fmtNum(r.t_coltd)}</td>
+              <td>${fmtNum(r.oth_col)}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="6" style="text-align:right;">Total</td>
+            <td>${fmtNum(sum('p_due'))}</td>
+            <td>${fmtNum(sum('i_due'))}</td>
+            <td style="background:#556E2A;color:#fff;">${fmtNum(sum('t_due'))}</td>
+            <td>${fmtNum(sum('p_coltd'))}</td>
+            <td>${fmtNum(sum('i_coltd'))}</td>
+            <td style="background:#8C2D2D;color:#fff;">${fmtNum(sum('t_coltd'))}</td>
+            <td>${fmtNum(sum('oth_col'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
   }
 
 </script>
