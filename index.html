@@ -11,26 +11,33 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --primary: #FF5A1F;
-      --primary-dark: #E04810;
-      --primary-light: #FFF3ED;
-      --primary-border: #FFD6C4;
-      --sidebar-bg: #181D27;
-      --sidebar-hover: #242B3A;
-      --sidebar-text: #CBD5E1;
-      --bg: #F3F5F9;
+      /* MICROSOFT EDGE LOGO COLOR PALETTE */
+      --primary: #0078D4;
+      --primary-dark: #005A9E;
+      --primary-deep: #003B7A;
+      --accent-cyan: #1AD2D7;
+      --accent-teal: #00B4D8;
+      --accent-green: #3FD36E;
+      --primary-light: #EBF6FF;
+      --primary-border: #BAE6FD;
+      --sidebar-bg: #081F3D;
+      --sidebar-hover: #0E315E;
+      --sidebar-text: #D7E8FA;
+      --bg: #F1F6FA;
       --surface: #FFFFFF;
-      --text: #1E293B;
-      --muted: #64748B;
-      --border: #E2E8F0;
+      --text: #0F233A;
+      --muted: #5A718B;
+      --border: #D9E6F2;
       --amber-bg: #F59E0B;
       --amber-soft: #FEF3C7;
       --success: #16A34A;
       --success-bg: #DCFCE7;
       --danger: #DC2626;
       --danger-bg: #FEE2E2;
-      --blue: #0284C7;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --blue: #0078D4;
+      --edge-gradient: linear-gradient(115deg, #003B7A 0%, #0078D4 42%, #00B4D8 76%, #3FD36E 100%);
+      --edge-gradient-soft: linear-gradient(135deg, #E8F5FF 0%, #DFFAF6 55%, #EAFDF0 100%);
+      --shadow: 0 4px 16px rgba(0, 60, 122, 0.08);
       --radius: 10px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
@@ -40,36 +47,38 @@
     /* AUTH SCREEN */
     .auth-screen {
       min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(135deg, #FFF3ED 0%, #FFE4D6 50%, #F3F5F9 100%); padding: 20px;
+      background: var(--edge-gradient-soft); padding: 20px;
     }
     .auth-card {
       background: #fff; width: 100%; max-width: 440px; border-radius: 16px;
-      box-shadow: 0 20px 45px rgba(234, 88, 12, 0.16); border: 1px solid var(--primary-border); overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 120, 212, 0.18); border: 1px solid var(--primary-border); overflow: hidden;
     }
-    .auth-top { background: linear-gradient(135deg, #FF5A1F, #EA580C); color: #fff; padding: 24px; text-align: center; }
+    .auth-top { background: var(--edge-gradient); color: #fff; padding: 24px; text-align: center; }
     .auth-body { padding: 24px; }
 
     /* LAYOUT SHELL */
     .erp-shell { display: flex; min-height: 100vh; }
 
-    /* LEFT DARK SIDEBAR (Matching Photo) */
+    /* LEFT DARK OCEAN SIDEBAR (Microsoft Edge Navy + Cyan/Green Accents) */
     .sidebar {
-      width: 235px; background: var(--sidebar-bg); color: var(--sidebar-text);
+      width: 235px; background: linear-gradient(180deg, #071B36 0%, #0A2549 60%, #072940 100%);
+      color: var(--sidebar-text);
       flex-shrink: 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
-      overflow-y: auto; z-index: 110; border-right: 1px solid #2A3244; transition: width 0.2s;
+      overflow-y: auto; z-index: 110; border-right: 1px solid #163C6B; transition: width 0.2s;
     }
     .sidebar.collapsed { width: 64px; }
     .sidebar.collapsed .sb-text, .sidebar.collapsed .sb-plus, .sidebar.collapsed .sb-user-name, .sidebar.collapsed .sb-sub { display: none !important; }
     .sb-user {
-      padding: 13px 16px; background: #11151D; display: flex; align-items: center; gap: 10px;
-      border-bottom: 1px solid #2A3244; cursor: pointer;
+      padding: 13px 16px; background: #051428; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid #163C6B; cursor: pointer;
     }
     .sb-avatar {
-      width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff;
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #0078D4, #1AD2D7, #3FD36E); color: #fff;
       display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0;
     }
     .sb-user-name { font-size: 13px; font-weight: 700; color: #fff; }
-    .sb-user-name small { display: block; font-size: 10px; color: #94A3B8; font-weight: 500; }
+    .sb-user-name small { display: block; font-size: 10px; color: #7DD3FC; font-weight: 500; }
 
     .sb-menu { padding: 8px 0; flex: 1; }
     .sb-item {
@@ -78,78 +87,79 @@
       font-size: 12px; font-weight: 700; cursor: pointer; text-align: left; letter-spacing: 0.3px;
       border-left: 3px solid transparent; transition: 0.15s;
     }
-    .sb-item:hover, .sb-item.active { background: var(--sidebar-hover); color: #fff; border-left-color: var(--primary); }
+    .sb-item:hover, .sb-item.active { background: var(--sidebar-hover); color: #fff; border-left-color: var(--accent-green); }
     .sb-left { display: flex; align-items: center; gap: 10px; }
-    .sb-left i { width: 16px; text-align: center; color: #FF7849; font-size: 13px; }
-    .sb-plus { font-size: 10px; color: #94A3B8; border: 1px solid #475569; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; }
-    .sb-sub { display: none; background: #12161F; padding: 4px 0; }
+    .sb-left i { width: 16px; text-align: center; color: var(--accent-cyan); font-size: 13px; }
+    .sb-plus { font-size: 10px; color: #7DD3FC; border: 1px solid #1E4E86; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; }
+    .sb-sub { display: none; background: #06172D; padding: 4px 0; }
     .sb-sub.open { display: block; }
     .sb-sub button {
-      width: 100%; background: transparent; border: none; color: #94A3B8; text-align: left;
+      width: 100%; background: transparent; border: none; color: #9CC2E6; text-align: left;
       padding: 7px 16px 7px 42px; font-size: 12px; font-weight: 500; cursor: pointer; display: block;
     }
-    .sb-sub button:hover { color: #FF7849; background: rgba(255, 90, 31, 0.08); }
-    .sb-foot { padding: 10px 14px; border-top: 1px solid #2A3244; display: flex; justify-content: space-between; align-items: center; }
+    .sb-sub button:hover { color: var(--accent-green); background: rgba(26, 210, 215, 0.1); }
+    .sb-foot { padding: 10px 14px; border-top: 1px solid #163C6B; display: flex; justify-content: space-between; align-items: center; }
 
     /* RIGHT MAIN AREA */
     .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-    /* BRAND TOP STRIP */
+    /* BRAND TOP STRIP (Microsoft Edge Flowing Gradient) */
     .brand-bar {
-      background: linear-gradient(90deg, #FF5A1F 0%, #EA580C 100%);
+      background: var(--edge-gradient);
       color: #fff; padding: 9px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(0, 90, 158, 0.18);
     }
     .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px; }
     .brand-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .pill-live {
-      background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.38);
       padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
     }
-    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; }
+    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 6px #4ADE80; }
     .dot-live.warn { background: #FDE047; }
     .top-action-btn {
-      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); color: #fff;
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); color: #fff;
       padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;
     }
-    .top-action-btn:hover { background: rgba(255,255,255,0.3); }
+    .top-action-btn:hover { background: rgba(255,255,255,0.32); }
 
-    /* TOP HORIZONTAL MENU BAR (Exact Photo Dropdowns) */
+    /* TOP HORIZONTAL MENU BAR */
     .top-nav {
       background: #FFFFFF; border-bottom: 1px solid var(--border); padding: 0 12px;
       display: flex; align-items: center; gap: 2px; flex-wrap: wrap; position: sticky; top: 0; z-index: 100;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      box-shadow: 0 2px 8px rgba(0, 90, 158, 0.06);
     }
     .tn-item { position: relative; }
     .tn-btn {
-      background: transparent; border: none; color: #334155; padding: 10px 10px;
+      background: transparent; border: none; color: #1E3A5F; padding: 10px 10px;
       font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
       text-transform: uppercase; border-bottom: 2.5px solid transparent; transition: 0.15s;
     }
     .tn-btn i { color: var(--primary); font-size: 12px; }
-    .tn-item:hover > .tn-btn, .tn-item.active > .tn-btn { color: var(--primary); border-bottom-color: var(--primary); background: var(--primary-light); }
+    .tn-item:hover > .tn-btn, .tn-item.active > .tn-btn { color: var(--primary); border-bottom-color: var(--accent-teal); background: var(--primary-light); }
 
     .tn-drop {
       display: none; position: absolute; top: 100%; left: 0; min-width: 245px; max-height: 75vh; overflow-y: auto;
-      background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px;
-      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16); padding: 5px 0; z-index: 150;
+      background: #FFFFFF; border: 1px solid #BAE6FD; border-radius: 8px;
+      box-shadow: 0 14px 32px rgba(0, 59, 122, 0.16); padding: 5px 0; z-index: 150;
     }
     .tn-item:last-child .tn-drop, .tn-item:nth-last-child(2) .tn-drop { left: auto; right: 0; }
     .tn-item:hover .tn-drop { display: block; }
     .tn-sec {
-      background: var(--primary); color: #fff; font-size: 11px; font-weight: 800;
+      background: linear-gradient(90deg, #0078D4, #00B4D8); color: #fff; font-size: 11px; font-weight: 800;
       padding: 6px 12px; text-align: center; letter-spacing: 0.5px; margin: 4px 0;
     }
-    .tn-div { border-top: 1px solid #E2E8F0; margin: 4px 0; }
+    .tn-div { border-top: 1px solid #E2EDF7; margin: 4px 0; }
     .tn-link {
       width: 100%; text-align: left; background: transparent; border: none;
-      padding: 6px 14px; font-size: 12.5px; font-weight: 500; color: #1E293B; cursor: pointer; display: block;
+      padding: 6px 14px; font-size: 12.5px; font-weight: 500; color: #0F233A; cursor: pointer; display: block;
     }
-    .tn-link:hover { background: var(--primary); color: #fff; }
+    .tn-link:hover { background: linear-gradient(90deg, #0078D4, #00A6D6); color: #fff; }
 
     /* MAIN CONTENT WRAPPER */
     .workspace { padding: 14px 16px 36px; flex: 1; }
 
-    /* 2-COLUMN DASHBOARD (Main Center + Right Summary Panel — Exact Photo Layout) */
+    /* 2-COLUMN DASHBOARD */
     .dash-layout { display: grid; grid-template-columns: 1fr 310px; gap: 14px; align-items: start; }
     @media (max-width: 1100px) { .dash-layout { grid-template-columns: 1fr; } }
 
@@ -158,40 +168,41 @@
       box-shadow: var(--shadow); overflow: hidden; margin-bottom: 14px;
     }
     .box-head {
-      padding: 10px 14px; background: #FFF8F5; border-bottom: 1px solid var(--primary-border);
+      padding: 10px 14px; background: linear-gradient(90deg, #F0F9FF 0%, #ECFEFF 65%, #F0FDF4 100%);
+      border-bottom: 1px solid var(--primary-border);
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
-    .box-title { font-size: 13px; font-weight: 800; color: #1E293B; display: flex; align-items: center; gap: 7px; text-transform: uppercase; }
+    .box-title { font-size: 13px; font-weight: 800; color: #0B3B75; display: flex; align-items: center; gap: 7px; text-transform: uppercase; }
     .box-title i { color: var(--primary); }
     .box-body { padding: 14px; }
 
-    /* QUICK NAVIGATION (Matching Photo) */
+    /* QUICK NAVIGATION */
     .qn-banner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
     @media (max-width: 720px) { .qn-banner-grid { grid-template-columns: 1fr; } }
     .qn-btn-blue {
-      background: linear-gradient(90deg, #0284C7, #0369A1); color: #fff; border: none; border-radius: 7px;
+      background: linear-gradient(90deg, #003B7A, #0078D4); color: #fff; border: none; border-radius: 7px;
       padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%;
     }
     .qn-btn-red {
-      background: linear-gradient(90deg, #FF5A1F, #C2410C); color: #fff; border: none; border-radius: 7px;
+      background: linear-gradient(90deg, #00A6B4, #28B463); color: #fff; border: none; border-radius: 7px;
       padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%;
     }
     .qn-lower { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: center; }
     @media (max-width: 820px) { .qn-lower { grid-template-columns: 1fr; } }
     .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .nav-tile {
-      background: #FFFBF9; border: 1px solid var(--primary-border); border-radius: 10px;
+      background: #F4FAFF; border: 1px solid var(--primary-border); border-radius: 10px;
       padding: 16px 10px; text-align: center; cursor: pointer; transition: 0.18s;
     }
-    .nav-tile:hover { background: var(--primary-light); transform: translateY(-2px); border-color: var(--primary); }
+    .nav-tile:hover { background: #E0F5FF; transform: translateY(-2px); border-color: var(--accent-teal); }
     .nav-tile i { font-size: 26px; color: var(--primary); margin-bottom: 7px; display: block; }
-    .nav-tile span { font-size: 11.5px; font-weight: 800; color: #1E293B; text-transform: uppercase; }
+    .nav-tile span { font-size: 11.5px; font-weight: 800; color: #0B3B75; text-transform: uppercase; }
 
-    /* RIGHT SUMMARY PANEL (Matching Photo Amber/Orange Status Tables) */
+    /* RIGHT SUMMARY PANEL (Edge Blue-to-Teal-to-Green Gradient Tables) */
     .sum-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; border-radius: 6px; overflow: hidden; }
     .sum-table td {
-      padding: 8px 10px; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.35);
-      background: linear-gradient(90deg, #F59E0B, #EA580C); color: #fff;
+      padding: 8px 10px; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.28);
+      background: linear-gradient(90deg, #004E92 0%, #0078D4 55%, #00B4D8 100%); color: #fff;
     }
     .sum-table td:last-child { text-align: right; font-size: 13px; font-weight: 800; }
 
@@ -200,51 +211,52 @@
       border: none; border-radius: 7px; padding: 8px 13px; font-size: 12.5px; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
     }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary { background: linear-gradient(90deg, #0078D4, #0099D8); color: #fff; }
+    .btn-primary:hover { background: linear-gradient(90deg, #005A9E, #0078D4); }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
     .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
-    .btn-success { background: var(--success); color: #fff; }
+    .btn-success { background: linear-gradient(90deg, #16A34A, #28C76F); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-sm { padding: 5px 9px; font-size: 11.5px; }
 
     .table-wrap { overflow-x: auto; }
     table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     table.data-table th {
-      text-align: left; padding: 10px 11px; background: #FFF5F0; color: #9A3412;
+      text-align: left; padding: 10px 11px; background: linear-gradient(180deg, #E8F5FF 0%, #D9EEFF 100%); color: #003B7A;
       font-weight: 700; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--primary-border); white-space: nowrap;
     }
     table.data-table td { padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    table.data-table tr:hover td { background: #FAFAFC; }
+    table.data-table tr:hover td { background: #F5FAFF; }
 
     .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .badge-success { background: var(--success-bg); color: var(--success); }
     .badge-warning { background: var(--amber-soft); color: #B45309; }
     .badge-danger { background: var(--danger-bg); color: var(--danger); }
-    .badge-orange { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-orange { background: #E0F5FF; color: #005A9E; }
 
     .input, select, textarea {
       width: 100%; padding: 8px 11px; border: 1px solid var(--border); border-radius: 7px;
       font-size: 13px; color: var(--text); background: #fff; outline: none;
     }
-    .input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255,90,31,0.14); }
+    .input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.16); }
 
     /* MODAL */
     .modal-overlay {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      position: fixed; inset: 0; background: rgba(7, 27, 54, 0.6);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 300;
     }
     .modal-overlay.open { display: flex; }
-    .modal { background: #fff; width: 100%; max-width: 700px; max-height: 90vh; overflow-y: auto; border-radius: 12px; box-shadow: 0 24px 50px rgba(15,23,42,0.28); }
-    .modal-head { background: #181D27; color: #fff; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; }
+    .modal { background: #fff; width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; border-radius: 12px; box-shadow: 0 24px 50px rgba(0, 40, 90, 0.32); }
+    .modal.modal-wide { max-width: 1120px; }
+    .modal-head { background: linear-gradient(90deg, #003B7A 0%, #0078D4 70%, #00B4D8 100%); color: #fff; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; }
     .modal-head h3 { font-size: 14.5px; font-weight: 700; }
     .modal-close { background: transparent; border: none; color: #fff; font-size: 20px; cursor: pointer; }
     .modal-body { padding: 18px; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
-    .form-group label { display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .form-group label { display: block; font-size: 11.5px; font-weight: 700; color: #1E3A5F; margin-bottom: 4px; }
     .form-group.full { grid-column: 1 / -1; }
-    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; background: #F8FAFC; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; background: #F5FAFF; }
 
     /* TOAST */
     .toast-wrap { position: fixed; bottom: 18px; right: 18px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
@@ -254,7 +266,7 @@
     }
     .toast.success { background: #15803D; }
     .toast.error { background: #DC2626; }
-    .toast.info { background: #EA580C; }
+    .toast.info { background: #0078D4; }
 
     .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
     .kpi-mini { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 9px; padding: 12px 14px; }
@@ -263,12 +275,46 @@
     .empty-state { text-align: center; padding: 28px; color: var(--muted); }
 
     .thumb-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--primary-border); vertical-align: middle; margin-right: 6px; }
-    .doc-preview-box { border: 1px dashed var(--primary-border); background: #FFFBF9; border-radius: 8px; padding: 8px; margin-top: 6px; font-size: 11.5px; }
+    .doc-preview-box { border: 1px dashed var(--primary-border); background: #F4FAFF; border-radius: 8px; padding: 8px; margin-top: 6px; font-size: 11.5px; }
     .doc-preview-img { max-width: 100%; max-height: 110px; border-radius: 6px; margin-top: 5px; display: block; border: 1px solid var(--border); }
+
+    /* ================= FESTIVAL CELEBRATION MODULE (5-SEC ANIMATION) ================= */
+    #festival-top-banner {
+      position: fixed; top: 0; left: 0; width: 100%; height: 5px;
+      z-index: 9998; pointer-events: none; display: none;
+    }
+    #festival-overlay {
+      position: fixed; inset: 0; background: rgba(6, 22, 46, 0.72);
+      backdrop-filter: blur(5px); z-index: 9999; display: none;
+      justify-content: center; align-items: center; flex-direction: column;
+      color: #fff; text-align: center; animation: festFadeIn 0.45s ease-out;
+    }
+    #festival-card {
+      background: linear-gradient(135deg, rgba(0, 59, 122, 0.92), rgba(0, 120, 212, 0.88), rgba(0, 180, 216, 0.85));
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      padding: 30px 44px; border-radius: 22px; max-width: 92vw; width: 460px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+      transform: scale(0.9); animation: festPopUp 0.45s forwards; position: relative;
+    }
+    #festival-emoji { font-size: 62px; margin-bottom: 10px; animation: festBounce 1.4s infinite; }
+    #festival-title { font-size: 28px; font-weight: 800; margin: 0 0 8px 0; text-shadow: 0 2px 10px rgba(0,0,0,0.25); }
+    #festival-sub { font-size: 14.5px; opacity: 0.95; margin: 0 0 14px 0; }
+    #festival-progress-track { width: 100%; height: 5px; background: rgba(255,255,255,0.25); border-radius: 999px; overflow: hidden; }
+    #festival-progress-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #3FD36E, #1AD2D7, #FDE047); }
+    .fest-particle {
+      position: fixed; top: -35px; z-index: 9997; pointer-events: none; user-select: none;
+      animation: festFall linear forwards;
+    }
+    @keyframes festFall { to { transform: translateY(106vh) rotate(360deg); opacity: 0.15; } }
+    @keyframes festFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes festPopUp { to { transform: scale(1); } }
+    @keyframes festBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    @keyframes festShrink { from { width: 100%; } to { width: 0%; } }
+
     @media print {
       body * { visibility: hidden; }
-      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea * { visibility: visible; }
-      #passbookPrintArea, #collectionPrintArea, #loanLedgerPrintArea {
+      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea *, #popupLoanLedgerPrintArea, #popupLoanLedgerPrintArea * { visibility: visible; }
+      #passbookPrintArea, #collectionPrintArea, #loanLedgerPrintArea, #popupLoanLedgerPrintArea {
         position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important;
         padding: 12px !important; background: #fff !important; border: none !important;
       }
@@ -483,6 +529,7 @@
           <i class="fa-solid fa-landmark"></i> AVS PRAGATI MICRO CREDIT
         </div>
         <div class="brand-actions">
+          <button id="festivalHeaderPill" class="pill-live hidden" style="cursor:pointer;color:#fff;" onclick="initFestivalCelebration(true)" title="Replay Festival Celebration"><span id="festivalPillText">🎄 Merry Christmas</span></button>
           <span class="pill-live"><span class="dot-live" id="syncDot"></span><span id="syncText">LIVE SYNC</span></span>
           <button class="top-action-btn" onclick="refreshAllData()"><i class="fa-solid fa-rotate"></i> Sync</button>
           <button class="top-action-btn" onclick="openBranchModal()"><i class="fa-solid fa-plus"></i> Branch</button>
@@ -710,6 +757,18 @@
 
   <div class="toast-wrap" id="toastWrap"></div>
 
+  <!-- FESTIVAL CELEBRATION OVERLAY & TOP BANNER -->
+  <div id="festival-top-banner"></div>
+  <div id="festival-overlay" onclick="hideFestivalOverlay()">
+    <div id="festival-card" onclick="event.stopPropagation()">
+      <button onclick="hideFestivalOverlay()" style="position:absolute;top:12px;right:14px;background:rgba(255,255,255,0.2);border:none;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:16px;">&times;</button>
+      <div id="festival-emoji">🎄</div>
+      <h1 id="festival-title">Merry Christmas!</h1>
+      <p id="festival-sub">Warm wishes from AVS PRAGATI MICRO CREDIT</p>
+      <div id="festival-progress-track"><div id="festival-progress-bar"></div></div>
+    </div>
+  </div>
+
 <script>
   // =========================================================================
   // 1. SUPABASE CONFIG (PASTE YOUR ANON KEY HERE SO ALL DEVICES AUTO-CONNECT)
@@ -780,6 +839,7 @@
     document.getElementById("userAvatar").textContent = currentUserLabel.charAt(0);
     await refreshAllData();
     openView("dashboard");
+    initFestivalCelebration(false);
   }
   async function logoutERP() {
     if (sb) await sb.auth.signOut();
@@ -860,10 +920,12 @@
     document.getElementById("toastWrap").appendChild(d);
     setTimeout(() => d.remove(), 4200);
   }
-  function openModal(title, body, foot) {
+  function openModal(title, body, foot, isWide = false) {
     document.getElementById("modalTitle").textContent = title;
     document.getElementById("modalBody").innerHTML = body;
     document.getElementById("modalFoot").innerHTML = foot;
+    const modalEl = document.querySelector("#modalOverlay .modal");
+    if (modalEl) modalEl.classList.toggle("modal-wide", Boolean(isWide));
     document.getElementById("modalOverlay").classList.add("open");
   }
   function closeModal() { document.getElementById("modalOverlay").classList.remove("open"); }
@@ -1104,7 +1166,7 @@
               <div style="font-size:11px;font-weight:800;color:#1E293B;margin:12px 0 6px;">
                 <i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> MONTH PERFORMANCE
               </div>
-              <div style="background:#FFF8F5;border:1px solid var(--primary-border);border-radius:8px;padding:10px;font-size:12px;">
+              <div style="background:#F0F9FF;border:1px solid var(--primary-border);border-radius:8px;padding:10px;font-size:12px;">
                 <div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span>Total Branches</span><b>${DB.branches.length}</b></div>
                 <div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span>Enrolled Members</span><b>${DB.members.length}</b></div>
                 <div style="display:flex;justify-content:space-between;"><span>Active Staff</span><b>${DB.staff.length}</b></div>
@@ -1122,7 +1184,7 @@
         labels: months,
         datasets: [
           { label: "DISB", data: disbByM, backgroundColor: "#0284C7", borderRadius: 4 },
-          { label: "COL", data: collByM, backgroundColor: "#FF5A1F", borderRadius: 4 }
+          { label: "COL", data: collByM, backgroundColor: "#3FD36E", borderRadius: 4 }
         ]
       },
       options: { responsive: true, plugins: { legend: { position: "right" } }, scales: { y: { beginAtZero: true } } }
@@ -1134,7 +1196,7 @@
       type: "pie",
       data: {
         labels: ["Today Due", "Today Collected"],
-        datasets: [{ data: (pieDue === 0 && todayCollected === 0) ? [1, 1] : [pieDue, todayCollected], backgroundColor: ["#0284C7", "#FF5A1F"] }]
+        datasets: [{ data: (pieDue === 0 && todayCollected === 0) ? [1, 1] : [pieDue, todayCollected], backgroundColor: ["#0078D4", "#3FD36E"] }]
       },
       options: { responsive: true, plugins: { legend: { position: "right" } } }
     });
@@ -1147,7 +1209,7 @@
         labels: months.map(m => m + "-26"),
         datasets: [{
           data: hasInt ? intByM : [1,1,1,1,1,1,1,1,1,1,1,1],
-          backgroundColor: ["#FF5A1F","#0284C7","#16A34A","#F59E0B","#8B5CF6","#EC4899","#14B8A6","#EF4444","#6366F1","#84CC16","#F97316","#06B6D4"]
+          backgroundColor: ["#0078D4","#00B4D8","#3FD36E","#F59E0B","#8B5CF6","#EC4899","#14B8A6","#EF4444","#6366F1","#84CC16","#F97316","#06B6D4"]
         }]
       },
       options: { responsive: true, plugins: { legend: { position: "right", labels: { boxWidth: 10, font: { size: 10 } } } } }
@@ -2250,7 +2312,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderKYC(root) {
-    root.innerHTML = `<div class="box"><div class="box-head" style="background:#1E293B;color:#fff;"><div class="box-title" style="color:#fff;"><i class="fa-solid fa-id-card" style="color:#FF7849;"></i> KYC Verification &amp; Approval Request</div>
+    root.innerHTML = `<div class="box"><div class="box-head" style="background:#1E293B;color:#fff;"><div class="box-title" style="color:#fff;"><i class="fa-solid fa-id-card" style="color:#1AD2D7;"></i> KYC Verification &amp; Approval Request</div>
       <button class="btn btn-primary btn-sm" onclick="openMemberModal()">+ New Enrollment</button></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Applicant Name</th><th>Father/Husband</th><th>Aadhaar / PAN</th><th>Branch / Center</th><th>Status</th><th>Verify &amp; Approve</th></tr></thead><tbody>
         ${DB.members.length ? DB.members.map(m => `<tr><td><b>${esc(m.member_code)}</b></td><td><b>${esc(m.full_name)}</b><br><small style="color:var(--muted);">${esc(m.phone||'')}</small></td><td>${esc(m.guardian_name||'-')}</td><td>${esc(m.aadhaar_no||'-')}<br><small>${esc(m.pan_no||'-')}</small></td><td>${esc(m.branch_name)} / ${esc(m.center_name)}</td><td><span class="badge ${m.kyc_status==='Verified'?'badge-success':m.kyc_status==='Rejected'?'badge-danger':'badge-warning'}">${esc(m.kyc_status)}</span></td><td><button class="btn btn-primary btn-sm" onclick="openKycApprovalModal(${m.id})">Open KYC Form</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No clients enrolled yet.</td></tr>`}
@@ -2301,7 +2363,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
             <div id="k_other_doc_prev" class="doc-preview-box">${renderDocPreviewHTML(m.other_doc, m.other_doc_name || 'Other_Document')}</div>
           </div>
         </div>
-        <div style="background:#FFF8F5;border:1px solid var(--primary-border);border-radius:10px;padding:12px;">
+        <div style="background:#F0F9FF;border:1px solid var(--primary-border);border-radius:10px;padding:12px;">
           <div style="font-size:12px;font-weight:800;color:#1E293B;margin-bottom:8px;border-bottom:1px solid var(--primary-border);padding-bottom:4px;">OFFICE UPDATE</div>
           <div class="form-group" style="margin-bottom:10px;"><label>Verification Status</label><select id="k_stat" class="input"><option ${m.kyc_status==='Verified'?'selected':''}>Verified</option><option ${m.kyc_status==='Pending'?'selected':''}>Pending</option><option ${m.kyc_status==='Rejected'?'selected':''}>Rejected</option></select></div>
           <div class="form-group" style="margin-bottom:10px;"><label>Forward To (Manager / Admin)</label><select id="k_fwd" class="input">${staffOptions()}</select></div>
@@ -2460,6 +2522,12 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     if (reportName === "Branch Disbursement") return renderBranchDisbursementReport(root);
     if (reportName === "Centers Disbursement") return renderCenterDisbursementReport(root);
     if (reportName === "Clients Disbursement") return renderClientDisbursementReport(root);
+    if (reportName === "Staff Disbursement") return renderStaffDisbursementReport(root);
+    if (reportName === "Product Disbursement") return renderProductDisbursementReport(root);
+    if (reportName === "Funders Disbursement") return renderFundersDisbursementReport(root);
+    if (reportName === "Center Loan Clients") return renderCenterLoanClientsReport(root);
+    if (reportName === "Multi Loan Clients") return renderMultiLoanClientsReport(root);
+    if (reportName === "Loan Ageing") return renderLoanAgingReport(root);
 
     let rows = DB.loans;
     if (reportName === "Closed Loan A/c") rows = DB.loans.filter(l => l.status === "Closed");
@@ -2521,7 +2589,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           ${member.photo_data ? `<img src="${member.photo_data}" style="width:68px;height:68px;border-radius:8px;object-fit:cover;border:2px solid var(--primary);">` : `<div style="width:64px;height:64px;border:1.5px dashed #CBD5E1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#94A3B8;text-align:center;">Client<br>Photo</div>`}
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12px;background:#FFFBF9;border:1px solid var(--primary-border);border-radius:8px;padding:10px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12px;background:#F4FAFF;border:1px solid var(--primary-border);border-radius:8px;padding:10px;margin-bottom:14px;">
           <div><b>Member Code:</b> ${esc(member.member_code || loan.member_code || '-')}</div>
           <div><b>Loan No:</b> ${esc(loan.loan_no)}</div>
           <div><b>Client Name:</b> ${esc(loan.member_name)}</div>
@@ -2914,7 +2982,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           <thead><tr><th>S.No</th><th>Receipt</th><th>Loan No</th><th>Client</th><th>Center</th><th>Mode</th><th>Amount</th></tr></thead>
           <tbody>
             ${colls.length ? colls.map((c,i) => `<tr><td>${i+1}</td><td><b>${esc(c.receipt_no)}</b></td><td>${esc(c.loan_no)}</td><td>${esc(c.member_name)}</td><td>${esc(c.center_name)}</td><td>${esc(c.payment_mode)}</td><td><b>${fmtINR(c.amount_paid)}</b></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No collections on this date.</td></tr>`}
-            <tr style="background:#FFF5F0;font-weight:800;"><td colspan="6">TOTAL COLLECTION (${colls.length} Receipts)</td><td>${fmtINR(totColl)}</td></tr>
+            <tr style="background:#E8F5FF;font-weight:800;"><td colspan="6">TOTAL COLLECTION (${colls.length} Receipts)</td><td>${fmtINR(totColl)}</td></tr>
           </tbody>
         </table>
       </div>`, `<button class="btn btn-outline" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print DCR</button>`);
@@ -2927,7 +2995,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       <div class="box">
         <div class="box-head"><div class="box-title"><i class="fa-solid fa-people-arrows"></i> DAILY ACTIVITY — TRANSFER MEETING</div></div>
         <div class="box-body">
-          <div class="form-grid" style="max-width:740px;margin-bottom:16px;background:#FFF8F5;border:1px solid var(--primary-border);padding:14px;border-radius:10px;">
+          <div class="form-grid" style="max-width:740px;margin-bottom:16px;background:#F0F9FF;border:1px solid var(--primary-border);padding:14px;border-radius:10px;">
             <div class="form-group"><label>Select Center *</label><select id="tm_ctr" class="input">${centerOptions()}</select></div>
             <div class="form-group"><label>New Field Officer</label><select id="tm_off" class="input">${staffOptions()}</select></div>
             <div class="form-group"><label>New Meeting Day</label><select id="tm_day" class="input"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select></div>
@@ -3216,7 +3284,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       const res = await fetch("https://ifsc.razorpay.com/" + encodeURIComponent(code));
       if (!res.ok) throw new Error("IFSC not found");
       const d = await res.json();
-      document.getElementById("ifscOut").innerHTML = `<div style="background:#FFF8F5;border:1px solid var(--primary-border);border-radius:8px;padding:14px;">
+      document.getElementById("ifscOut").innerHTML = `<div style="background:#F0F9FF;border:1px solid var(--primary-border);border-radius:8px;padding:14px;">
         <b>${esc(d.BANK)}</b> — ${esc(d.BRANCH)}<br>Address: ${esc(d.ADDRESS)}<br>City: ${esc(d.CITY)}, ${esc(d.STATE)}<br>MICR: ${esc(d.MICR||'-')} | UPI: ${d.UPI?'Yes':'No'}
       </div>`;
     } catch (e) {
@@ -3238,7 +3306,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     root.innerHTML = `
       <div class="box">
         <div class="box-head" style="background:#1E3A8A;color:#fff;">
-          <div class="box-title" style="color:#fff;"><i class="fa-solid fa-users-viewfinder" style="color:#FF7849;"></i> Client Sourcing — ALL</div>
+          <div class="box-title" style="color:#fff;"><i class="fa-solid fa-users-viewfinder" style="color:#1AD2D7;"></i> Client Sourcing — ALL</div>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-primary btn-sm" onclick="openCgtModal()">+ New CGT Entry</button>
             <button class="btn btn-outline btn-sm" onclick="openMemberModal()">+ New Enrollment</button>
@@ -3405,7 +3473,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;">
-            <div style="background:#FFF8F5;border:1px solid var(--primary-border);border-radius:10px;padding:18px;">
+            <div style="background:#F0F9FF;border:1px solid var(--primary-border);border-radius:10px;padding:18px;">
               <h3 style="font-size:14px;font-weight:800;color:#1E293B;margin-bottom:8px;"><i class="fa-solid fa-download" style="color:var(--primary);"></i> 1. Full Data Backup</h3>
               <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">Download a complete <b>.json</b> backup of all 14 ERP tables (Branches, Centers, Staff, Clients, Loans, Collections, Accounts, Banking, Insurance, etc.) to your device.</p>
               <button class="btn btn-primary" onclick="exportAllBackup()"><i class="fa-solid fa-file-export"></i> Download Full JSON Backup</button>
@@ -3620,7 +3688,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           <button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Add New Staff / Manager / Admin</button>
         </div>
         <div class="box-body">
-          <div class="form-grid" style="max-width:780px;margin-bottom:16px;background:#FFF8F5;border:1px solid var(--primary-border);padding:14px;border-radius:10px;">
+          <div class="form-grid" style="max-width:780px;margin-bottom:16px;background:#F0F9FF;border:1px solid var(--primary-border);padding:14px;border-radius:10px;">
             <div class="form-group"><label>1. Select Staff / Manager / Admin *</label><select id="sm_staff" class="input">${staffOptions()}</select></div>
             <div class="form-group"><label>2. Map to Branch *</label><select id="sm_branch" class="input">${branchOptions()}</select></div>
             <div class="form-group"><label>3. Map to Center (Optional)</label><select id="sm_center" class="input"><option value="">-- Only Map Branch --</option>${centerOptions()}</select></div>
@@ -3936,7 +4004,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
             </thead>
             <tbody>
               ${rowsHtml || `<tr><td colspan="11" class="empty-state">No active loan clients in this center.</td></tr>`}
-              ${loans.length ? `<tr style="background:#FFF5F0;font-weight:800;"><td colspan="5">TOTAL (${loans.length} Clients)</td><td>${fmtNum(totPr)}</td><td>${fmtNum(totInt)}</td><td>${fmtNum(totEmi)}</td><td>${fmtNum(totPaidToday)}</td><td>${fmtNum(totBal)}</td><td></td></tr>` : ''}
+              ${loans.length ? `<tr style="background:#E8F5FF;font-weight:800;"><td colspan="5">TOTAL (${loans.length} Clients)</td><td>${fmtNum(totPr)}</td><td>${fmtNum(totInt)}</td><td>${fmtNum(totEmi)}</td><td>${fmtNum(totPaidToday)}</td><td>${fmtNum(totBal)}</td><td></td></tr>` : ''}
             </tbody>
           </table>
         </div>
@@ -5634,6 +5702,1038 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
         </tbody>
       </table>`;
   }
+
+
+  // =========================================================================
+  // 20. LOAN REPORTS & POPUP LEDGER (SCREENSHOTS 44, 45, 46, 47, 48, 49, 50, 51)
+  // =========================================================================
+
+  // --- 20A. STAFF DISBURSEMENT (Screenshot 44) ---
+  function renderStaffDisbursementReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">STAFF DISBURSEMENT</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('staff_disbursement', getStaffDisbRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="sd_br" class="input" onchange="filterStaffDisbursement()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="sd_stf" class="input" onchange="filterStaffDisbursement()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="sd_from" class="input" value="${yr}-01-01" onchange="filterStaffDisbursement()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="sd_to" class="input" value="${yr}-12-31" onchange="filterStaffDisbursement()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterStaffDisbursement()">View</button>
+              </div>
+            </div>
+          </div>
+          <div id="sd_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterStaffDisbursement();
+  }
+
+  function getStaffDisbRows() {
+    const br = document.getElementById("sd_br")?.value || "ALL";
+    const stf = document.getElementById("sd_stf")?.value || "ALL";
+    const fromDt = document.getElementById("sd_from")?.value || "";
+    const toDt = document.getElementById("sd_to")?.value || "";
+    const map = new Map();
+
+    DB.loans.filter(l => l.status !== "Rejected").forEach(l => {
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (br !== "ALL" && l.branch_name !== br) return;
+      if (stf !== "ALL" && l.staff_name !== stf) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const sName = l.staff_name || "UNASSIGNED";
+      const sObj = DB.staff.find(s => s.full_name === sName) || {};
+      const sId = sObj.staff_code || ("STF-" + (sObj.id || "01"));
+      const key = `${sId}||${sName}||${dt}`;
+      const amt = Number(l.principal_amount || 0);
+      const fee = Math.round(amt * 0.01);
+      const insRec = DB.insurance.find(i => i.loan_no === l.loan_no || i.member_name === l.member_name);
+      const ins = insRec ? Number(insRec.premium_amount || 0) : 0;
+      const gst = Number((fee * 0.18).toFixed(2));
+      const pOuts = Math.max(0, amt - Number(l.total_paid || 0));
+
+      if (!map.has(key)) {
+        map.set(key, { staff_id: sId, staff_name: sName, db_date: dt, loan_amt: 0, num_loan: 0, loan_fee: 0, insurance: 0, gst: 0, p_outs: 0 });
+      }
+      const r = map.get(key);
+      r.loan_amt += amt; r.num_loan += 1; r.loan_fee += fee; r.insurance += ins;
+      r.gst = Number((r.gst + gst).toFixed(2)); r.p_outs += pOuts;
+    });
+    return Array.from(map.values()).sort((a, b) => a.db_date.localeCompare(b.db_date));
+  }
+
+  function filterStaffDisbursement() {
+    const rows = getStaffDisbRows();
+    const wrap = document.getElementById("sd_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>STAFF ID</th><th>STAFF NAME</th><th>DB DATE</th><th>LOAN AMT</th>
+            <th>NUM LOAN</th><th>LOAN FEE</th><th>INSURANCE</th><th>GST</th><th>P.OUTS</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.staff_id)}</td>
+              <td><b>${esc(r.staff_name)}</b></td>
+              <td>${esc(r.db_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.loan_amt)}</td>
+              <td>${r.num_loan}</td>
+              <td>${fmtNum(r.loan_fee)}</td>
+              <td>${fmtNum(r.insurance)}</td>
+              <td>${r.gst}</td>
+              <td><b>${fmtNum(r.p_outs)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${fmtNum(sum('loan_amt'))}</td>
+            <td>${sum('num_loan')}</td>
+            <td>${fmtNum(sum('loan_fee'))}</td>
+            <td>${fmtNum(sum('insurance'))}</td>
+            <td>${sum('gst').toFixed(2)}</td>
+            <td>${fmtNum(sum('p_outs'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 20B. PRODUCT DISBURSEMENT (Screenshot 45) ---
+  function renderProductDisbursementReport(root) {
+    const yr = new Date().getFullYear();
+    const prodNames = [...new Set([...DB.loan_products.map(p => p.product_name), ...DB.loans.map(l => l.loan_type)].filter(Boolean))];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">PRODUCT DISBURSEMENT</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('product_disbursement', getProductDisbRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="pd_br" class="input" onchange="filterProductDisbursement()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Product <span style="color:#DC2626;">*</span></label>
+              <select id="pd_prod" class="input" onchange="filterProductDisbursement()">
+                <option value="ALL">ALL</option>
+                ${prodNames.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="pd_from" class="input" value="${yr}-01-01" onchange="filterProductDisbursement()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="pd_to" class="input" value="${todayISO()}" onchange="filterProductDisbursement()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterProductDisbursement()">View</button>
+              </div>
+            </div>
+          </div>
+          <div id="pd_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterProductDisbursement();
+  }
+
+  function getProductDisbRows() {
+    const br = document.getElementById("pd_br")?.value || "ALL";
+    const prod = document.getElementById("pd_prod")?.value || "ALL";
+    const fromDt = document.getElementById("pd_from")?.value || "";
+    const toDt = document.getElementById("pd_to")?.value || "";
+    const map = new Map();
+
+    DB.loans.filter(l => l.status !== "Rejected").forEach(l => {
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (br !== "ALL" && l.branch_name !== br) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const pObj = DB.loan_products.find(p => p.product_name === l.loan_type || p.loan_type === l.loan_type);
+      const prodCode = pObj ? pObj.product_name : (l.loan_type || "Group Loan");
+      const prodFull = pObj ? `${pObj.product_name} (${pObj.tenure_weeks || 52} EMI)` : `${l.loan_type || 'Group Loan'} (${l.tenure_weeks || 52} EMI)`;
+      if (prod !== "ALL" && prodCode !== prod && l.loan_type !== prod) return;
+
+      const loanSize = Number(l.principal_amount || 0);
+      const key = `${l.branch_name || 'MAIN'}||${prodCode}||${loanSize}`;
+      const fee = Math.round(loanSize * 0.01);
+      const insRec = DB.insurance.find(i => i.loan_no === l.loan_no || i.member_name === l.member_name);
+      const ins = insRec ? Number(insRec.premium_amount || 0) : 0;
+      const gst = Number((fee * 0.18).toFixed(2));
+      const pOuts = Math.max(0, loanSize - Number(l.total_paid || 0));
+
+      if (!map.has(key)) {
+        map.set(key, { branch: l.branch_name || "MAIN", product: prodCode, product_name: prodFull, loan_size: loanSize, num_loan: 0, db_amount: 0, loan_fee: 0, insurance: 0, gst: 0, pr_outs: 0 });
+      }
+      const r = map.get(key);
+      r.num_loan += 1; r.db_amount += loanSize; r.loan_fee += fee; r.insurance += ins;
+      r.gst = Number((r.gst + gst).toFixed(2)); r.pr_outs += pOuts;
+    });
+    return Array.from(map.values());
+  }
+
+  function filterProductDisbursement() {
+    const rows = getProductDisbRows();
+    const wrap = document.getElementById("pd_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>BRANCH</th><th>PRODUCT</th><th>PRODUCT NAME</th><th>LOAN SIZE</th>
+            <th>NUM LOAN</th><th>DB AMOUNT</th><th>LOAN FEE</th><th>INSURANCE</th><th>GST</th><th>PR.OUTS</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.branch)}</td>
+              <td><b>${esc(r.product)}</b></td>
+              <td>${esc(r.product_name)}</td>
+              <td>${fmtNum(r.loan_size)}</td>
+              <td>${r.num_loan}</td>
+              <td>${fmtNum(r.db_amount)}</td>
+              <td>${fmtNum(r.loan_fee)}</td>
+              <td>${fmtNum(r.insurance)}</td>
+              <td>${r.gst}</td>
+              <td><b>${fmtNum(r.pr_outs)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="5" style="text-align:right;">Total</td>
+            <td>${sum('num_loan')}</td>
+            <td>${fmtNum(sum('db_amount'))}</td>
+            <td>${fmtNum(sum('loan_fee'))}</td>
+            <td>${fmtNum(sum('insurance'))}</td>
+            <td>${sum('gst').toFixed(2)}</td>
+            <td>${fmtNum(sum('pr_outs'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 20C. FUNDERS DISBURSEMENT (Screenshot 46) ---
+  function renderFundersDisbursementReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">FUNDERS DISBURSEMENT</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('funders_disbursement', getFundersDisbRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.1fr 1fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="fd_br" class="input" onchange="filterFundersDisbursement()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Funder Name</label>
+              <select id="fd_funder" class="input" onchange="filterFundersDisbursement()">
+                <option value="ALL">ALL</option>
+                <option value="AVS">AVS : SELF</option>
+                ${DB.funding_agencies.map(f => `<option value="${esc(f.agency_name)}">${esc(f.agency_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="fd_from" class="input" value="${yr}-01-01" onchange="filterFundersDisbursement()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="fd_to" class="input" value="${todayISO()}" onchange="filterFundersDisbursement()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterFundersDisbursement()">View</button>
+              </div>
+            </div>
+          </div>
+          <div id="fd_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterFundersDisbursement();
+  }
+
+  function getFundersDisbRows() {
+    const br = document.getElementById("fd_br")?.value || "ALL";
+    const funder = document.getElementById("fd_funder")?.value || "ALL";
+    const fromDt = document.getElementById("fd_from")?.value || "";
+    const toDt = document.getElementById("fd_to")?.value || "";
+    const map = new Map();
+
+    DB.loans.filter(l => l.status !== "Rejected").forEach(l => {
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      const fName = l.funder_name || "AVS";
+      if (br !== "ALL" && l.branch_name !== br) return;
+      if (funder !== "ALL" && fName !== funder) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const key = `${l.branch_name || 'MAIN'}||${fName}||${dt}`;
+      const amt = Number(l.principal_amount || 0);
+      const fee = Math.round(amt * 0.01);
+      const insRec = DB.insurance.find(i => i.loan_no === l.loan_no || i.member_name === l.member_name);
+      const ins = insRec ? Number(insRec.premium_amount || 0) : 0;
+      const gst = Number((fee * 0.18).toFixed(2));
+      const pOuts = Math.max(0, amt - Number(l.total_paid || 0));
+
+      if (!map.has(key)) {
+        map.set(key, { branch_name: l.branch_name || "MAIN", funder_name: fName, db_date: dt, loan_amt: 0, num_loan: 0, loan_fee: 0, insurance: 0, gst: 0, pr_outs: 0 });
+      }
+      const r = map.get(key);
+      r.loan_amt += amt; r.num_loan += 1; r.loan_fee += fee; r.insurance += ins;
+      r.gst = Number((r.gst + gst).toFixed(2)); r.pr_outs += pOuts;
+    });
+    return Array.from(map.values()).sort((a, b) => a.db_date.localeCompare(b.db_date));
+  }
+
+  function filterFundersDisbursement() {
+    const rows = getFundersDisbRows();
+    const wrap = document.getElementById("fd_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>BRANCH NAME</th><th>FUNDER NAME</th><th>DB DATE</th><th>LOAN AMT</th>
+            <th>NUM LOAN</th><th>LOAN FEE</th><th>INSURANCE</th><th>GST</th><th>PR.OUTS</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.branch_name)}</td>
+              <td><b>${esc(r.funder_name)}</b></td>
+              <td>${esc(r.db_date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.loan_amt)}</td>
+              <td>${r.num_loan}</td>
+              <td>${fmtNum(r.loan_fee)}</td>
+              <td>${fmtNum(r.insurance)}</td>
+              <td>${r.gst}</td>
+              <td><b>${fmtNum(r.pr_outs)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${fmtNum(sum('loan_amt'))}</td>
+            <td>${sum('num_loan')}</td>
+            <td>${fmtNum(sum('loan_fee'))}</td>
+            <td>${fmtNum(sum('insurance'))}</td>
+            <td>${sum('gst').toFixed(2)}</td>
+            <td>${fmtNum(sum('pr_outs'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 20D. CENTER LOAN CLIENTS + POPUP LEDGER BUTTON (Screenshots 47, 48, 49) ---
+  function renderCenterLoanClientsReport(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTER LOAN CLIENTS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('center_loan_clients', getCenterLoanClientRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.2fr 1.3fr;gap:12px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="clc_br" class="input" onchange="onCenterLoanClientsBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center Name</label>
+              <select id="clc_ctr" class="input" onchange="filterCenterLoanClients()">
+                <option value="ALL">ALL</option>
+                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Name</label>
+              <div style="display:flex;gap:6px;">
+                <input id="clc_name" class="input" placeholder="Search by Name" onkeydown="if(event.key==='Enter') filterCenterLoanClients()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterCenterLoanClients()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="clc_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterCenterLoanClients();
+  }
+
+  function onCenterLoanClientsBranchChange() {
+    const br = document.getElementById("clc_br")?.value || "ALL";
+    const ctrSel = document.getElementById("clc_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterCenterLoanClients();
+  }
+
+  function getCenterLoanClientRows() {
+    const br = document.getElementById("clc_br")?.value || "ALL";
+    const ctr = document.getElementById("clc_ctr")?.value || "ALL";
+    const q = (document.getElementById("clc_name")?.value || "").trim().toLowerCase();
+    return DB.loans.filter(l =>
+      (l.status === "Active" || l.status === "NPA") &&
+      (br === "ALL" || l.branch_name === br) &&
+      (ctr === "ALL" || l.center_name === ctr) &&
+      (!q || (l.member_name + " " + (l.loan_no || "")).toLowerCase().includes(q))
+    );
+  }
+
+  function filterCenterLoanClients() {
+    const rows = getCenterLoanClientRows();
+    const wrap = document.getElementById("clc_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SR.</th><th>LOAN ID</th><th>CLIENT NAME</th><th>DISB DT</th><th>DISB AMT</th>
+            <th>EXP.INTEREST</th><th>DURA/CURENT</th><th>P-OUT</th><th>INT-OUT</th><th>OTH-BAL</th>
+            <th>P/I ARR</th><th>EMI</th><th>FIRST INS.DT</th><th>LAST COLT.DT</th><th>:</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((l, i) => {
+            const m = DB.members.find(x => x.full_name === l.member_name) || {};
+            const colls = DB.collections.filter(c => c.loan_no === l.loan_no);
+            const disbISO = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+            const disbDisp = disbISO.split("-").reverse().join("/");
+            const firstDtObj = new Date(disbISO);
+            firstDtObj.setDate(firstDtObj.getDate() + 14);
+            const firstDisp = firstDtObj.toISOString().split("T")[0].split("-").reverse().join("/");
+            const lastCollDisp = colls.length ? (colls[0].collection_date || "").split("-").reverse().join("/") : "";
+
+            const amt = Number(l.principal_amount || 0);
+            const totPay = Number(l.total_payable || amt);
+            const expInt = Math.max(0, totPay - amt);
+            const paid = Number(l.total_paid || 0);
+            const totOut = Math.max(0, totPay - paid);
+            const pOut = Math.max(0, amt - paid);
+            const intOut = Math.max(0, totOut - pOut);
+            const weeks = Math.max(1, Number(l.tenure_weeks || 26));
+            const emi = Math.max(1, Number(l.emi_amount || Math.round(totPay / weeks)));
+            const curInst = Math.min(weeks, Math.floor(paid / emi));
+            const isArr = Number(l.overdue_days || 0) > 0;
+            const pArr = isArr ? pOut : 0;
+            const iArr = isArr ? intOut : 0;
+            const fullNameDisp = m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name;
+
+            return `<tr>
+              <td>${i + 1}</td>
+              <td>${esc(l.loan_no)}</td>
+              <td><b>${esc(fullNameDisp)}</b></td>
+              <td>${esc(disbDisp)}</td>
+              <td>${fmtNum(amt)}</td>
+              <td>${fmtNum(expInt)}</td>
+              <td>${weeks}/${curInst}</td>
+              <td><b>${fmtNum(pOut)}</b></td>
+              <td>${fmtNum(intOut)}</td>
+              <td>0</td>
+              <td>${fmtNum(pArr)}/${fmtNum(iArr)}</td>
+              <td>${fmtNum(emi)}</td>
+              <td>${esc(firstDisp)}</td>
+              <td>${esc(lastCollDisp)}</td>
+              <td><button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="openLoanLedgerPopupModal('${esc(l.loan_no)}')">Ledger</button></td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // --- 20E. LOAN LEDGER POPUP MODAL (Screenshots 48 & 49) ---
+  function openLoanLedgerPopupModal(loanNo) {
+    const loan = DB.loans.find(l => l.loan_no === loanNo);
+    if (!loan) return toast("Loan record not found.", "error");
+    const m = DB.members.find(x => x.full_name === loan.member_name) || {};
+    const colls = [...DB.collections.filter(c => c.loan_no === loan.loan_no)].reverse();
+    const pObj = DB.loan_products.find(p => p.product_name === loan.loan_type || p.loan_type === loan.loan_type);
+
+    const amt = Number(loan.principal_amount || 0);
+    const totPay = Number(loan.total_payable || amt);
+    const expInt = Math.max(0, totPay - amt);
+    const paid = Number(loan.total_paid || 0);
+    const totOut = Math.max(0, totPay - paid);
+    const pOut = Math.max(0, amt - paid);
+    const intOut = Math.max(0, totOut - pOut);
+    const weeks = Math.max(1, Number(loan.tenure_weeks || 26));
+    const emi = Math.max(1, Number(loan.emi_amount || Math.round(totPay / weeks)));
+    const curPeriod = colls.length || Math.floor(paid / emi);
+
+    const disbISO = (loan.disbursement_date || loan.created_at || todayISO()).split("T")[0];
+    const disbDisp = disbISO.split("-").reverse().join("/");
+    const expObj = new Date(disbISO);
+    expObj.setDate(expObj.getDate() + weeks * 7);
+    const expDisp = expObj.toISOString().split("T")[0].split("-").reverse().join("/");
+    const isActive = loan.status === "Active" || loan.status === "NPA";
+    const fullNameDisp = m.guardian_name ? `${loan.member_name} W/O ${m.guardian_name}` : loan.member_name;
+    const prodCode = pObj ? pObj.product_code : ("AV" + weeks);
+    const prodLabel = pObj ? `${prodCode}-${pObj.product_name} / Total Installment-${weeks}` : `${prodCode}-${loan.loan_type || 'Group Loan'} / Total Installment-${weeks}`;
+
+    // Detect duplicate collections (same date & same amount)
+    const seen = new Set();
+    const duplicates = [];
+    colls.forEach(c => {
+      const k = `${c.collection_date}|${c.amount_paid}`;
+      if (seen.has(k)) duplicates.push(c);
+      seen.add(k);
+    });
+
+    const prRatio = amt / Math.max(1, totPay);
+    let sumPrDue = 0, sumIntDue = 0, sumPrCol = 0, sumIntCol = 0, sumOth = 0;
+
+    const ledgerRows = colls.map((c, idx) => {
+      const paidAmt = Number(c.amount_paid || 0);
+      const prCol = Math.round(paidAmt * prRatio);
+      const intCol = Math.max(0, paidAmt - prCol);
+      const prDue = Math.round(emi * prRatio);
+      const intDue = Math.max(0, emi - prDue);
+      const oth = 0;
+      sumPrDue += prDue; sumIntDue += intDue; sumPrCol += prCol; sumIntCol += intCol; sumOth += oth;
+      const dtDisp = (c.collection_date || "").split("-").reverse().join("/");
+      const staffObj = DB.staff.find(s => s.full_name === c.collected_by);
+      const entryBy = staffObj ? (staffObj.staff_code || c.collected_by) : (c.collected_by || "-");
+      const unid = 2780000 + Number(c.id || idx + 1);
+
+      return `<tr>
+        <td>${idx + 1}</td>
+        <td>${esc(dtDisp)}</td>
+        <td>${fmtNum(prDue)}</td>
+        <td>${fmtNum(intDue)}</td>
+        <td>${fmtNum(prCol)}</td>
+        <td>${fmtNum(intCol)}</td>
+        <td>${oth}</td>
+        <td>${idx + 1}</td>
+        <td>P</td>
+        <td>${esc(entryBy)}</td>
+        <td>${esc(c.remarks || '')}</td>
+        <td>${esc(c.receipt_no || '')}</td>
+        <td>${esc(dtDisp)}</td>
+        <td>${unid}</td>
+      </tr>`;
+    }).join("");
+
+    const fmtDec = (n) => Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    openModal("LOAN LEDGER — " + loan.loan_no, `
+      <div id="popupLoanLedgerPrintArea" style="background:#fff;color:#0F172A;">
+        <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:6px;">LOAN LEDGER</div>
+
+        <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start;margin-bottom:16px;">
+          <!-- LEFT INFO TABLE -->
+          <table class="data-table" style="border:1px solid #CBD5E1;font-size:12px;">
+            <tbody>
+              <tr><td style="width:42%;color:#475569;">A/c Name</td><td><b>${esc(fullNameDisp)}</b></td></tr>
+              <tr><td style="color:#475569;">Loan ID</td><td><b>${esc(loan.loan_no)}</b></td></tr>
+              <tr><td style="color:#475569;">Product Code</td><td><b>${esc(prodCode)}</b></td></tr>
+              <tr><td style="color:#475569;">Loan Product</td><td><b>${esc(prodLabel)}</b></td></tr>
+              <tr><td style="color:#475569;">Disbursement Date</td><td><b>${esc(disbDisp)}</b></td></tr>
+              <tr>
+                <td style="color:#475569;">Loan Amount</td>
+                <td><b>${fmtNum(amt)}</b> &nbsp;<a href="javascript:void(0)" style="color:#0078D4;text-decoration:none;font-weight:600;" onclick="openPassbookModal('${esc(loan.loan_no)}')">(View Loan Chart)</a></td>
+              </tr>
+              <tr><td style="color:#475569;">Current Installment Period</td><td><b>${curPeriod}</b></td></tr>
+              <tr><td style="color:#475569;">Expected Paidup Date</td><td><b>${esc(expDisp)}</b></td></tr>
+              <tr>
+                <td style="color:#475569;">Actual Paidup Date</td>
+                <td>
+                  ${isActive
+                    ? `<span style="display:inline-flex;align-items:center;gap:6px;background:#16A34A;color:#fff;padding:6px 12px;border-radius:4px;font-weight:800;font-size:13px;"><i class="fa-solid fa-check"></i> ACCOUNT ACTIVE</span>`
+                    : `<span style="display:inline-flex;align-items:center;gap:6px;background:#0078D4;color:#fff;padding:6px 12px;border-radius:4px;font-weight:800;font-size:13px;"><i class="fa-solid fa-check-double"></i> ${esc(loan.status.toUpperCase())}</span>`}
+                </td>
+              </tr>
+              <tr><td style="color:#475569;">Total Interest Expected</td><td><b>${fmtNum(expInt)}</b></td></tr>
+              <tr><td style="color:#475569;">Principal OutStanding</td><td><b>${fmtNum(pOut)}</b></td></tr>
+              <tr><td style="color:#475569;">Interest OutStanding</td><td><b>${fmtNum(intOut)}</b></td></tr>
+            </tbody>
+          </table>
+
+          <!-- RIGHT DUPLICATE ENTRY BOX -->
+          <div>
+            <h4 style="font-size:15px;font-weight:600;color:#1E293B;margin-bottom:8px;">Duplicate Entry</h4>
+            ${duplicates.length ? `
+              <table class="data-table" style="border:1px solid #FCA5A5;font-size:11.5px;">
+                <thead><tr><th>Date</th><th>Receipt</th><th>Amount</th></tr></thead>
+                <tbody>${duplicates.map(d => `<tr><td>${esc(d.collection_date)}</td><td>${esc(d.receipt_no)}</td><td>${fmtINR(d.amount_paid)}</td></tr>`).join("")}</tbody>
+              </table>` : `<div style="border:1px solid #94A3B8;padding:6px 10px;border-radius:3px;font-size:12px;color:#334155;">Records not found</div>`}
+          </div>
+        </div>
+
+        <!-- BOTTOM GROUPED COLLECTION LEDGER TABLE -->
+        <div class="table-wrap">
+          <table class="data-table" style="border:1px solid #DC2626;font-size:11px;">
+            <thead>
+              <tr>
+                <th colspan="4" style="text-align:center;background:#F1F5F9;color:#1E293B;border-right:1px solid #CBD5E1;">DUES INFO</th>
+                <th colspan="3" style="text-align:center;background:#84CC16;color:#0F172A;border-right:1px solid #CBD5E1;">COLLECTION</th>
+                <th colspan="7" style="text-align:center;background:#F59E0B;color:#0F172A;">OTHERS</th>
+              </tr>
+              <tr style="background:#EFF6FF;">
+                <th>EMI NO.</th><th>TRAN DATE</th><th>PRINCIPAL DUE</th><th>INTEREST DUE</th>
+                <th>PRINCIPAL COLTD</th><th>INTEREST COLTD</th><th>OTHERS</th>
+                <th>SEQ</th><th>ATTEND</th><th>ENTRY BY</th><th>REMARKS</th><th>RECPT NO.</th><th>DateStamp</th><th>UNID</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ledgerRows || `<tr><td colspan="14" class="empty-state">No collection transactions posted yet.</td></tr>`}
+              <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #0F172A;">
+                <td colspan="2">Total</td>
+                <td>${fmtDec(sumPrDue)}</td>
+                <td>${fmtDec(sumIntDue)}</td>
+                <td>${fmtDec(sumPrCol)}</td>
+                <td>${fmtDec(sumIntCol)}</td>
+                <td>${fmtDec(sumOth)}</td>
+                <td colspan="7"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`,
+      `<button class="btn btn-outline" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print Ledger</button>`,
+      true
+    );
+  }
+
+  // --- 20F. MULTI LOAN CLIENTS (Screenshot 50) ---
+  function renderMultiLoanClientsReport(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">MULTI LOAN CLIENTS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('multi_loan_clients', getMultiLoanClientRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:14px;align-items:end;max-width:680px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="mlc_br" class="input" onchange="onMultiLoanBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers Name</label>
+              <div style="display:flex;gap:6px;">
+                <select id="mlc_ctr" class="input" onchange="filterMultiLoanClients()">
+                  <option value="ALL">ALL</option>
+                  ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+                </select>
+                <button class="btn" style="background:#B91C1C;color:#fff;padding:8px 16px;" onclick="filterMultiLoanClients()">Show</button>
+              </div>
+            </div>
+          </div>
+          <div id="mlc_results"></div>
+        </div>
+      </div>`;
+    filterMultiLoanClients();
+  }
+
+  function onMultiLoanBranchChange() {
+    const br = document.getElementById("mlc_br")?.value || "ALL";
+    const ctrSel = document.getElementById("mlc_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterMultiLoanClients();
+  }
+
+  function getMultiLoanClientRows() {
+    const br = document.getElementById("mlc_br")?.value || "ALL";
+    const ctr = document.getElementById("mlc_ctr")?.value || "ALL";
+    const active = DB.loans.filter(l =>
+      (l.status === "Active" || l.status === "NPA") &&
+      (br === "ALL" || l.branch_name === br) &&
+      (ctr === "ALL" || l.center_name === ctr)
+    );
+    const byClient = new Map();
+    active.forEach(l => {
+      if (!byClient.has(l.member_name)) byClient.set(l.member_name, []);
+      byClient.get(l.member_name).push(l);
+    });
+    const multi = [];
+    byClient.forEach((loans, name) => {
+      if (loans.length > 1) {
+        const m = DB.members.find(x => x.full_name === name) || {};
+        const totAmt = loans.reduce((s, l) => s + Number(l.principal_amount || 0), 0);
+        const totOut = loans.reduce((s, l) => s + Math.max(0, Number(l.total_payable || 0) - Number(l.total_paid || 0)), 0);
+        multi.push({
+          client_id: m.member_code || loans[0].loan_no,
+          client_name: m.guardian_name ? `${name} W/O ${m.guardian_name}` : name,
+          phone: m.phone || "-",
+          branch: loans[0].branch_name || "-",
+          center: loans[0].center_name || "-",
+          loan_count: loans.length,
+          loan_ids: loans.map(l => l.loan_no).join(", "),
+          total_disbursed: totAmt,
+          total_outstanding: totOut
+        });
+      }
+    });
+    return multi;
+  }
+
+  function filterMultiLoanClients() {
+    const rows = getMultiLoanClientRows();
+    const wrap = document.getElementById("mlc_results");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <div class="table-wrap"><table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead><tr><th>SR.</th><th>CLIENT ID</th><th>CLIENT NAME</th><th>PHONE</th><th>BRANCH / CENTER</th><th>ACTIVE LOANS</th><th>LOAN IDS</th><th>TOTAL DISB</th><th>TOTAL OUTS</th></tr></thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.client_id)}</td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.phone)}</td>
+              <td>${esc(r.branch)} / ${esc(r.center)}</td>
+              <td><span class="badge badge-danger">${r.loan_count} Loans</span></td>
+              <td>${esc(r.loan_ids)}</td>
+              <td>${fmtNum(r.total_disbursed)}</td>
+              <td><b>${fmtNum(r.total_outstanding)}</b></td>
+            </tr>`).join("")}
+        </tbody>
+      </table></div>`;
+  }
+
+  // --- 20G. AGING REPORT (Screenshot 51) ---
+  function renderLoanAgingReport(root) {
+    const prodNames = [...new Set([...DB.loan_products.map(p => p.product_name), ...DB.loans.map(l => l.loan_type)].filter(Boolean))];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">AGING REPORT</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('aging_report', getLoanAgingRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 0.9fr 1.2fr;gap:10px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="ag_br" class="input" onchange="onAgingBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Products</label>
+              <select id="ag_prod" class="input" onchange="filterLoanAging()">
+                <option value="ALL">ALL</option>
+                ${prodNames.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers Name</label>
+              <select id="ag_ctr" class="input" onchange="filterLoanAging()">
+                <option value="ALL">ALL</option>
+                ${centerOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>staff Name</label>
+              <select id="ag_stf" class="input" onchange="filterLoanAging()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>EMI FROM</label>
+              <input type="number" id="ag_from" class="input" placeholder="Installment from" oninput="filterLoanAging()" />
+            </div>
+            <div class="form-group">
+              <label>EMI TO</label>
+              <div style="display:flex;gap:5px;">
+                <input type="number" id="ag_to" class="input" placeholder="Installment to" onkeydown="if(event.key==='Enter') filterLoanAging()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterLoanAging()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="ag_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterLoanAging();
+  }
+
+  function onAgingBranchChange() {
+    const br = document.getElementById("ag_br")?.value || "ALL";
+    const ctrSel = document.getElementById("ag_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_name)}</option>`).join("");
+    }
+    filterLoanAging();
+  }
+
+  function getLoanAgingRows() {
+    const br = document.getElementById("ag_br")?.value || "ALL";
+    const prod = document.getElementById("ag_prod")?.value || "ALL";
+    const ctr = document.getElementById("ag_ctr")?.value || "ALL";
+    const stf = document.getElementById("ag_stf")?.value || "ALL";
+    const emiFromVal = document.getElementById("ag_from")?.value;
+    const emiToVal = document.getElementById("ag_to")?.value;
+    const emiFrom = emiFromVal !== "" && emiFromVal != null ? Number(emiFromVal) : null;
+    const emiTo = emiToVal !== "" && emiToVal != null ? Number(emiToVal) : null;
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Active" && l.status !== "NPA") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      if (prod !== "ALL" && l.loan_type !== prod) return false;
+      if (ctr !== "ALL" && l.center_name !== ctr) return false;
+      if (stf !== "ALL" && l.staff_name !== stf) return false;
+
+      const weeks = Math.max(1, Number(l.tenure_weeks || 26));
+      const emi = Math.max(1, Number(l.emi_amount || Math.round(Number(l.total_payable || l.principal_amount || 0) / weeks)));
+      const cEmi = Math.floor(Number(l.total_paid || 0) / emi);
+      if (emiFrom !== null && cEmi < emiFrom) return false;
+      if (emiTo !== null && cEmi > emiTo) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const amt = Number(l.principal_amount || 0);
+      const totPay = Number(l.total_payable || amt);
+      const paid = Number(l.total_paid || 0);
+      const totOut = Math.max(0, totPay - paid);
+      const pOut = Math.max(0, amt - paid);
+      const intOut = Math.max(0, totOut - pOut);
+      const weeks = Math.max(1, Number(l.tenure_weeks || 26));
+      const emi = Math.max(1, Number(l.emi_amount || Math.round(totPay / weeks)));
+      const cEmi = Math.floor(paid / emi);
+      return {
+        center: l.center_name || "-",
+        loan_id: l.loan_no,
+        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        disb_dt: (l.disbursement_date || l.created_at || todayISO()).split("T")[0],
+        disb_amt: amt,
+        p_out: pOut,
+        int_out: intOut,
+        c_emi: cEmi
+      };
+    });
+  }
+
+  function filterLoanAging() {
+    const rows = getLoanAgingRows();
+    const wrap = document.getElementById("ag_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const totDisb = rows.reduce((s, r) => s + r.disb_amt, 0);
+    const totPout = rows.reduce((s, r) => s + r.p_out, 0);
+    const totIntOut = rows.reduce((s, r) => s + r.int_out, 0);
+
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SR.</th><th>CENTER</th><th>LOAN ID</th><th>CLIENT NAME</th>
+            <th>DISB DT</th><th>DISB AMT</th><th>P-OUT</th><th>INT-OUT</th><th>C.EMI</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(r.center)}</b></td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.disb_dt.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.disb_amt)}</td>
+              <td>${fmtNum(r.p_out)}</td>
+              <td>${fmtNum(r.int_out)}</td>
+              <td>${r.c_emi}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4"></td>
+            <td>Total</td>
+            <td>${fmtNum(totDisb)}</td>
+            <td>${fmtNum(totPout)}</td>
+            <td>${fmtNum(totIntOut)}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // =========================================================================
+  // 21. 5-SECOND AUTO FESTIVAL CELEBRATION (STARTS BEFORE & ENDS 2 DAYS AFTER)
+  // =========================================================================
+  let _festOverlayTimer = null;
+  let _festParticleInterval = null;
+
+  function hideFestivalOverlay() {
+    const ov = document.getElementById("festival-overlay");
+    if (ov) ov.style.display = "none";
+    if (_festOverlayTimer) { clearTimeout(_festOverlayTimer); _festOverlayTimer = null; }
+  }
+
+  function initFestivalCelebration(forceReplay = false) {
+    // Each festival activates `daysBefore` days prior and disappears automatically
+    // strictly after `daysAfter` (2 days after the holiday, i.e., day +3 is clean).
+    const DAYS_AFTER = 2;
+    const festivals = [
+      { month: 12, day: 25, daysBefore: 12, name: "Merry Christmas!", sub: "क्रिसमस की हार्दिक शुभकामनाएँ — AVS Pragati Micro Credit", emoji: "🎄", particles: ["❄️", "🎄", "🎅", "⭐", "🎁"], banner: "linear-gradient(90deg, #003B7A, #0078D4, #1AD2D7, #3FD36E)" },
+      { month: 1,  day: 1,  daysBefore: 3,  name: "Happy New Year!", sub: "नव वर्ष की हार्दिक शुभकामनाएँ", emoji: "🎊", particles: ["🎉", "✨", "🎈", "🌟"], banner: "linear-gradient(90deg, #0078D4, #1AD2D7, #3FD36E)" },
+      { month: 1,  day: 14, daysBefore: 10, name: "मकर संक्रांति की शुभकामनाएँ!", sub: "Happy Makar Sankranti", emoji: "🪁", particles: ["🪁", "☀️", "✨"], banner: "linear-gradient(90deg, #0078D4, #F59E0B, #3FD36E)" },
+      { month: 1,  day: 26, daysBefore: 10, name: "गणतंत्र दिवस की शुभकामनाएँ!", sub: "Happy Republic Day 🇮🇳", emoji: "🇮🇳", particles: ["🧡", "🤍", "💚", "🇮🇳"], banner: "linear-gradient(90deg, #FF9933 33%, #FFFFFF 33% 66%, #138808 66%)" },
+      { month: 3,  day: 4,  daysBefore: 12, name: "होली की हार्दिक शुभकामनाएँ!", sub: "Happy Holi! रंगों का त्यौहार", emoji: "🎨", particles: ["🔴", "🟡", "🟢", "🔵", "🟣", "🌸"], banner: "linear-gradient(90deg, #ff0080, #00B4D8, #3FD36E, #8a2be2)" },
+      { month: 8,  day: 15, daysBefore: 10, name: "स्वतंत्रता दिवस की शुभकामनाएँ!", sub: "Happy Independence Day 🇮🇳", emoji: "🇮🇳", particles: ["🧡", "🤍", "💚", "🇮🇳"], banner: "linear-gradient(90deg, #FF9933 33%, #FFFFFF 33% 66%, #138808 66%)" },
+      { month: 8,  day: 28, daysBefore: 10, name: "रक्षाबंधन की शुभकामनाएँ!", sub: "Happy Raksha Bandhan", emoji: "🧵", particles: ["✨", "🌸", "💛"], banner: "linear-gradient(90deg, #0078D4, #EC4899, #3FD36E)" },
+      { month: 10, day: 20, daysBefore: 10, name: "दशहरा की शुभकामनाएँ!", sub: "Happy Dussehra", emoji: "🏹", particles: ["🏹", "🔥", "✨", "🌼"], banner: "linear-gradient(90deg, #003B7A, #F59E0B, #3FD36E)" },
+      { month: 11, day: 8,  daysBefore: 12, name: "शुभ दीपावली!", sub: "Happy Diwali! प्रकाश का पर्व", emoji: "🪔", particles: ["🪔", "✨", "🎆", "🎇"], banner: "linear-gradient(90deg, #003B7A, #F59E0B, #1AD2D7)" }
+    ];
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const yr = today.getFullYear();
+
+    let activeFest = null;
+    let bestDiff = Infinity;
+
+    for (const fest of festivals) {
+      for (const checkYear of [yr - 1, yr, yr + 1]) {
+        const festDate = new Date(checkYear, fest.month - 1, fest.day);
+        const diffDays = Math.round((festDate - today) / (1000 * 60 * 60 * 24));
+        // Active from `daysBefore` days before holiday up to `DAYS_AFTER` (2 days) after holiday
+        if (diffDays <= fest.daysBefore && diffDays >= -DAYS_AFTER) {
+          if (Math.abs(diffDays) < Math.abs(bestDiff)) {
+            bestDiff = diffDays;
+            activeFest = fest;
+          }
+        }
+      }
+    }
+
+    const bannerEl = document.getElementById("festival-top-banner");
+    const pillEl = document.getElementById("festivalHeaderPill");
+    const pillText = document.getElementById("festivalPillText");
+
+    if (!activeFest) {
+      if (bannerEl) bannerEl.style.display = "none";
+      if (pillEl) pillEl.classList.add("hidden");
+      return;
+    }
+
+    if (bannerEl) {
+      bannerEl.style.background = activeFest.banner;
+      bannerEl.style.display = "block";
+    }
+    if (pillEl && pillText) {
+      pillText.textContent = `${activeFest.emoji} ${activeFest.name}`;
+      pillEl.classList.remove("hidden");
+    }
+
+    const sessionKey = `avs_fest_anim_${activeFest.month}_${activeFest.day}_${todayISO()}`;
+    if (!forceReplay && sessionStorage.getItem(sessionKey)) return;
+
+    const overlay = document.getElementById("festival-overlay");
+    const bar = document.getElementById("festival-progress-bar");
+    document.getElementById("festival-emoji").textContent = activeFest.emoji;
+    document.getElementById("festival-title").textContent = activeFest.name;
+
+    let statusNote = "";
+    if (bestDiff > 0) statusNote = ` (Starts in ${bestDiff} day${bestDiff > 1 ? 's' : ''})`;
+    else if (bestDiff < 0) statusNote = " (Festive Celebration)";
+    document.getElementById("festival-sub").textContent = activeFest.sub + statusNote;
+
+    if (bar) {
+      bar.style.animation = "none";
+      void bar.offsetWidth;
+      bar.style.animation = "festShrink 5s linear forwards";
+    }
+
+    overlay.style.display = "flex";
+    sessionStorage.setItem(sessionKey, "1");
+
+    if (_festOverlayTimer) clearTimeout(_festOverlayTimer);
+    _festOverlayTimer = setTimeout(() => {
+      hideFestivalOverlay();
+    }, 5000);
+
+    // Spawn festive falling particles for 5 seconds
+    if (_festParticleInterval) clearInterval(_festParticleInterval);
+    let pCount = 0;
+    _festParticleInterval = setInterval(() => {
+      const el = document.createElement("div");
+      el.className = "fest-particle";
+      el.textContent = activeFest.particles[Math.floor(Math.random() * activeFest.particles.length)];
+      el.style.left = Math.random() * 98 + "vw";
+      el.style.fontSize = (Math.random() * 16 + 16) + "px";
+      el.style.animationDuration = (Math.random() * 2.5 + 2.8) + "s";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 5500);
+      pCount++;
+      if (pCount >= 28) {
+        clearInterval(_festParticleInterval);
+        _festParticleInterval = null;
+      }
+    }, 170);
+  }
+
+  // Trigger subtle banner & 5-sec animation on initial load too
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(() => initFestivalCelebration(false), 400);
+  });
 
 </script>
 </body>
