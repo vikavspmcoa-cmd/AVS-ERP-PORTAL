@@ -451,19 +451,19 @@
         <div class="sb-avatar" id="userAvatar">V</div>
         <div class="sb-user-name">
           <span id="userDisplayName">ADMIN</span>
-          <small>AVS Pragati ERP</small>
+          <small id="userRoleLabel">AVS Pragati ERP</small>
         </div>
       </div>
 
       <div class="sb-menu">
-        <button class="sb-item active" onclick="openView('dashboard')">
+        <button class="sb-item active" data-perm-mod="dashboard" onclick="openView('dashboard')">
           <span class="sb-left"><i class="fa-solid fa-house"></i><span class="sb-text">DASHBOARD</span></span>
         </button>
 
-        <button class="sb-item" onclick="toggleSb('sb_enroll')">
+        <button class="sb-item" data-perm-mod="enrollment" onclick="toggleSb('sb_enroll')">
           <span class="sb-left"><i class="fa-solid fa-user-plus"></i><span class="sb-text">ENROLLMENT</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_enroll">
+        <div class="sb-sub" id="sb_enroll" data-perm-mod="enrollment">
           <button onclick="openView('cgt_sourcing')">CGT ENTRY</button>
           <button onclick="openView('members')">NEW ENROLLMENT</button>
           <button onclick="openEnrollmentFormModal()">ENROLLMENT &amp; LOAN FORM (PDF)</button>
@@ -471,10 +471,10 @@
           <button onclick="openView('kyc')">KYC UPLOAD &amp; VERIFY</button>
         </div>
 
-        <button class="sb-item" onclick="toggleSb('sb_centers')">
+        <button class="sb-item" data-perm-mod="centers" onclick="toggleSb('sb_centers')">
           <span class="sb-left"><i class="fa-solid fa-people-roof"></i><span class="sb-text">CENTERS INFO</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_centers">
+        <div class="sb-sub" id="sb_centers" data-perm-mod="centers">
           <button onclick="openView('centers')">CENTERS MASTER</button>
           <button onclick="openView('cgt_grt')">CLIENT GRT</button>
           <button onclick="openView('meeting_handover')">MEETING HANDOVER</button>
@@ -483,20 +483,20 @@
           <button onclick="openView('branch_client_trf')">BRANCH CLIENT TRF</button>
         </div>
 
-        <button class="sb-item" onclick="toggleSb('sb_accounts')">
+        <button class="sb-item" data-perm-mod="accounts" onclick="toggleSb('sb_accounts')">
           <span class="sb-left"><i class="fa-solid fa-bullhorn"></i><span class="sb-text">ACCOUNTS</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_accounts">
+        <div class="sb-sub" id="sb_accounts" data-perm-mod="accounts">
           <button onclick="openView('client_daily_ledger')">CLIENT DAILY LEDGER</button>
           <button onclick="openView('accounts')">Day Book / Ledger</button>
           <button onclick="openView('accounts')">Income &amp; Expense Vouchers</button>
           <button onclick="openView('banking')">Company Bank A/c</button>
         </div>
 
-        <button class="sb-item" onclick="toggleSb('sb_gloan')">
+        <button class="sb-item" data-perm-mod="loans" onclick="toggleSb('sb_gloan')">
           <span class="sb-left"><i class="fa-solid fa-chart-simple"></i><span class="sb-text">GROUP LOAN</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_gloan">
+        <div class="sb-sub" id="sb_gloan" data-perm-mod="loans">
           <button onclick="openView('loans')">LOAN PROPOSAL</button>
           <button onclick="openView('approvals')">LOAN APPROVE</button>
           <button onclick="openView('group_loan_action', 'BANK NEFT REQUEST')">BANK NEFT REQUEST</button>
@@ -507,10 +507,10 @@
           <button onclick="openView('group_loan_action', 'LOAN SWITCHING')">LOAN SWITCHING</button>
         </div>
 
-        <button class="sb-item" onclick="toggleSb('sb_today')">
+        <button class="sb-item" data-perm-mod="collections" onclick="toggleSb('sb_today')">
           <span class="sb-left"><i class="fa-solid fa-cart-shopping"></i><span class="sb-text">TODAY ACTIVITY</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_today">
+        <div class="sb-sub" id="sb_today" data-perm-mod="collections">
           <button onclick="openView('centers_collection')">CENTER COLLECTION</button>
           <button onclick="openView('partial_collection')">PARTIAL COLLECTION</button>
           <button onclick="openView('client_daily_ledger')">CLIENT DAILY LEDGER</button>
@@ -520,10 +520,10 @@
           <button onclick="openView('day_cycle', 'DAY CLOSE')">DAY CLOSE</button>
         </div>
 
-        <button class="sb-item" onclick="toggleSb('sb_mgmt')">
+        <button class="sb-item" data-perm-mod="management" onclick="toggleSb('sb_mgmt')">
           <span class="sb-left"><i class="fa-solid fa-table-cells"></i><span class="sb-text">MANAGEMENT</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_mgmt">
+        <div class="sb-sub" id="sb_mgmt" data-perm-mod="management">
           <button onclick="openView('sms_sender')">SMS SENDER</button>
           <button onclick="openView('branches')">BRANCHES MASTER</button>
           <button onclick="openView('funding')">FUNDING AGENCY</button>
@@ -536,32 +536,32 @@
           <button onclick="openView('notice_display')">NOTICE DISPLAY</button>
         </div>
 
-        <button class="sb-item" onclick="toggleSb('sb_approval')">
+        <button class="sb-item" data-perm-mod="approvals" onclick="toggleSb('sb_approval')">
           <span class="sb-left"><i class="fa-regular fa-comment-dots"></i><span class="sb-text">APPROVAL</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_approval">
+        <div class="sb-sub" id="sb_approval" data-perm-mod="approvals">
           <button onclick="openView('approvals')">Loan &amp; KYC Approvals</button>
           <button onclick="openView('banking_report', 'Pending Authorization')">Pending Authorization</button>
         </div>
 
-        <button class="sb-item" onclick="toggleSb('sb_hr')">
+        <button class="sb-item" data-perm-mod="hr" onclick="toggleSb('sb_hr')">
           <span class="sb-left"><i class="fa-solid fa-id-badge"></i><span class="sb-text">HR &amp; PAYROLL</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_hr">
+        <div class="sb-sub" id="sb_hr" data-perm-mod="hr">
           <button onclick="openView('staff')">EMPLOYEE MASTER</button>
           <button onclick="openView('staff_mapping')">STAFF MAPPING</button>
-          <button onclick="openView('user_access')">USER ACCESS</button>
+          <button data-admin-only="1" onclick="openView('user_access')" style="color:#7DD3FC;font-weight:700;">USER ACCESS (ADMIN)</button>
           <button onclick="openView('salary_upload')">SALARY UPLOAD</button>
         </div>
 
-        <button class="sb-item" onclick="openView('cic')">
+        <button class="sb-item" data-perm-mod="enrollment" onclick="openView('cic')">
           <span class="sb-left"><i class="fa-solid fa-folder-open"></i><span class="sb-text">CREDIT REPORT</span></span>
         </button>
 
-        <button class="sb-item" onclick="toggleSb('sb_settings')">
+        <button class="sb-item" data-perm-mod="settings" onclick="toggleSb('sb_settings')">
           <span class="sb-left"><i class="fa-solid fa-gears"></i><span class="sb-text">ADVANCE SETTING</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_settings">
+        <div class="sb-sub" id="sb_settings" data-perm-mod="settings">
           <button onclick="openView('adv_tool', 'LEDGER REVISE')">LEDGER REVISE</button>
           <button onclick="openView('adv_tool', 'SCHEDULE MANAGER')">SCHEDULE MANAGER</button>
           <button onclick="openView('adv_tool', 'CDS BULK SETTING')">CDS BULK SETTING</button>
@@ -571,15 +571,15 @@
           <button onclick="openView('adv_tool', 'DATA TRUNCATE')">DATA TRUNCATE</button>
           <button onclick="openView('adv_tool', 'BULK ENROLLMENT')">BULK ENROLLMENT</button>
           <button onclick="openView('backup_restore')">DATA BACKUP &amp; RESTORE</button>
-          <button id="sbSystemResetBtn" onclick="openView('system_reset')" style="color:#F87171;font-weight:700;">SYSTEM RESET (ADMIN)</button>
+          <button id="sbSystemResetBtn" data-admin-only="1" onclick="openView('system_reset')" style="color:#F87171;font-weight:700;">SYSTEM RESET (ADMIN)</button>
           <button onclick="openSettingsModal()">SYSTEM SETUP</button>
           <button onclick="openView('company_profile')">COMPANY PROFILE</button>
         </div>
 
-        <button class="sb-item" onclick="toggleSb('sb_ins')">
+        <button class="sb-item" data-perm-mod="insurance" onclick="toggleSb('sb_ins')">
           <span class="sb-left"><i class="fa-solid fa-shield-heart"></i><span class="sb-text">INSURANCE</span></span><span class="sb-plus">+</span>
         </button>
-        <div class="sb-sub" id="sb_ins">
+        <div class="sb-sub" id="sb_ins" data-perm-mod="insurance">
           <button onclick="openView('insurance')">Insurance &amp; Hospi Cash</button>
           <button onclick="openView('insurance', 'Claimed')">Claimed Loan Clients</button>
         </div>
@@ -604,8 +604,9 @@
           <button id="festivalHeaderPill" class="pill-live hidden" style="cursor:pointer;color:#fff;" onclick="initFestivalCelebration(true)" title="Replay Festival Celebration"><span id="festivalPillText">🎄 Merry Christmas</span></button>
           <span class="pill-live"><span class="dot-live" id="syncDot"></span><span id="syncText">LIVE SYNC</span></span>
           <button class="top-action-btn" onclick="refreshAllData()"><i class="fa-solid fa-rotate"></i> Sync</button>
-          <button class="top-action-btn" onclick="openBranchModal()"><i class="fa-solid fa-plus"></i> Branch</button>
-          <button class="top-action-btn" onclick="openCenterModal()"><i class="fa-solid fa-plus"></i> Center</button>
+          <button class="top-action-btn" data-admin-only="1" onclick="openView('user_access')" title="Manage Staff Roles & Permissions"><i class="fa-solid fa-user-shield"></i> Access Control</button>
+          <button class="top-action-btn" data-perm-mod="management" data-perm-act="can_create" onclick="openBranchModal()"><i class="fa-solid fa-plus"></i> Branch</button>
+          <button class="top-action-btn" data-perm-mod="centers" data-perm-act="can_create" onclick="openCenterModal()"><i class="fa-solid fa-plus"></i> Center</button>
           <button class="top-action-btn" onclick="logoutERP()"><i class="fa-solid fa-power-off"></i> Logout</button>
         </div>
       </header>
@@ -613,7 +614,7 @@
       <!-- EXACT TOP HORIZONTAL DROPDOWN MENU FROM PHOTOS -->
       <nav class="top-nav">
         <!-- GENERAL -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="management">
           <button class="tn-btn"><i class="fa-solid fa-desktop"></i> GENERAL ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('branches')">&gt; Branches (Add / Manage)</button>
@@ -639,7 +640,7 @@
         </div>
 
         <!-- MEMBERS -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="enrollment">
           <button class="tn-btn"><i class="fa-solid fa-users"></i> MEMBERS ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('sourcing_clients')">&gt; Sourcing Clients</button>
@@ -663,7 +664,7 @@
         </div>
 
         <!-- LOAN -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="loans">
           <button class="tn-btn"><i class="fa-solid fa-indian-rupee-sign"></i> LOAN ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('loan_ledger')">&gt; Loan Statement</button>
@@ -694,7 +695,7 @@
         </div>
 
         <!-- NPA -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="npa">
           <button class="tn-btn"><i class="fa-solid fa-triangle-exclamation"></i> NPA ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('npa', 'Dormant Loan Clients')">&gt; Dormant Loan Clients</button>
@@ -705,7 +706,7 @@
         </div>
 
         <!-- COLLECTIONS -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="collections">
           <button class="tn-btn"><i class="fa-solid fa-chart-column"></i> COLLECTIONS ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('collections')">&gt; All Collections / Record EMI</button>
@@ -724,7 +725,7 @@
         </div>
 
         <!-- ADVANCE (Exact Photo MIS & Audit Menu) -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="advance">
           <button class="tn-btn"><i class="fa-solid fa-layer-group"></i> ADVANCE ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('advance_report', 'Company Summary')">Company Summary</button>
@@ -760,17 +761,18 @@
         </div>
 
         <!-- HR -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="hr">
           <button class="tn-btn"><i class="fa-solid fa-user-tie"></i> HR ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('staff')">&gt; Staff Directory &amp; Account Creation</button>
+            <button class="tn-link" data-admin-only="1" onclick="openView('user_access')" style="color:#005A9E;font-weight:700;">&gt; User Access &amp; Role Permissions (Admin)</button>
             <button class="tn-link" onclick="openView('advances')">&gt; Staff Advances</button>
             <button class="tn-link" onclick="openView('loan_report', 'StaffWise Sale')">&gt; Staff Performance</button>
           </div>
         </div>
 
         <!-- ACCOUNTS -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="accounts">
           <button class="tn-btn"><i class="fa-solid fa-calculator"></i> ACCOUNT'S ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('accounts')">&gt; Day Book / General Ledger</button>
@@ -780,7 +782,7 @@
         </div>
 
         <!-- BANKING (Exact Photo Dropdown) -->
-        <div class="tn-item">
+        <div class="tn-item" data-perm-mod="banking">
           <button class="tn-btn"><i class="fa-solid fa-building-columns"></i> BANKING ▾</button>
           <div class="tn-drop">
             <button class="tn-link" onclick="openView('banking_report', 'MutualFund Dashboard')">MutualFund Dashboard</button>
@@ -935,9 +937,9 @@
     document.getElementById("userDisplayName").textContent = currentUserLabel;
     document.getElementById("userAvatar").textContent = currentUserLabel.charAt(0);
     await refreshAllData();
-    const sysResetBtn = document.getElementById("sbSystemResetBtn");
-    if (sysResetBtn) sysResetBtn.classList.toggle("hidden", !isCurrentUserAdmin());
-    openView("dashboard");
+    if (!sessionStorage.getItem("avs_logged_in")) return;
+    applyRolePermissionsUI();
+    openView(getDefaultAllowedView());
     initFestivalCelebration(false);
   }
   async function logoutERP() {
@@ -978,6 +980,17 @@
         });
       }
     }));
+    // Enforce Blocked / Inactive staff lockout immediately
+    const meRec = getCurrentStaffRecord();
+    if (meRec && (meRec.status || "active").toLowerCase() === "inactive") {
+      toast("Access Blocked: Your account has been disabled by the Administrator.", "error");
+      await logoutERP();
+      return;
+    }
+
+    // Apply Branch Data Scope if non-Admin user is restricted to their assigned branch
+    applyBranchScopeFilter();
+    applyRolePermissionsUI();
     setSync(errCount === 0, errCount === 0 ? "LIVE SYNC" : "RUN SQL SCHEMA");
     renderView();
   }
@@ -986,6 +999,14 @@
     document.getElementById("syncDot").classList.toggle("warn", !ok);
   }
   async function insertRow(table, payload) {
+    if (table === "staff" && !isCurrentUserAdmin()) {
+      toast("Access Denied: Only Admin can add Staff or modify access.", "error");
+      return null;
+    }
+    if (!hasActionPerm("can_create")) {
+      toast("Permission Denied: Your Admin has disabled Create / Add access for your role.", "error");
+      return null;
+    }
     const { data, error } = await sb.from(table).insert([payload]).select();
     if (error) { toast(error.message, "error"); return null; }
     toast("Saved to " + table + "!", "success");
@@ -993,6 +1014,22 @@
     return data?.[0] || true;
   }
   async function updateRow(table, id, payload) {
+    if (table === "staff" && !isCurrentUserAdmin()) {
+      toast("Access Denied: Only Admin can modify Staff roles or permissions.", "error");
+      return false;
+    }
+    const payloadKeys = Object.keys(payload || {});
+    const isApprovalUpdate = (table === "loans" && payloadKeys.every(k => ["status", "disbursement_date"].includes(k))) ||
+                             (table === "members" && payloadKeys.every(k => ["kyc_status"].includes(k)));
+    if (isApprovalUpdate) {
+      if (!hasActionPerm("can_approve") && !hasActionPerm("can_edit")) {
+        toast("Permission Denied: Your Admin has disabled Approval access for your role.", "error");
+        return false;
+      }
+    } else if (!hasActionPerm("can_edit")) {
+      toast("Permission Denied: Your Admin has disabled Edit / Update access for your role.", "error");
+      return false;
+    }
     const { error } = await sb.from(table).update(payload).eq("id", id);
     if (error) { toast(error.message, "error"); return false; }
     toast("Updated!", "success");
@@ -1000,6 +1037,12 @@
     return true;
   }
   async function deleteRow(table, id) {
+    if (table === "staff" && !isCurrentUserAdmin()) {
+      return toast("Access Denied: Only Admin can delete Staff accounts.", "error");
+    }
+    if (!hasActionPerm("can_delete")) {
+      return toast("Permission Denied: Your Admin has disabled Delete access for your role.", "error");
+    }
     if (!confirm("Delete this record permanently?")) return;
     const { error } = await sb.from(table).delete().eq("id", id);
     if (error) return toast(error.message, "error");
@@ -1031,6 +1074,7 @@
   }
   function closeModal() { document.getElementById("modalOverlay").classList.remove("open"); }
   function exportCSV(name, rows) {
+    if (!hasActionPerm("can_export")) return toast("Permission Denied: Your Admin has disabled Export / Download access.", "error");
     if (!rows.length) return toast("No rows to export.", "info");
     const keys = Object.keys(rows[0]);
     const csv = [keys.join(","), ...rows.map(r => keys.map(k => `"${String(r[k]??"").replace(/"/g,'""')}"`).join(","))].join("\n");
@@ -1082,6 +1126,9 @@
     const root = document.getElementById("mainView");
     Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
     charts = {};
+    if (!canAccessView(currentView)) {
+      return renderAccessDenied(root, currentView);
+    }
     switch (currentView) {
       case "dashboard": return renderDashboard(root);
       case "branches": return renderBranches(root);
@@ -1369,6 +1416,7 @@
   }
 
   function openSettingsModal() {
+    if (!canAccessModule("settings")) return toast("Access Denied: Advance Settings permission required.", "error");
     openModal("Advance Setting — Supabase Connection", `
       <div class="form-group" style="margin-bottom:10px;"><label>Supabase URL</label><input id="setUrl" class="input" value="${esc(HARDCODED_SUPABASE_URL || localStorage.getItem('avs_sb_url') || '')}"></div>
       <div class="form-group"><label>Supabase Anon Key</label><input id="setKey" type="password" class="input" value="${esc(HARDCODED_SUPABASE_ANON_KEY || localStorage.getItem('avs_sb_key') || '')}"></div>
@@ -2157,6 +2205,7 @@
   }
 
   async function deleteOldClient(id) {
+    if (!hasActionPerm("can_delete")) return toast("Permission Denied: Your Admin has disabled Delete access.", "error");
     const m = DB.members.find(x => x.id === id);
     if (!m) return;
     const ls = getClientLoanSummary(m.full_name);
@@ -2820,6 +2869,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     await refreshAllData();
   }
   async function deleteCollection(id) {
+    if (!hasActionPerm("can_delete")) return toast("Permission Denied: Your Admin has disabled Delete access.", "error");
     const c = DB.collections.find(x => x.id === id);
     if (!c) return;
     if (!confirm(`Delete receipt ${c.receipt_no} (${fmtINR(c.amount_paid)})? Loan balance will be automatically adjusted.`)) return;
@@ -2901,6 +2951,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       </tbody></table></div></div>`;
   }
   async function approveLoan(id) {
+    if (!hasActionPerm("can_approve")) return toast("Permission Denied: Only authorized staff with Approve access can approve loans.", "error");
     const l = DB.loans.find(x => x.id === id);
     if (!l) return;
     if (await updateRow("loans", id, { status: "Active", disbursement_date: todayISO() })) {
@@ -2911,7 +2962,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   function renderStaff(root) {
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-user-tie"></i> HR &amp; Payroll — Staff Directory (${DB.staff.length})</div><button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Add Staff</button></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Name</th><th>Role</th><th>Email</th><th>Phone</th><th>Branch</th><th>Salary</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${DB.staff.length ? DB.staff.map(s => `<tr><td><b>${esc(s.staff_code||'STF-'+s.id)}</b></td><td>${esc(s.full_name)}</td><td><span class="badge badge-orange">${esc(s.role)}</span></td><td>${esc(s.email)}</td><td>${esc(s.phone)}</td><td>${esc(s.branch_name)}</td><td>${fmtINR(s.salary)}</td><td><span class="badge ${s.status==='active'?'badge-success':'badge-danger'}">${esc(s.status||'active')}</span></td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="openEditStaffModal(${s.id})" title="Edit Staff"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteRow('staff',${s.id})" title="Delete Staff"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("") : `<tr><td colspan="9" class="empty-state">No staff records yet.</td></tr>`}
+        ${DB.staff.length ? DB.staff.map(s => `<tr><td><b>${esc(s.staff_code||'STF-'+s.id)}</b></td><td>${esc(s.full_name)}</td><td><span class="badge badge-orange">${esc(s.role)}</span></td><td>${esc(s.email)}</td><td>${esc(s.phone)}</td><td>${esc(s.branch_name)}</td><td>${fmtINR(s.salary)}</td><td><span class="badge ${s.status==='active'?'badge-success':'badge-danger'}">${esc(s.status||'active')}</span></td><td style="white-space:nowrap;">${isCurrentUserAdmin() ? `<button class="btn btn-primary btn-sm" onclick="openUserPermissionModal(${s.id})" title="Configure Access & Role Permissions"><i class="fa-solid fa-key"></i></button> ` : ''}<button class="btn btn-outline btn-sm" onclick="openEditStaffModal(${s.id})" title="Edit Staff"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteRow('staff',${s.id})" title="Delete Staff"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("") : `<tr><td colspan="9" class="empty-state">No staff records yet.</td></tr>`}
       </tbody></table></div></div>`;
   }
   function openStaffModal() {
@@ -2920,7 +2971,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       <div class="form-group"><label>Full Name *</label><input id="f_sn" class="input"></div>
       <div class="form-group"><label>Email</label><input id="f_se" class="input"></div>
       <div class="form-group"><label>Phone</label><input id="f_sp" class="input"></div>
-      <div class="form-group"><label>Role</label><select id="f_sr"><option>Field Officer</option><option>Branch Manager</option><option>Accountant</option><option>S.O / Advisor</option><option>Admin</option></select></div>
+      <div class="form-group"><label>Role</label><select id="f_sr"><option>Field Officer</option><option>Branch Manager</option><option>Accountant</option><option>S.O / Advisor</option><option>Viewer / Auditor</option><option>Admin</option></select></div>
       <div class="form-group"><label>Branch</label><select id="f_sb">${branchOptions()}</select></div>
       <div class="form-group"><label>Monthly Salary (₹)</label><input type="number" id="f_ss" class="input" value="15000"></div>
     </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveStaff()">Save Staff</button>`);
@@ -3533,10 +3584,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderUserAccess(root) {
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-user-lock"></i> HR &amp; PAYROLL — USER ACCESS CONTROL</div><button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Create Staff Login</button></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Staff Name</th><th>Email</th><th>Role</th><th>Branch</th><th>Access Status</th><th>Action</th></tr></thead><tbody>
-        ${DB.staff.length ? DB.staff.map(s => `<tr><td><b>${esc(s.full_name)}</b></td><td>${esc(s.email)}</td><td><span class="badge badge-orange">${esc(s.role)}</span></td><td>${esc(s.branch_name)}</td><td><span class="badge ${s.status==='active'?'badge-success':'badge-danger'}">${esc(s.status||'active')}</span></td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="updateRow('staff',${s.id},{status:'${s.status==='active'?'inactive':'active'}'})">${s.status==='active'?'Block Access':'Enable Access'}</button> <button class="btn btn-danger btn-sm" onclick="deleteRow('staff',${s.id})" title="Delete Staff"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No staff users yet.</td></tr>`}
-      </tbody></table></div></div>`;
+    return renderAdminUserAccessControl(root);
   }
 
   function renderSalaryUpload(root) {
@@ -4162,7 +4210,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     if (!s) return;
     openModal("Edit Staff — " + s.full_name, `<div class="form-grid">
       <div class="form-group"><label>Full Name *</label><input id="es_name" class="input" value="${esc(s.full_name)}"></div>
-      <div class="form-group"><label>Role</label><select id="es_role" class="input">${['Field Officer','Branch Manager','Accountant','S.O / Advisor','Admin'].map(r=>`<option ${s.role===r?'selected':''}>${r}</option>`).join('')}</select></div>
+      <div class="form-group"><label>Role</label><select id="es_role" class="input">${['Field Officer','Branch Manager','Accountant','S.O / Advisor','Viewer / Auditor','Admin'].map(r=>`<option ${s.role===r?'selected':''}>${r}</option>`).join('')}</select></div>
       <div class="form-group"><label>Email</label><input id="es_email" class="input" value="${esc(s.email||'')}"></div>
       <div class="form-group"><label>Phone</label><input id="es_phone" class="input" value="${esc(s.phone||'')}"></div>
       <div class="form-group"><label>Branch</label><select id="es_br" class="input">${branchOptions(s.branch_name)}</select></div>
@@ -8177,6 +8225,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   function openEnrollmentFormModal(memberId = null, formatMode = "all", loanNoParam = "") {
+    if (!canAccessModule("enrollment") && !canAccessModule("loans")) {
+      return toast("Access Denied: Enrollment or Loan module permission required.", "error");
+    }
     let loan = loanNoParam ? DB.loans.find(l => l.loan_no === loanNoParam) : null;
     let m = null;
     if (memberId) m = DB.members.find(x => x.id === memberId);
@@ -9512,6 +9563,557 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           </tr>
         </tbody>
       </table>`;
+  }
+
+
+  // =========================================================================
+  // 25. ROLE-BASED & PER-USER ACCESS CONTROL ENGINE (ADMIN CONFIGURABLE)
+  // =========================================================================
+  const ERP_MODULES = [
+    { key: "dashboard",   label: "Dashboard & Live Charts",       icon: "fa-house",                desc: "Main KPI charts, summary & quick nav" },
+    { key: "enrollment",  label: "Enrollment, Members, KYC, CIC", icon: "fa-user-plus",            desc: "Sourcing, Enrollment Info, KYC, CIBIL, PDF Form" },
+    { key: "centers",     label: "Centers Info & Center Reports", icon: "fa-people-roof",          desc: "Centers Master, GRT, Handover, Client Transfer" },
+    { key: "loans",       label: "Group Loan & Loan Reports",     icon: "fa-indian-rupee-sign",    desc: "Proposals, Disbursements, Ledger, Aging, Closers" },
+    { key: "collections", label: "Today Activity & Collections",  icon: "fa-chart-column",         desc: "Center/Partial Collection, Daily Ledger, DCR" },
+    { key: "npa",         label: "NPA & Arrear Reports",          icon: "fa-triangle-exclamation", desc: "Dormant Clients, Arrear Centers/Clients/EMIs" },
+    { key: "accounts",    label: "Accounts & Day Book",           icon: "fa-calculator",           desc: "General Ledger, Income & Expense Vouchers" },
+    { key: "banking",     label: "Banking & IFSC Search",         icon: "fa-building-columns",     desc: "Company Bank A/c, Deposits, Banking Reports" },
+    { key: "approvals",   label: "Approvals & Authorizations",    icon: "fa-stamp",                desc: "Loan Approvals, KYC Verification Queue" },
+    { key: "management",  label: "Management & General Master",   icon: "fa-table-cells",          desc: "Branches, Loan Products, Funders, SMS, Notices" },
+    { key: "hr",          label: "HR & Payroll",                  icon: "fa-id-badge",             desc: "Employee Master, Staff Mapping, Salary, Advances" },
+    { key: "insurance",   label: "Insurance & Hospi Cash",        icon: "fa-shield-heart",         desc: "Policies, Hospi Cash & Claimed Loan Clients" },
+    { key: "advance",     label: "Advance MIS & Audit",           icon: "fa-layer-group",          desc: "Company Summary, Performance & Audit Reports" },
+    { key: "settings",    label: "Advance Settings & Backup",     icon: "fa-gears",                desc: "Backup/Restore, Setup, Company Profile" }
+  ];
+
+  const ERP_ACTIONS = [
+    { key: "can_create",  label: "Create / Add Records",   short: "Add" },
+    { key: "can_edit",    label: "Edit / Update Records",  short: "Edit" },
+    { key: "can_delete",  label: "Delete Records",         short: "Delete" },
+    { key: "can_approve", label: "Approve Loans & KYC",    short: "Approve" },
+    { key: "can_export",  label: "Export CSV & Print",     short: "Export" }
+  ];
+
+  function makeModObj(allowedKeys) {
+    const o = {};
+    ERP_MODULES.forEach(m => { o[m.key] = allowedKeys === "ALL" ? true : allowedKeys.includes(m.key); });
+    return o;
+  }
+
+  const ROLE_PRESETS = {
+    "Admin": {
+      modules: makeModObj("ALL"),
+      actions: { can_create: true, can_edit: true, can_delete: true, can_approve: true, can_export: true },
+      branch_scope: "all"
+    },
+    "Branch Manager": {
+      modules: makeModObj(["dashboard", "enrollment", "centers", "loans", "collections", "npa", "accounts", "approvals", "insurance", "advance"]),
+      actions: { can_create: true, can_edit: true, can_delete: false, can_approve: true, can_export: true },
+      branch_scope: "own"
+    },
+    "Field Officer": {
+      modules: makeModObj(["dashboard", "enrollment", "centers", "loans", "collections", "npa"]),
+      actions: { can_create: true, can_edit: false, can_delete: false, can_approve: false, can_export: true },
+      branch_scope: "own"
+    },
+    "Accountant": {
+      modules: makeModObj(["dashboard", "loans", "collections", "accounts", "banking", "advance"]),
+      actions: { can_create: true, can_edit: true, can_delete: false, can_approve: false, can_export: true },
+      branch_scope: "all"
+    },
+    "S.O / Advisor": {
+      modules: makeModObj(["dashboard", "enrollment", "centers", "collections", "banking"]),
+      actions: { can_create: true, can_edit: false, can_delete: false, can_approve: false, can_export: true },
+      branch_scope: "own"
+    },
+    "Viewer / Auditor": {
+      modules: makeModObj(["dashboard", "loans", "collections", "npa", "accounts", "advance"]),
+      actions: { can_create: false, can_edit: false, can_delete: false, can_approve: false, can_export: true },
+      branch_scope: "all"
+    }
+  };
+
+  const VIEW_TO_MODULE = {
+    dashboard: "dashboard",
+    branches: "management",
+    centers: "centers",
+    center_report: "centers",
+    members: "enrollment",
+    members_profile: "enrollment",
+    today_disbursement: "loans",
+    sourcing_clients: "enrollment",
+    member_report: "enrollment",
+    cgt_grt: "centers",
+    cic: "enrollment",
+    kyc: "enrollment",
+    loan_charts: "management",
+    loan_products: "management",
+    loan_purposes: "management",
+    consumer_products: "management",
+    pending_grt: "enrollment",
+    loans: "loans",
+    loan_ledger: "loans",
+    loan_report: "loans",
+    npa: "npa",
+    collections: "collections",
+    branch_daily_collection: "collections",
+    branch_center_collection: "collections",
+    coll_report: "collections",
+    advance_report: "advance",
+    approvals: "approvals",
+    staff: "hr",
+    advances: "hr",
+    accounts: "accounts",
+    banking: "banking",
+    banking_report: "banking",
+    daily_activity: "collections",
+    insurance: "insurance",
+    funding: "management",
+    ifsc_search: "banking",
+    cgt_sourcing: "enrollment",
+    meeting_handover: "centers",
+    center_adv_update: "centers",
+    client_adv_update: "centers",
+    branch_client_trf: "centers",
+    user_access: "__ADMIN_ONLY__",
+    salary_upload: "hr",
+    company_profile: "settings",
+    adv_tool: "settings",
+    partial_collection: "collections",
+    day_cycle: "collections",
+    sms_sender: "management",
+    utilization_master: "management",
+    notice_display: "management",
+    staff_mapping: "hr",
+    centers_collection: "collections",
+    group_loan_action: "loans",
+    client_daily_ledger: "collections",
+    backup_restore: "settings",
+    system_reset: "__ADMIN_ONLY__"
+  };
+
+  function getLocalPermsCache() {
+    try { return JSON.parse(localStorage.getItem("avs_staff_perms_cache") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function setLocalPermsCache(staffKey, permObj) {
+    if (!staffKey) return;
+    const cache = getLocalPermsCache();
+    cache[staffKey.toLowerCase()] = permObj;
+    localStorage.setItem("avs_staff_perms_cache", JSON.stringify(cache));
+  }
+
+  function getCurrentStaffRecord() {
+    const emailLow = (currentUserEmail || sessionStorage.getItem("avs_user_email") || "").trim().toLowerCase();
+    if (!emailLow) return null;
+    return DB.staff.find(s => (s.email || "").trim().toLowerCase() === emailLow) || null;
+  }
+
+  function normalizePermissionsForStaff(staffRec) {
+    if (!staffRec) {
+      // No matching staff record: if bootstrap admin, full access; else minimal Field Officer preset
+      return isCurrentUserAdmin()
+        ? { ...ROLE_PRESETS["Admin"], is_admin: true, is_custom: false }
+        : { ...ROLE_PRESETS["Field Officer"], is_admin: false, is_custom: false };
+    }
+
+    const roleName = staffRec.role || "Field Officer";
+    if (roleName.toLowerCase() === "admin") {
+      return {
+        modules: makeModObj("ALL"),
+        actions: { can_create: true, can_edit: true, can_delete: true, can_approve: true, can_export: true },
+        branch_scope: "all",
+        is_admin: true,
+        is_custom: false
+      };
+    }
+
+    const preset = ROLE_PRESETS[roleName] || ROLE_PRESETS["Field Officer"];
+    const cache = getLocalPermsCache();
+    const rawCustom = staffRec.permissions || cache[(staffRec.email || "").toLowerCase()] || cache["id_" + staffRec.id] || null;
+    let custom = null;
+    if (rawCustom) {
+      try { custom = typeof rawCustom === "string" ? JSON.parse(rawCustom) : rawCustom; }
+      catch (e) { custom = null; }
+    }
+
+    if (!custom) {
+      return {
+        modules: { ...preset.modules },
+        actions: { ...preset.actions },
+        branch_scope: preset.branch_scope || "all",
+        is_admin: false,
+        is_custom: false
+      };
+    }
+
+    return {
+      modules: { ...preset.modules, ...(custom.modules || {}) },
+      actions: { ...preset.actions, ...(custom.actions || {}) },
+      branch_scope: custom.branch_scope || preset.branch_scope || "all",
+      is_admin: false,
+      is_custom: true
+    };
+  }
+
+  function getCurrentUserPermissions() {
+    if (isCurrentUserAdmin()) {
+      return {
+        modules: makeModObj("ALL"),
+        actions: { can_create: true, can_edit: true, can_delete: true, can_approve: true, can_export: true },
+        branch_scope: "all",
+        is_admin: true,
+        role: "Admin",
+        branch_name: "All Branches"
+      };
+    }
+    const rec = getCurrentStaffRecord();
+    const perms = normalizePermissionsForStaff(rec);
+    return {
+      ...perms,
+      role: rec?.role || "Field Officer",
+      branch_name: rec?.branch_name || ""
+    };
+  }
+
+  function canAccessModule(modKey) {
+    if (isCurrentUserAdmin()) return true;
+    const perms = getCurrentUserPermissions();
+    return Boolean(perms.modules && perms.modules[modKey]);
+  }
+
+  function canAccessView(view) {
+    const req = VIEW_TO_MODULE[view];
+    if (!req) return true;
+    if (req === "__ADMIN_ONLY__") return isCurrentUserAdmin();
+    return canAccessModule(req);
+  }
+
+  function hasActionPerm(actKey) {
+    if (isCurrentUserAdmin()) return true;
+    const perms = getCurrentUserPermissions();
+    return Boolean(perms.actions && perms.actions[actKey]);
+  }
+
+  function getDefaultAllowedView() {
+    if (canAccessView("dashboard")) return "dashboard";
+    for (const m of ERP_MODULES) {
+      if (canAccessModule(m.key)) {
+        const firstView = Object.keys(VIEW_TO_MODULE).find(v => VIEW_TO_MODULE[v] === m.key);
+        if (firstView) return firstView;
+      }
+    }
+    return "dashboard";
+  }
+
+  function applyBranchScopeFilter() {
+    if (isCurrentUserAdmin()) return;
+    const rec = getCurrentStaffRecord();
+    const perms = normalizePermissionsForStaff(rec);
+    const assignedBr = (rec?.branch_name || "").trim().toLowerCase();
+    if (perms.branch_scope !== "own" || !assignedBr) return;
+
+    const branchTables = ["branches", "centers", "members", "loans", "collections", "daily_activity", "accounts_ledger", "advances"];
+    branchTables.forEach(t => {
+      if (Array.isArray(DB[t])) {
+        DB[t] = DB[t].filter(row => {
+          const rb = (row.branch_name || "").trim().toLowerCase();
+          return !rb || rb === assignedBr || rb === "all branches" || rb === "all";
+        });
+      }
+    });
+  }
+
+  function applyRolePermissionsUI() {
+    const isAdmin = isCurrentUserAdmin();
+    const perms = getCurrentUserPermissions();
+    const roleEl = document.getElementById("userRoleLabel");
+    if (roleEl) {
+      const scopeTxt = isAdmin ? "Full Access" : (perms.branch_scope === "own" && perms.branch_name ? perms.branch_name : "All Branches");
+      roleEl.textContent = `${perms.role} • ${scopeTxt}`;
+    }
+
+    document.querySelectorAll("[data-admin-only]").forEach(el => {
+      el.classList.toggle("hidden", !isAdmin);
+    });
+
+    document.querySelectorAll("[data-perm-mod]").forEach(el => {
+      const mod = el.getAttribute("data-perm-mod");
+      const act = el.getAttribute("data-perm-act");
+      const allowMod = canAccessModule(mod);
+      const allowAct = act ? hasActionPerm(act) : true;
+      el.classList.toggle("hidden", !(allowMod && allowAct));
+    });
+  }
+
+  function renderAccessDenied(root, viewName) {
+    const req = VIEW_TO_MODULE[viewName] || "restricted";
+    const modObj = ERP_MODULES.find(m => m.key === req);
+    const label = req === "__ADMIN_ONLY__" ? "Administrator Only" : (modObj ? modObj.label : req);
+    const fallbackView = getDefaultAllowedView();
+    root.innerHTML = `
+      <div class="box" style="border:2px solid #FCA5A5;max-width:640px;margin:20px auto;">
+        <div class="box-head" style="background:#FEF2F2;border-bottom-color:#FECACA;">
+          <div class="box-title" style="color:var(--danger);"><i class="fa-solid fa-shield-halved" style="color:var(--danger);"></i> ACCESS RESTRICTED</div>
+        </div>
+        <div class="box-body">
+          <p style="font-size:13.5px;color:#7F1D1D;line-height:1.65;margin-bottom:14px;">
+            Your account (<b>${esc(currentUserEmail || currentUserLabel)}</b>) does not currently have permission to access <b>${esc(label)}</b>.<br>
+            Please contact your <b>Administrator</b> to grant access to this module under <b>HR &amp; PAYROLL &gt; USER ACCESS</b>.
+          </p>
+          ${fallbackView !== viewName ? `<button class="btn btn-primary btn-sm" onclick="openView('${esc(fallbackView)}')"><i class="fa-solid fa-arrow-left"></i> Go to Allowed Home</button>` : ''}
+        </div>
+      </div>`;
+  }
+
+  // --- ADMIN USER ACCESS & ROLE PERMISSION MANAGER ---
+  function renderAdminUserAccessControl(root) {
+    if (!isCurrentUserAdmin()) {
+      return renderAccessDenied(root, "user_access");
+    }
+
+    const totalUsers = DB.staff.length;
+    const activeUsers = DB.staff.filter(s => (s.status || "active").toLowerCase() !== "inactive").length;
+    const blockedUsers = totalUsers - activeUsers;
+    const customUsers = DB.staff.filter(s => normalizePermissionsForStaff(s).is_custom).length;
+
+    root.innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi-mini"><small>Total Staff Accounts</small><div>${totalUsers}</div></div>
+        <div class="kpi-mini"><small>Active Access</small><div style="color:var(--success);">${activeUsers}</div></div>
+        <div class="kpi-mini"><small>Blocked Access</small><div style="color:var(--danger);">${blockedUsers}</div></div>
+        <div class="kpi-mini"><small>Custom Permissions</small><div style="color:var(--primary);">${customUsers}</div></div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-user-shield"></i> ADMIN USER ACCESS &amp; ROLE PERMISSION CONTROL</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('rolePresetsCard').classList.toggle('hidden')"><i class="fa-solid fa-layer-group"></i> View Role Presets</button>
+            <button class="btn btn-primary btn-sm" onclick="openStaffModal()">+ Add Staff Account</button>
+          </div>
+        </div>
+
+        <div id="rolePresetsCard" class="box-body hidden" style="background:#F8FAFC;border-bottom:1px solid var(--border);">
+          <div style="font-size:12px;font-weight:800;color:#003B7A;margin-bottom:8px;">DEFAULT ROLE ACCESS TEMPLATES (Customize per user via "Configure Access")</div>
+          <div class="table-wrap">
+            <table class="data-table" style="font-size:11.5px;">
+              <thead><tr><th>Role</th><th>Default Branch Scope</th><th>Enabled Modules</th><th>Allowed Actions</th></tr></thead>
+              <tbody>
+                ${Object.entries(ROLE_PRESETS).map(([rName, p]) => {
+                  const modList = ERP_MODULES.filter(m => p.modules[m.key]).map(m => m.key);
+                  const actList = ERP_ACTIONS.filter(a => p.actions[a.key]).map(a => a.short);
+                  return `<tr>
+                    <td><b>${esc(rName)}</b></td>
+                    <td><span class="badge ${p.branch_scope==='all'?'badge-orange':'badge-warning'}">${p.branch_scope==='all'?'All Branches':'Own Branch Only'}</span></td>
+                    <td>${modList.length === ERP_MODULES.length ? '<span class="badge badge-success">All 14 Modules + Admin Controls</span>' : modList.map(k => `<span class="badge badge-orange" style="margin:1px;">${esc(k)}</span>`).join("")}</td>
+                    <td>${actList.length ? actList.map(a => `<span class="badge badge-success" style="margin:1px;">${esc(a)}</span>`).join("") : '<span class="badge badge-danger">Read Only</span>'}</td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="box-body">
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">
+            As Administrator, click <b>Configure Access</b> next to any staff member to choose their Role, toggle individual software modules (14 modules), set Action rights (Create / Edit / Delete / Approve / Export), or restrict them to their assigned branch.
+          </p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Staff &amp; Login Email</th>
+                  <th>Role</th>
+                  <th>Branch &amp; Scope</th>
+                  <th>Module Access</th>
+                  <th>Action Rights</th>
+                  <th>Status</th>
+                  <th>Manage Access</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${DB.staff.length ? DB.staff.map(s => {
+                  const p = normalizePermissionsForStaff(s);
+                  const modCount = ERP_MODULES.filter(m => p.modules[m.key]).length;
+                  const actBadges = ERP_ACTIONS.map(a =>
+                    p.actions[a.key]
+                      ? `<span class="badge badge-success" style="margin:1px;font-size:10px;">${a.short}</span>`
+                      : `<span class="badge" style="margin:1px;font-size:10px;background:#F1F5F9;color:#94A3B8;text-decoration:line-through;">${a.short}</span>`
+                  ).join("");
+                  const isActive = (s.status || "active").toLowerCase() !== "inactive";
+                  return `<tr>
+                    <td>
+                      <b>${esc(s.full_name)}</b>
+                      ${p.is_custom ? '<span class="badge badge-warning" style="margin-left:4px;font-size:10px;">Custom</span>' : ''}
+                      <br><small style="color:var(--muted);">${esc(s.email || 'No email linked')}</small>
+                    </td>
+                    <td><span class="badge ${p.is_admin ? 'badge-danger' : 'badge-orange'}">${esc(s.role || 'Field Officer')}</span></td>
+                    <td>
+                      <b>${esc(s.branch_name || 'Unassigned')}</b><br>
+                      <small style="color:var(--muted);">${p.branch_scope === 'own' ? 'Own Branch Only' : 'All Branches'}</small>
+                    </td>
+                    <td>
+                      <b>${modCount} / ${ERP_MODULES.length}</b> Modules
+                      ${p.is_admin ? '<br><small style="color:var(--primary);font-weight:700;">+ Admin Controls</small>' : ''}
+                    </td>
+                    <td>${actBadges}</td>
+                    <td><span class="badge ${isActive ? 'badge-success' : 'badge-danger'}">${isActive ? 'ACTIVE' : 'BLOCKED'}</span></td>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-primary btn-sm" onclick="openUserPermissionModal(${s.id})"><i class="fa-solid fa-sliders"></i> Configure Access</button>
+                      <button class="btn btn-outline btn-sm" onclick="updateRow('staff',${s.id},{status:'${isActive ? 'inactive' : 'active'}'})">${isActive ? 'Block' : 'Enable'}</button>
+                    </td>
+                  </tr>`;
+                }).join("") : `<tr><td colspan="7" class="empty-state">No staff accounts found. Click "+ Add Staff Account" and match the user's Supabase login email to assign role &amp; access rights.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function openUserPermissionModal(staffId) {
+    if (!isCurrentUserAdmin()) return toast("Only Admin can configure user access.", "error");
+    const s = DB.staff.find(x => x.id === staffId);
+    if (!s) return toast("Staff member not found.", "error");
+    const p = normalizePermissionsForStaff(s);
+    const rolesList = Object.keys(ROLE_PRESETS);
+
+    openModal("Configure Access — " + s.full_name, `
+      <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:10px;background:#F0F9FF;border:1px solid var(--primary-border);border-radius:10px;padding:12px;margin-bottom:14px;">
+        <div class="form-group">
+          <label>Role Template</label>
+          <div style="display:flex;gap:5px;">
+            <select id="up_role" class="input" onchange="applyRolePresetInModal(this.value)">
+              ${rolesList.map(r => `<option value="${esc(r)}" ${(s.role || 'Field Officer') === r ? 'selected' : ''}>${esc(r)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Assigned Branch</label>
+          <select id="up_branch" class="input">${branchOptions(s.branch_name)}</select>
+        </div>
+        <div class="form-group">
+          <label>Branch Data Scope</label>
+          <select id="up_scope" class="input">
+            <option value="all" ${p.branch_scope !== 'own' ? 'selected' : ''}>All Branches</option>
+            <option value="own" ${p.branch_scope === 'own' ? 'selected' : ''}>Assigned Branch Only</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Account Access</label>
+          <select id="up_status" class="input">
+            <option value="active" ${(s.status || 'active') !== 'inactive' ? 'selected' : ''}>Active (Allowed)</option>
+            <option value="inactive" ${(s.status || 'active') === 'inactive' ? 'selected' : ''}>Blocked (Disabled)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="upAdminNotice" class="${(s.role || '').toLowerCase() === 'admin' ? '' : 'hidden'}" style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#92400E;">
+        <b>Admin Role Selected:</b> Administrators automatically receive full access to all 14 modules, all actions, User Access Control, and System Reset. Switch to another role (e.g., Branch Manager, Field Officer, Accountant) to customize individual restrictions.
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-size:12.5px;font-weight:800;color:#003B7A;text-transform:uppercase;">1. Module Access (Check modules this user can open)</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllPermMods(true)">Select All</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllPermMods(false)">Clear All</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:8px;margin-bottom:16px;">
+        ${ERP_MODULES.map(m => `
+          <label style="display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;">
+            <input type="checkbox" class="up-mod-chk" data-mod="${m.key}" ${p.modules[m.key] ? 'checked' : ''} style="width:16px;height:16px;margin-top:2px;accent-color:#0078D4;" />
+            <div>
+              <div style="font-size:12px;font-weight:700;color:#0F233A;"><i class="fa-solid ${m.icon}" style="color:var(--primary);width:16px;"></i> ${esc(m.label)}</div>
+              <div style="font-size:10.5px;color:var(--muted);margin-top:1px;">${esc(m.desc)}</div>
+            </div>
+          </label>
+        `).join("")}
+      </div>
+
+      <div style="font-size:12.5px;font-weight:800;color:#003B7A;text-transform:uppercase;margin-bottom:8px;">2. Action Permissions (What this user can do inside allowed modules)</div>
+      <div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:8px;">
+        ${ERP_ACTIONS.map(a => `
+          <label style="display:flex;align-items:center;gap:7px;padding:9px 10px;border:1px solid var(--primary-border);border-radius:8px;background:#F4FAFF;cursor:pointer;font-size:11.5px;font-weight:700;color:#0B3B75;">
+            <input type="checkbox" class="up-act-chk" data-act="${a.key}" ${p.actions[a.key] ? 'checked' : ''} style="width:16px;height:16px;accent-color:#16A34A;" />
+            <span>${esc(a.label)}</span>
+          </label>
+        `).join("")}
+      </div>
+    `,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+     <button class="btn btn-primary" onclick="saveUserPermissions(${s.id})"><i class="fa-solid fa-floppy-disk"></i> Save User Permissions</button>`,
+    true);
+  }
+
+  function applyRolePresetInModal(roleName) {
+    const preset = ROLE_PRESETS[roleName] || ROLE_PRESETS["Field Officer"];
+    const isAdmin = roleName.toLowerCase() === "admin";
+    const notice = document.getElementById("upAdminNotice");
+    if (notice) notice.classList.toggle("hidden", !isAdmin);
+
+    const scopeEl = document.getElementById("up_scope");
+    if (scopeEl) scopeEl.value = preset.branch_scope || "all";
+
+    document.querySelectorAll(".up-mod-chk").forEach(chk => {
+      chk.checked = Boolean(preset.modules[chk.dataset.mod]);
+    });
+    document.querySelectorAll(".up-act-chk").forEach(chk => {
+      chk.checked = Boolean(preset.actions[chk.dataset.act]);
+    });
+  }
+
+  function toggleAllPermMods(state) {
+    document.querySelectorAll(".up-mod-chk").forEach(chk => { chk.checked = Boolean(state); });
+  }
+
+  async function saveUserPermissions(staffId) {
+    if (!isCurrentUserAdmin()) return toast("Only Admin can save permissions.", "error");
+    const s = DB.staff.find(x => x.id === staffId);
+    if (!s) return;
+
+    const role = document.getElementById("up_role").value;
+    const branch_name = document.getElementById("up_branch").value;
+    const branch_scope = document.getElementById("up_scope").value;
+    const status = document.getElementById("up_status").value;
+
+    const modules = {};
+    document.querySelectorAll(".up-mod-chk").forEach(chk => { modules[chk.dataset.mod] = chk.checked; });
+    const actions = {};
+    document.querySelectorAll(".up-act-chk").forEach(chk => { actions[chk.dataset.act] = chk.checked; });
+
+    const permPayload = role.toLowerCase() === "admin"
+      ? null
+      : { modules, actions, branch_scope };
+
+    // Always cache locally for instant fallback
+    if (permPayload) {
+      if (s.email) setLocalPermsCache(s.email, permPayload);
+      setLocalPermsCache("id_" + s.id, permPayload);
+    }
+
+    // Attempt full save to Supabase including permissions JSONB column
+    const { error } = await sb.from("staff").update({
+      role, branch_name, status, permissions: permPayload
+    }).eq("id", staffId);
+
+    if (error) {
+      // If permissions column isn't created yet, fall back to updating role/branch/status and notify Admin
+      if ((error.message || "").toLowerCase().includes("permissions")) {
+        const res2 = await sb.from("staff").update({ role, branch_name, status }).eq("id", staffId);
+        if (res2.error) return toast("Update failed: " + res2.error.message, "error");
+        toast("Role saved! Run supabase_schema_v3.sql in Supabase SQL Editor to sync custom module checkboxes across all devices.", "info");
+      } else {
+        return toast("Save failed: " + error.message, "error");
+      }
+    } else {
+      toast(`Access permissions saved for ${s.full_name} (${role})!`, "success");
+    }
+
+    closeModal();
+    await refreshAllData();
   }
 
 </script>
