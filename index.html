@@ -770,7 +770,7 @@
             <button class="tn-link" onclick="openView('advance_report', 'Centers Performance')">Centers Performance</button>
             <button class="tn-link" onclick="openView('advance_report', 'Staff Performance')">Staff Performance</button>
             <div class="tn-div"></div>
-            <button class="tn-link" onclick="openView('insurance')">Hospi Cash Clients</button>
+            <button class="tn-link" onclick="openView('advance_report', 'Hospi Cash Clients')">Hospi Cash Clients</button>
             <button class="tn-link" onclick="openView('advance_report', 'Center Day Business')">Center Day Business</button>
             <button class="tn-link" onclick="openView('advance_report', 'Branch Day Business')">Branch Day Business</button>
             <button class="tn-link" onclick="openView('advance_report', 'Staff Day Business')">Staff Day Business</button>
@@ -2974,6 +2974,13 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderAdvanceReport(root, title) {
+    if (title === "Company Summary") return renderCompanySummaryReport(root);
+    if (title === "Branch Report") return renderAdvanceBranchReport(root);
+    if (title === "Centers Performance") return renderCenterFinancialStatusReport(root);
+    if (title === "Staff Performance") return renderStaffPerformanceReport(root);
+    if (title === "Hospi Cash Clients") return renderHospiCashBenefitReport(root);
+    if (title === "Center Day Business") return renderCenterWiseBusinessReport(root);
+    if (title === "Branch Day Business") return renderBranchBusinessReport(root);
     const totalDisb = DB.loans.reduce((s, l) => s + Number(l.principal_amount||0), 0);
     const totalColl = DB.collections.reduce((s, c) => s + Number(c.amount_paid||0), 0);
     root.innerHTML = `<div class="kpi-row">
@@ -11833,7 +11840,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       </table>`;
   }
 
-  // --- 26J. FUTURE SETTLEMENTS REPORT (Screenshot 78) ---
+  // --- 26J. FUTURE SETTLEMENTS REPORT (Screenshots 78 & 80) ---
   function renderFutureSettlementReport(root) {
     root.innerHTML = `
       <div class="box">
@@ -11846,7 +11853,6 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="fsr_br" class="input" onchange="onFutureSettleBranchChange()">
-                <option value="">--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -11855,7 +11861,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Center Name</label>
               <div style="display:flex;gap:6px;">
                 <select id="fsr_ctr" class="input" onchange="filterFutureSettlementReport()">
-                  <option value="ALL">-- SELECT--</option>
+                  <option value="ALL">ALL</option>
                   ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
                 </select>
                 <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterFutureSettlementReport()">Find</button>
@@ -11869,19 +11875,18 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   function onFutureSettleBranchChange() {
-    const br = document.getElementById("fsr_br")?.value || "";
+    const br = document.getElementById("fsr_br")?.value || "ALL";
     const ctrSel = document.getElementById("fsr_ctr");
     if (ctrSel) {
-      const ctrs = DB.centers.filter(c => !br || br === "ALL" || c.branch_name === br);
-      ctrSel.innerHTML = `<option value="ALL">-- SELECT--</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
     }
     filterFutureSettlementReport();
   }
 
   function getFutureSettlementRows() {
-    const br = document.getElementById("fsr_br")?.value || "";
+    const br = document.getElementById("fsr_br")?.value || "ALL";
     const ctr = document.getElementById("fsr_ctr")?.value || "ALL";
-    if (!br) return [];
 
     return DB.loans.filter(l => {
       if (l.status !== "Active" && l.status !== "NPA") return false;
@@ -11891,31 +11896,27 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     }).map(l => {
       const m = DB.members.find(x => x.full_name === l.member_name) || {};
       const meta = getLoanRepaymentMeta(l);
+      const remPeriods = Math.max(1, meta.weeks - meta.cEmi);
+      const nextEmiInt = meta.intOut > 0 ? Math.min(meta.intOut, Math.round(meta.intOut / remPeriods)) : 0;
+      const settleAmt = meta.pOut + nextEmiInt;
       return {
         id: l.id,
-        branch: l.branch_name || "-",
-        center_name: l.center_name || "-",
         loan_id: l.loan_no,
         client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
-        mobile: m.phone || "-",
-        loan_amt: Number(l.principal_amount || 0),
-        disb_date: meta.disbISO,
-        paid_emis: `${meta.cEmi}/${meta.weeks}`,
-        prn_outs: meta.pOut,
-        int_outs: meta.intOut,
-        settlement_amt: meta.totOut
+        disb_dt: meta.disbISO,
+        disb_amt: Number(l.principal_amount || 0),
+        cur_period: meta.cEmi,
+        p_out: meta.pOut,
+        int_out: meta.intOut,
+        next_emi_int: nextEmiInt,
+        settlmtn_amt: settleAmt
       };
     });
   }
 
   function filterFutureSettlementReport() {
-    const br = document.getElementById("fsr_br")?.value || "";
-    const wrap = document.getElementById("fsr_table_wrap");
-    if (!br) {
-      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Select a Branch Name (or ALL) and click Find to view projected settlement amounts.</div>`;
-      return;
-    }
     const rows = getFutureSettlementRows();
+    const wrap = document.getElementById("fsr_table_wrap");
     if (!rows.length) {
       wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
       return;
@@ -11925,36 +11926,1071 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
         <thead>
           <tr>
-            <th>SRN</th><th>BRANCH</th><th>CENTER NAME</th><th>LOAN ID</th><th>CLIENT NAME</th>
-            <th>MOBILE</th><th>LOAN AMT</th><th>DISB DATE</th><th>PAID/DUR</th><th>PRN OUTS</th>
-            <th>INT OUTS</th><th>SETTLEMENT AMT</th><th>ACTION</th>
+            <th>SR.</th><th>LOAN ID</th><th>CLIENT NAME</th><th>DISB DT</th><th>DISB AMT</th>
+            <th>CUR.PERIOD</th><th>P-OUT</th><th>INT-OUT</th><th>NEXT-EMI-INT</th><th>SETTLMTN AMT</th><th>:</th>
           </tr>
         </thead>
         <tbody>
           ${rows.map((r, i) => `
             <tr>
               <td>${i + 1}</td>
-              <td>${esc(r.branch)}</td>
+              <td>${esc(r.loan_id)}</td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.disb_dt.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.disb_amt)}</td>
+              <td>${r.cur_period}</td>
+              <td>${fmtNum(r.p_out)}</td>
+              <td>${fmtNum(r.int_out)}</td>
+              <td>${fmtNum(r.next_emi_int)}</td>
+              <td><b>${fmtNum(r.settlmtn_amt)}</b></td>
+              <td style="white-space:nowrap;">
+                <a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">View Ledger</a>
+              </td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${fmtNum(sum('disb_amt'))}</td>
+            <td></td>
+            <td>${fmtNum(sum('p_out'))}</td>
+            <td>${fmtNum(sum('int_out'))}</td>
+            <td>${fmtNum(sum('next_emi_int'))}</td>
+            <td>${fmtNum(sum('settlmtn_amt'))}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+
+  // =========================================================================
+  // 27. ADVANCE MENU REPORTS (SCREENSHOTS 81, 82, 83, 84, 85, 86, 87, 88)
+  // =========================================================================
+
+  // --- 27A. LIVE COMPANY VIEW / COMPANY SUMMARY (Screenshot 81) ---
+  function renderCompanySummaryReport(root) {
+    const branchList = DB.branches.length
+      ? DB.branches
+      : [{ branch_code: "BR-01", branch_name: "MAIN BRANCH" }];
+
+    const portfolioRows = branchList.map(b => {
+      const bLoansAll = DB.loans.filter(l => l.branch_name === b.branch_name && l.status !== "Rejected");
+      const bLoansAct = bLoansAll.filter(l => l.status === "Active" || l.status === "NPA");
+      const disb = bLoansAll.reduce((s, l) => s + Number(l.principal_amount || 0), 0);
+
+      let prOut = 0, intOut = 0, totOut = 0, npaAmt = 0;
+      bLoansAct.forEach(l => {
+        const m = getLoanArrearMetrics(l);
+        prOut += m.pOut;
+        intOut += m.intOut;
+        totOut += m.totOut;
+        if (l.status === "NPA" || Number(l.overdue_days || 0) >= 90 || m.runArr > 0) {
+          npaAmt += m.runArr > 0 ? m.runArr : m.totOut;
+        }
+      });
+
+      const actCenters = DB.centers.filter(c => c.branch_name === b.branch_name && (c.status || "active").toLowerCase() === "active").length;
+      const actStaff = DB.staff.filter(s => s.branch_name === b.branch_name && (s.status || "active").toLowerCase() !== "inactive").length;
+      const members = DB.members.filter(m => m.branch_name === b.branch_name).length;
+      const clients = new Set(bLoansAll.map(l => l.member_name)).size;
+
+      return {
+        branch_id: b.branch_code || "BR-01",
+        branch_name: b.branch_name,
+        disb, prOut, intOut, totOut, npaAmt,
+        actCenters, actStaff, members, clients
+      };
+    });
+
+    const sum = (k) => portfolioRows.reduce((s, r) => s + Number(r[k] || 0), 0);
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:15px;font-weight:800;">LIVE COMPANY VIEW</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('company_summary', ${esc(JSON.stringify(portfolioRows))})"><i class="fa-solid fa-download"></i> Export Summary</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:2.2fr 1fr;gap:18px;margin-bottom:22px;align-items:start;">
+            <!-- TOP LEFT: PORTFOLIO -->
+            <div>
+              <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:8px;">PORTFOLIO</div>
+              <div class="table-wrap">
+                <table class="data-table" style="border:1px solid #94A3B8;font-size:11.5px;">
+                  <thead>
+                    <tr>
+                      <th>BRANCH</th><th>NAME</th><th>DISBURSEMENT</th><th>PR.OUTSTANDING</th>
+                      <th>INT.OUTSTANDING</th><th>TOTAL OUTSTANDING</th><th>NPA</th><th>Download</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${portfolioRows.map(r => `
+                      <tr>
+                        <td>${esc(r.branch_id)}</td>
+                        <td><b>${esc(r.branch_name)}</b></td>
+                        <td>${fmtNum(r.disb)}</td>
+                        <td>${fmtNum(r.prOut)}</td>
+                        <td>${fmtNum(r.intOut)}</td>
+                        <td><b>${fmtNum(r.totOut)}</b></td>
+                        <td style="background:#EF4444;color:#fff;font-weight:800;">${fmtNum(r.npaAmt)}</td>
+                        <td><button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportBranchPortfolioCSV('${esc(r.branch_name)}')">Download</button></td>
+                      </tr>`).join("")}
+                    <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #003B7A;">
+                      <td>Total</td><td></td>
+                      <td>${fmtNum(sum('disb'))}</td>
+                      <td>${fmtNum(sum('prOut'))}</td>
+                      <td>${fmtNum(sum('intOut'))}</td>
+                      <td>${fmtNum(sum('totOut'))}</td>
+                      <td style="background:#DC2626;color:#fff;">${fmtNum(sum('npaAmt'))}</td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TOP RIGHT: FIELD VIEW -->
+            <div>
+              <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:8px;">FIELD VIEW</div>
+              <div class="table-wrap">
+                <table class="data-table" style="border:1px solid #94A3B8;font-size:11.5px;">
+                  <thead><tr><th>BRANCH ID</th><th>ACTIVE CENTER</th></tr></thead>
+                  <tbody>
+                    ${portfolioRows.map(r => `<tr><td>${esc(r.branch_id)}</td><td><b>${r.actCenters}</b></td></tr>`).join("")}
+                    <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #003B7A;"><td>Total</td><td>${sum('actCenters')}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:18px;align-items:start;">
+            <!-- BOTTOM LEFT: WORKING STAFF -->
+            <div>
+              <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:8px;">WORKING STAFF</div>
+              <div class="table-wrap">
+                <table class="data-table" style="border:1px solid #94A3B8;font-size:11.5px;">
+                  <thead><tr><th>BRANCH ID</th><th>BRANCH NAME</th><th>ACTIVE STAFF</th></tr></thead>
+                  <tbody>
+                    ${portfolioRows.map(r => `<tr><td>${esc(r.branch_id)}</td><td><b>${esc(r.branch_name)}</b></td><td><b>${r.actStaff}</b></td></tr>`).join("")}
+                    <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #003B7A;"><td></td><td>Total</td><td>${sum('actStaff')}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- BOTTOM RIGHT: CLIENTS -->
+            <div>
+              <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:8px;">CLIENTS</div>
+              <div class="table-wrap">
+                <table class="data-table" style="border:1px solid #94A3B8;font-size:11.5px;">
+                  <thead><tr><th>BRANCH ID</th><th>BRANCH NAME</th><th>MEMBERS</th><th>CLIENTS</th></tr></thead>
+                  <tbody>
+                    ${portfolioRows.map(r => `<tr><td>${esc(r.branch_id)}</td><td><b>${esc(r.branch_name)}</b></td><td><b>${r.members}</b></td><td><b>${r.clients}</b></td></tr>`).join("")}
+                    <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #003B7A;"><td></td><td>Total</td><td>${sum('members')}</td><td>${sum('clients')}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function exportBranchPortfolioCSV(branchName) {
+    const bLoans = DB.loans.filter(l => l.branch_name === branchName && (l.status === "Active" || l.status === "NPA"));
+    if (!bLoans.length) return toast(`No active portfolio loans in ${branchName}.`, "info");
+    exportCSV(`portfolio_${branchName.replace(/\s+/g, "_")}`, bLoans);
+  }
+
+  // --- 27B. BRANCH REPORT (OLD VERSION) (Screenshot 82) ---
+  function renderAdvanceBranchReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">
+            Branch Report <span style="color:#0078D4;font-weight:600;">(Old Version)</span>
+          </div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('branch_report', getAdvanceBranchReportRows())">Export</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:end;max-width:540px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="abr_from" class="input" value="${yr}-01-01" onchange="filterAdvanceBranchReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="abr_to" class="input" value="${todayISO()}" onchange="filterAdvanceBranchReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterAdvanceBranchReport()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="abr_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterAdvanceBranchReport();
+  }
+
+  function getAdvanceBranchReportRows() {
+    const fromDt = document.getElementById("abr_from")?.value || "";
+    const toDt = document.getElementById("abr_to")?.value || "";
+    const branchList = DB.branches.length ? DB.branches : [{ branch_code: "BR-01", branch_name: "MAIN BRANCH" }];
+
+    return branchList.map(b => {
+      const bLoansInRange = DB.loans.filter(l => {
+        if (l.branch_name !== b.branch_name || l.status === "Rejected") return false;
+        const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+        if (fromDt && dt < fromDt) return false;
+        if (toDt && dt > toDt) return false;
+        return true;
+      });
+      const bLoansAct = DB.loans.filter(l => l.branch_name === b.branch_name && (l.status === "Active" || l.status === "NPA"));
+      const bLoansClosed = DB.loans.filter(l => l.branch_name === b.branch_name && (l.status === "Closed" || l.status === "Pre-Closed"));
+
+      const dsbAmt = bLoansInRange.reduce((s, l) => s + Number(l.principal_amount || 0), 0);
+      const intExp = bLoansInRange.reduce((s, l) => s + Math.max(0, Number(l.total_payable || 0) - Number(l.principal_amount || 0)), 0);
+      const lpf = Math.round(dsbAmt * 0.01);
+      const gst = Math.round(lpf * 0.18);
+      const prnOut = bLoansAct.reduce((s, l) => s + Math.max(0, Number(l.principal_amount || 0) - Number(l.total_paid || 0)), 0);
+
+      const bColls = DB.collections.filter(c => {
+        if (c.branch_name !== b.branch_name) return false;
+        const dt = (c.collection_date || todayISO()).split("T")[0];
+        if (fromDt && dt < fromDt) return false;
+        if (toDt && dt > toDt) return false;
+        return true;
+      });
+
+      let prnDue = 0, intDue = 0, prnColtd = 0, intColtd = 0;
+      bColls.forEach(c => {
+        const sp = getCollSplit(c);
+        prnDue += sp.prDue; intDue += sp.intDue;
+        prnColtd += sp.prCol; intColtd += sp.intCol;
+      });
+
+      const hospi = DB.insurance
+        .filter(i => {
+          const m = DB.members.find(x => x.full_name === i.member_name);
+          return m && m.branch_name === b.branch_name;
+        })
+        .reduce((s, i) => s + Number(i.premium_amount || 0), 0);
+
+      return {
+        branch_id: b.branch_code || "BR-01",
+        branch_name: b.branch_name,
+        num_dsb: bLoansInRange.length,
+        dsb_amt: dsbAmt,
+        int_exp: intExp,
+        lpf,
+        risk_f: 0,
+        gst,
+        oth_col: 0,
+        hospi,
+        act_lc: bLoansAct.length,
+        prn_out: prnOut,
+        prn_due: prnDue,
+        int_due: intDue,
+        prn_coltd: prnColtd,
+        int_coltd: intColtd,
+        closed: bLoansClosed.length
+      };
+    });
+  }
+
+  function filterAdvanceBranchReport() {
+    const rows = getAdvanceBranchReportRows();
+    const wrap = document.getElementById("abr_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11px;">
+        <thead>
+          <tr>
+            <th>SR.</th><th>BRANCH ID</th><th>BRANCH NAME</th><th>NUM DSB</th><th>DSB AMT</th>
+            <th>INT EXP</th><th>LPF</th><th>RISK.F</th><th>GST</th><th>OTH.COL</th><th>HOSPI</th>
+            <th>ACT LC</th><th>PRN. OUT</th><th>PRN.DUE</th><th>INT.DUE</th><th>PRN.COLTD</th>
+            <th>INT.COLTD</th><th>CLOSED</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.branch_id)}</td>
+              <td><b>${esc(r.branch_name)}</b></td>
+              <td>${r.num_dsb}</td>
+              <td>${fmtNum(r.dsb_amt)}</td>
+              <td>${fmtNum(r.int_exp)}</td>
+              <td>${fmtNum(r.lpf)}</td>
+              <td>${fmtNum(r.risk_f)}</td>
+              <td>${fmtNum(r.gst)}</td>
+              <td>${fmtNum(r.oth_col)}</td>
+              <td>${fmtNum(r.hospi)}</td>
+              <td>${r.act_lc}</td>
+              <td><b>${fmtNum(r.prn_out)}</b></td>
+              <td>${fmtNum(r.prn_due)}</td>
+              <td>${fmtNum(r.int_due)}</td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td>${r.closed}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td></td><td>Total</td><td></td>
+            <td>${sum('num_dsb')}</td><td>${fmtNum(sum('dsb_amt'))}</td><td>${fmtNum(sum('int_exp'))}</td>
+            <td>${fmtNum(sum('lpf'))}</td><td>${fmtNum(sum('risk_f'))}</td><td>${fmtNum(sum('gst'))}</td>
+            <td>${fmtNum(sum('oth_col'))}</td><td>${fmtNum(sum('hospi'))}</td><td>${sum('act_lc')}</td>
+            <td>${fmtNum(sum('prn_out'))}</td><td>${fmtNum(sum('prn_due'))}</td><td>${fmtNum(sum('int_due'))}</td>
+            <td>${fmtNum(sum('prn_coltd'))}</td><td>${fmtNum(sum('int_coltd'))}</td><td>${sum('closed')}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 27C. CENTER FINANCIAL STATUS / CENTERS PERFORMANCE (Screenshot 83) ---
+  function renderCenterFinancialStatusReport(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTER FINANCIAL STATUS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('center_financial_status', getCenterFinancialStatusRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:14px;">
+            <div class="form-group" style="min-width:250px;">
+              <label>Branch Name</label>
+              <div style="display:flex;gap:6px;">
+                <select id="cfs_br" class="input" onchange="filterCenterFinancialStatus()">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterCenterFinancialStatus()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="cfs_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterCenterFinancialStatus();
+  }
+
+  function getCenterFinancialStatusRows() {
+    const br = document.getElementById("cfs_br")?.value || "ALL";
+    return DB.centers
+      .filter(c => br === "ALL" || c.branch_name === br)
+      .map(c => {
+        const cLoansAct = DB.loans.filter(l => l.center_name === c.center_name && (l.status === "Active" || l.status === "NPA"));
+        const cLoansPend = DB.loans.filter(l => l.center_name === c.center_name && l.status === "Pending Approval");
+
+        let pOut = 0, intOut = 0, npaOut = 0;
+        cLoansAct.forEach(l => {
+          const m = getLoanArrearMetrics(l);
+          pOut += m.pOut;
+          intOut += m.intOut;
+          if (l.status === "NPA" || Number(l.overdue_days || 0) >= 90 || m.runArr > 0) {
+            npaOut += m.runArr > 0 ? m.runArr : m.totOut;
+          }
+        });
+
+        const pendApprv = cLoansPend.reduce((s, l) => s + Number(l.principal_amount || 0), 0);
+        return {
+          center_id: c.center_code || "CTR",
+          center_name: c.center_name,
+          day: c.meeting_day || "Monday",
+          num_lc: cLoansAct.length,
+          p_out: pOut,
+          int_out: intOut,
+          npa_out: npaOut,
+          due_disb: 0,
+          pend_apprv: pendApprv
+        };
+      });
+  }
+
+  function filterCenterFinancialStatus() {
+    const rows = getCenterFinancialStatusRows();
+    const wrap = document.getElementById("cfs_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr>
+            <th>SR.</th><th>CENTER ID</th><th>CENTER NAME</th><th>DAY</th><th>NUM LC</th>
+            <th>P-OUT</th><th>INT-OUT</th><th>NPA-OUT</th><th>DUE DISB</th><th>PEND APPRV</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.center_id)}</td>
               <td><b>${esc(r.center_name)}</b></td>
+              <td>${esc(r.day)}</td>
+              <td>${r.num_lc}</td>
+              <td><b>${fmtNum(r.p_out)}</b></td>
+              <td>${fmtNum(r.int_out)}</td>
+              <td>${fmtNum(r.npa_out)}</td>
+              <td>${fmtNum(r.due_disb)}</td>
+              <td>${fmtNum(r.pend_apprv)}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${sum('num_lc')}</td>
+            <td>${fmtNum(sum('p_out'))}</td>
+            <td>${fmtNum(sum('int_out'))}</td>
+            <td>${fmtNum(sum('npa_out'))}</td>
+            <td>${fmtNum(sum('due_disb'))}</td>
+            <td>${fmtNum(sum('pend_apprv'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 27D. STAFF PERFORMANCE (2 TABLES: PERFORMANCE + TOTAL SUMMERY) (Screenshot 84) ---
+  function renderStaffPerformanceReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">Staff Performance</div>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:740px;margin-bottom:18px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="spf_br" class="input" onchange="filterStaffPerformanceReport()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="spf_from" class="input" value="${yr}-01-01" onchange="filterStaffPerformanceReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="spf_to" class="input" value="${todayISO()}" onchange="filterStaffPerformanceReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterStaffPerformanceReport()">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-size:14px;font-weight:800;color:#0F233A;">Performance</div>
+            <button style="background:none;border:none;color:#0078D4;font-size:12px;font-weight:700;cursor:pointer;" onclick="exportCSV('staff_performance', getStaffPerfData().perf)">Excel export</button>
+          </div>
+          <div id="spf_perf_wrap" class="table-wrap" style="margin-bottom:22px;"></div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="font-size:14px;font-weight:800;color:#0F233A;">Total Summery</div>
+            <button style="background:none;border:none;color:#0078D4;font-size:12px;font-weight:700;cursor:pointer;" onclick="exportCSV('staff_total_summary', getStaffPerfData().summary)">Excel export</button>
+          </div>
+          <div id="spf_sum_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterStaffPerformanceReport();
+  }
+
+  function getStaffPerfData() {
+    const br = document.getElementById("spf_br")?.value || "ALL";
+    const fromDt = document.getElementById("spf_from")?.value || "";
+    const toDt = document.getElementById("spf_to")?.value || "";
+
+    const staffList = DB.staff.filter(s => (br === "ALL" || s.branch_name === br) && (s.status || "active").toLowerCase() !== "inactive");
+    const perf = [];
+    const summary = [];
+
+    staffList.forEach(s => {
+      const sId = s.staff_code || ("STF-" + s.id);
+      const sCenters = DB.centers.filter(c => c.field_officer === s.full_name && (br === "ALL" || c.branch_name === br));
+      const cNames = new Set(sCenters.map(c => c.center_name));
+      const sMembers = DB.members.filter(m => cNames.has(m.center_name));
+
+      const sLoansRange = DB.loans.filter(l => {
+        if (l.status === "Rejected") return false;
+        const matchStaff = l.staff_name === s.full_name || cNames.has(l.center_name);
+        if (!matchStaff) return false;
+        if (br !== "ALL" && l.branch_name !== br) return false;
+        const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+        if (fromDt && dt < fromDt) return false;
+        if (toDt && dt > toDt) return false;
+        return true;
+      });
+
+      const sLoansAct = DB.loans.filter(l => {
+        if (l.status !== "Active" && l.status !== "NPA") return false;
+        if (br !== "ALL" && l.branch_name !== br) return false;
+        return l.staff_name === s.full_name || cNames.has(l.center_name);
+      });
+
+      const sCollsRange = DB.collections.filter(c => {
+        if (br !== "ALL" && c.branch_name !== br) return false;
+        const sp = getCollSplit(c);
+        if (sp.staffName !== s.full_name && !cNames.has(c.center_name)) return false;
+        const dt = (c.collection_date || todayISO()).split("T")[0];
+        if (fromDt && dt < fromDt) return false;
+        if (toDt && dt > toDt) return false;
+        return true;
+      });
+
+      let prnColtd = 0, intColtd = 0, tColtd = 0;
+      sCollsRange.forEach(c => {
+        const sp = getCollSplit(c);
+        prnColtd += sp.prCol; intColtd += sp.intCol; tColtd += sp.amt;
+      });
+
+      let prnOut = 0, intOut = 0, portfolio = 0, pArr = 0, iArr = 0, tArr = 0;
+      sLoansAct.forEach(l => {
+        const m = getLoanArrearMetrics(l);
+        prnOut += m.pOut; intOut += m.intOut; portfolio += m.totOut;
+        pArr += m.prnArr; iArr += m.intArr; tArr += m.runArr;
+      });
+
+      perf.push({
+        staff_id: sId,
+        staff_name: s.full_name,
+        num_lc: sLoansRange.length,
+        t_loandb: sLoansRange.reduce((acc, l) => acc + Number(l.principal_amount || 0), 0),
+        prn_coltd: prnColtd,
+        int_coltd: intColtd,
+        t_coltd: tColtd,
+        prn_arr: pArr,
+        int_arr: iArr,
+        t_arr: tArr
+      });
+
+      summary.push({
+        staff_id: sId,
+        staff_name: s.full_name,
+        num_centers: sCenters.length,
+        members: sMembers.length,
+        lc: sLoansAct.length,
+        prn_out: prnOut,
+        int_out: intOut,
+        portfolio,
+        p_arr: pArr,
+        i_arr: iArr,
+        t_arrear: tArr
+      });
+    });
+
+    return { perf, summary };
+  }
+
+  function filterStaffPerformanceReport() {
+    const { perf, summary } = getStaffPerfData();
+    const pWrap = document.getElementById("spf_perf_wrap");
+    const sWrap = document.getElementById("spf_sum_wrap");
+
+    if (!perf.length) {
+      const empty = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      pWrap.innerHTML = empty;
+      sWrap.innerHTML = empty;
+      return;
+    }
+
+    const sumArr = (arr, k) => arr.reduce((s, r) => s + Number(r[k] || 0), 0);
+    const goldStyle = "background:#B7953B;color:#0F233A;font-weight:700;";
+
+    pWrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>STAFF ID</th><th>STAFF NAME</th><th>NUM.LC</th><th>T.LOANDB</th>
+            <th>PRN.COLTD</th><th>INT.COLTD</th><th>T.COLTD</th><th>PRN.ARR</th><th>INT.ARR</th><th>T.ARR</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${perf.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.staff_id)}</td>
+              <td><b>${esc(r.staff_name)}</b></td>
+              <td>${r.num_lc}</td>
+              <td>${fmtNum(r.t_loandb)}</td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td><b>${fmtNum(r.t_coltd)}</b></td>
+              <td style="${goldStyle}">${fmtNum(r.prn_arr)}</td>
+              <td style="${goldStyle}">${fmtNum(r.int_arr)}</td>
+              <td style="${goldStyle}">${fmtNum(r.t_arr)}</td>
+            </tr>`).join("")}
+          <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #003B7A;">
+            <td></td><td></td><td>Total</td>
+            <td>${sumArr(perf, 'num_lc')}</td><td>${fmtNum(sumArr(perf, 't_loandb'))}</td>
+            <td>${fmtNum(sumArr(perf, 'prn_coltd'))}</td><td>${fmtNum(sumArr(perf, 'int_coltd'))}</td>
+            <td>${fmtNum(sumArr(perf, 't_coltd'))}</td>
+            <td>${fmtNum(sumArr(perf, 'prn_arr'))}</td><td>${fmtNum(sumArr(perf, 'int_arr'))}</td>
+            <td>${fmtNum(sumArr(perf, 't_arr'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+
+    sWrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>STAFF ID</th><th>STAFF NAME</th><th>NUM.CENTERS</th><th>MEMBERS</th>
+            <th>LC</th><th>PRN.OUT</th><th>INT.OUT</th><th>PORTFOLIO</th><th>P.ARR</th><th>I.ARR</th><th>T.ARREAR</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${summary.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.staff_id)}</td>
+              <td><b>${esc(r.staff_name)}</b></td>
+              <td>${r.num_centers}</td>
+              <td>${r.members}</td>
+              <td>${r.lc}</td>
+              <td>${fmtNum(r.prn_out)}</td>
+              <td>${fmtNum(r.int_out)}</td>
+              <td><b>${fmtNum(r.portfolio)}</b></td>
+              <td style="${goldStyle}">${fmtNum(r.p_arr)}</td>
+              <td style="${goldStyle}">${fmtNum(r.i_arr)}</td>
+              <td style="${goldStyle}">${fmtNum(r.t_arrear)}</td>
+            </tr>`).join("")}
+          <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #003B7A;">
+            <td></td><td></td><td>Total</td>
+            <td>${sumArr(summary, 'num_centers')}</td><td>${sumArr(summary, 'members')}</td>
+            <td>${sumArr(summary, 'lc')}</td><td>${fmtNum(sumArr(summary, 'prn_out'))}</td>
+            <td>${fmtNum(sumArr(summary, 'int_out'))}</td><td>${fmtNum(sumArr(summary, 'portfolio'))}</td>
+            <td>${fmtNum(sumArr(summary, 'p_arr'))}</td><td>${fmtNum(sumArr(summary, 'i_arr'))}</td>
+            <td>${fmtNum(sumArr(summary, 't_arrear'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 27E. HOSPI CASH BENEFIT (Screenshot 85) ---
+  function renderHospiCashBenefitReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head" style="background:linear-gradient(90deg, #071B36 0%, #003B7A 45%, #00B4D8 100%);border-bottom:none;padding:14px 18px;">
+          <div class="box-title" style="color:#fff;text-transform:none;font-size:18px;font-weight:800;">Hospi Cash Benefit</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="openInsuranceModal()">+ Add Policy</button>
+            <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('hospi_cash_benefit', getHospiCashBenefitRows())">Export</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:740px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="hcb_br" class="input" onchange="filterHospiCashBenefit()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="hcb_from" class="input" value="${yr}-01-01" onchange="filterHospiCashBenefit()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="hcb_to" class="input" value="${todayISO()}" onchange="filterHospiCashBenefit()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterHospiCashBenefit()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="hcb_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterHospiCashBenefit();
+  }
+
+  function getHospiCashBenefitRows() {
+    const br = document.getElementById("hcb_br")?.value || "ALL";
+    const fromDt = document.getElementById("hcb_from")?.value || "";
+    const toDt = document.getElementById("hcb_to")?.value || "";
+
+    // Combine explicit insurance policies + fallback to active loans if policies link via member_name
+    const rows = [];
+    const seenLoans = new Set();
+
+    DB.insurance.forEach(ins => {
+      const loan = DB.loans.find(l => (ins.loan_no && l.loan_no === ins.loan_no) || l.member_name === ins.member_name) || {};
+      const m = DB.members.find(x => x.full_name === ins.member_name) || {};
+      const bName = loan.branch_name || m.branch_name || "";
+      if (br !== "ALL" && bName !== br) return;
+      const dt = (ins.created_at || loan.disbursement_date || todayISO()).split("T")[0];
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      if (loan.loan_no) seenLoans.add(loan.loan_no);
+      rows.push({
+        proposal_dt: dt,
+        loan_id: ins.loan_no || loan.loan_no || ins.policy_no,
+        client_name: m.guardian_name ? `${ins.member_name} W/O ${m.guardian_name}` : ins.member_name,
+        center_name: loan.center_name || m.center_name || "-",
+        loan_amt: Number(loan.principal_amount || ins.sum_assured || 0),
+        company: ins.plan_type || "Bajaj",
+        beneficiary: ins.nominee_name ? `Borrower / ${ins.nominee_name}` : "Borrower",
+        premium: Number(ins.premium_amount || 0),
+        month: 12
+      });
+    });
+
+    // If no separate insurance policies exist yet, display active loans with Hospi Cash coverage eligibility
+    if (!rows.length) {
+      DB.loans.filter(l => l.status !== "Rejected" && (br === "ALL" || l.branch_name === br)).forEach(l => {
+        const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+        if (fromDt && dt < fromDt) return;
+        if (toDt && dt > toDt) return;
+        const m = DB.members.find(x => x.full_name === l.member_name) || {};
+        rows.push({
+          proposal_dt: dt,
+          loan_id: l.loan_no,
+          client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+          center_name: l.center_name || "-",
+          loan_amt: Number(l.principal_amount || 0),
+          company: "Bajaj",
+          beneficiary: "Borrower",
+          premium: 0,
+          month: 12
+        });
+      });
+    }
+
+    return rows.sort((a, b) => b.proposal_dt.localeCompare(a.proposal_dt));
+  }
+
+  function filterHospiCashBenefit() {
+    const rows = getHospiCashBenefitRows();
+    const wrap = document.getElementById("hcb_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>PROPOSAL DT</th><th>LOAN ID</th><th>CLIENT NAME</th><th>CENTER NAME</th>
+            <th>LOAN AMT</th><th>COMPANY</th><th>BENEFICIARY</th><th>PREMIUM</th><th>MONTH</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td>${esc(r.proposal_dt.split('-').reverse().join('/'))}</td>
               <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
               <td><b>${esc(r.client_name)}</b></td>
-              <td>${esc(r.mobile)}</td>
+              <td><b>${esc(r.center_name)}</b></td>
               <td>${fmtNum(r.loan_amt)}</td>
-              <td>${esc(r.disb_date.split('-').reverse().join('/'))}</td>
-              <td>${esc(r.paid_emis)}</td>
-              <td>${fmtNum(r.prn_outs)}</td>
-              <td>${fmtNum(r.int_outs)}</td>
-              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.settlement_amt)}</td>
-              <td><button class="btn btn-primary btn-sm" onclick="openSettleLoanModal(${r.id})">Settle</button></td>
+              <td>${esc(r.company)}</td>
+              <td>${esc(r.beneficiary)}</td>
+              <td>${fmtNum(r.premium)}</td>
+              <td>${r.month}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // --- 27F. CENTER WISE BUSINESS / CENTER DAY BUSINESS (Screenshots 86 & 87) ---
+  function renderCenterWiseBusinessReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">
+            <a href="javascript:void(0)" onclick="openView('dashboard')" style="color:#0078D4;text-decoration:none;"><i class="fa-solid fa-house"></i> Home</a>
+            <span style="color:#64748B;margin:0 4px;">&gt;</span>
+            <span style="font-weight:800;color:#0F233A;">CENTER WISE BUSINESS</span>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:740px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="cwb_br" class="input" onchange="filterCenterWiseBusiness()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="cwb_from" class="input" value="${yr}-01-01" onchange="filterCenterWiseBusiness()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="cwb_to" class="input" value="${todayISO()}" onchange="filterCenterWiseBusiness()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterCenterWiseBusiness()">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="cwb_table_wrap" class="table-wrap" style="margin-bottom:12px;"></div>
+
+          <div>
+            <button class="btn btn-outline btn-sm" onclick="exportCSV('center_wise_business', getCenterWiseBusinessRows())">Download</button>
+          </div>
+        </div>
+      </div>`;
+    filterCenterWiseBusiness();
+  }
+
+  function getCenterWiseBusinessRows() {
+    const br = document.getElementById("cwb_br")?.value || "ALL";
+    const fromDt = document.getElementById("cwb_from")?.value || "";
+    const toDt = document.getElementById("cwb_to")?.value || "";
+    const map = new Map();
+
+    const ensureKey = (dt, centerName, fallbackStaff) => {
+      const key = `${dt}||${centerName}`;
+      if (!map.has(key)) {
+        const cObj = DB.centers.find(c => c.center_name === centerName) || {};
+        map.set(key, {
+          date: dt,
+          center_id: cObj.center_code || "CTR",
+          c_name: centerName,
+          day: cObj.meeting_day || new Date(dt).toLocaleDateString("en-US", { weekday: "long" }),
+          staff: cObj.field_officer || fallbackStaff || "-",
+          disbursed: 0, lfp_coltd: 0, inc_coltd: 0,
+          prn_due: 0, int_due: 0, t_due: 0,
+          prn_cltd: 0, int_cltd: 0, t_cltd: 0
+        });
+      }
+      return map.get(key);
+    };
+
+    DB.loans.filter(l => l.status !== "Rejected" && (br === "ALL" || l.branch_name === br)).forEach(l => {
+      const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+      const amt = Number(l.principal_amount || 0);
+      const r = ensureKey(dt, l.center_name || "DEFAULT", l.staff_name);
+      r.disbursed += amt;
+      r.lfp_coltd += Math.round(amt * 0.01);
+    });
+
+    DB.collections.filter(c => br === "ALL" || c.branch_name === br).forEach(c => {
+      const dt = (c.collection_date || todayISO()).split("T")[0];
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+      const sp = getCollSplit(c);
+      const r = ensureKey(dt, c.center_name || "DEFAULT", sp.staffName);
+      r.prn_due += sp.prDue; r.int_due += sp.intDue; r.t_due += sp.emiDue;
+      r.prn_cltd += sp.prCol; r.int_cltd += sp.intCol; r.t_cltd += sp.amt;
+    });
+
+    return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date) || a.c_name.localeCompare(b.c_name));
+  }
+
+  function filterCenterWiseBusiness() {
+    const rows = getCenterWiseBusinessRows();
+    const wrap = document.getElementById("cwb_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11px;">
+        <thead>
+          <tr>
+            <th colspan="6" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">CENTER INFO</th>
+            <th colspan="3" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">DISBURSEMENT</th>
+            <th colspan="7" style="text-align:center;background:#F8FAFC;color:#0F233A;font-size:13px;">COLLECTION</th>
+          </tr>
+          <tr>
+            <th>SRN</th><th>DATE</th><th>CENTER ID</th><th>C.NAME</th><th>DAY</th><th>STAFF</th>
+            <th>DISBURESED</th><th>LFP.COLTD</th><th>INC.COLTD</th>
+            <th>PRN.DUE</th><th>INT.DUE</th><th>T.DUE</th><th>PRN.CLTD</th><th>INT.CLTD</th><th>T.CLTD</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.date.split('-').reverse().join('/'))}</td>
+              <td>${esc(r.center_id)}</td>
+              <td><b>${esc(r.c_name)}</b></td>
+              <td>${esc(r.day)}</td>
+              <td>${esc(r.staff)}</td>
+              <td>${fmtNum(r.disbursed)}</td>
+              <td>${fmtNum(r.lfp_coltd)}</td>
+              <td>${fmtNum(r.inc_coltd)}</td>
+              <td>${fmtNum(r.prn_due)}</td>
+              <td>${fmtNum(r.int_due)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.t_due)}</td>
+              <td>${fmtNum(r.prn_cltd)}</td>
+              <td>${fmtNum(r.int_cltd)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.t_cltd)}</td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openCenterCdsPrintModal('${esc(r.c_name)}')">Print</a></td>
             </tr>`).join("")}
           <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
             <td colspan="6" style="text-align:right;">Total</td>
-            <td>${fmtDecIN(sum('loan_amt'))}</td>
-            <td colspan="2"></td>
-            <td>${fmtDecIN(sum('prn_outs'))}</td>
-            <td>${fmtDecIN(sum('int_outs'))}</td>
-            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('settlement_amt'))}</td>
+            <td>${fmtDecIN(sum('disbursed'))}</td>
+            <td>${fmtDecIN(sum('lfp_coltd'))}</td>
+            <td>${fmtDecIN(sum('inc_coltd'))}</td>
+            <td>${fmtDecIN(sum('prn_due'))}</td>
+            <td>${fmtDecIN(sum('int_due'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('t_due'))}</td>
+            <td>${fmtDecIN(sum('prn_cltd'))}</td>
+            <td>${fmtDecIN(sum('int_cltd'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('t_cltd'))}</td>
             <td></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 27G. BRANCH BUSINESS / BRANCH DAY BUSINESS (Screenshot 88) ---
+  function renderBranchBusinessReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="text-transform:none;font-size:15px;">
+            <a href="javascript:void(0)" onclick="openView('dashboard')" style="color:#0078D4;text-decoration:none;"><i class="fa-solid fa-house"></i> Home</a>
+            <span style="color:#64748B;margin:0 4px;">&gt;</span>
+            <span style="font-weight:800;color:#0F233A;">BRANCH BUSINESS</span>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:740px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="bbr_br" class="input" onchange="filterBranchBusinessReport()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="bbr_from" class="input" value="${yr}-01-01" onchange="filterBranchBusinessReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="bbr_to" class="input" value="${todayISO()}" onchange="filterBranchBusinessReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterBranchBusinessReport()">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="bbr_table_wrap" class="table-wrap" style="margin-bottom:12px;"></div>
+
+          <div>
+            <button class="btn btn-outline btn-sm" onclick="exportCSV('branch_business', getBranchBusinessRows())">Download</button>
+          </div>
+        </div>
+      </div>`;
+    filterBranchBusinessReport();
+  }
+
+  function getBranchBusinessRows() {
+    const br = document.getElementById("bbr_br")?.value || "ALL";
+    const fromDt = document.getElementById("bbr_from")?.value || "";
+    const toDt = document.getElementById("bbr_to")?.value || "";
+    const branchList = (DB.branches.length ? DB.branches : [{ branch_code: "BR-01", branch_name: "MAIN BRANCH" }])
+      .filter(b => br === "ALL" || b.branch_name === br);
+
+    return branchList.map(b => {
+      const bLoans = DB.loans.filter(l => {
+        if (l.branch_name !== b.branch_name || l.status === "Rejected") return false;
+        const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0];
+        if (fromDt && dt < fromDt) return false;
+        if (toDt && dt > toDt) return false;
+        return true;
+      });
+      const bColls = DB.collections.filter(c => {
+        if (c.branch_name !== b.branch_name) return false;
+        const dt = (c.collection_date || todayISO()).split("T")[0];
+        if (fromDt && dt < fromDt) return false;
+        if (toDt && dt > toDt) return false;
+        return true;
+      });
+
+      const disbursed = bLoans.reduce((s, l) => s + Number(l.principal_amount || 0), 0);
+      const lfpColtd = Math.round(disbursed * 0.01);
+      let prnDue = 0, intDue = 0, tDue = 0, prnCltd = 0, intCltd = 0, tCltd = 0;
+      bColls.forEach(c => {
+        const sp = getCollSplit(c);
+        prnDue += sp.prDue; intDue += sp.intDue; tDue += sp.emiDue;
+        prnCltd += sp.prCol; intCltd += sp.intCol; tCltd += sp.amt;
+      });
+
+      return {
+        branch_id: b.branch_code || "BR-01",
+        branch_name: b.branch_name,
+        disbursed,
+        lfp_coltd: lfpColtd,
+        inc_coltd: 0,
+        prn_due: prnDue,
+        int_due: intDue,
+        t_due: tDue,
+        prn_cltd: prnCltd,
+        int_cltd: intCltd,
+        t_cltd: tCltd
+      };
+    });
+  }
+
+  function filterBranchBusinessReport() {
+    const rows = getBranchBusinessRows();
+    const wrap = document.getElementById("bbr_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th colspan="3" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">INFO</th>
+            <th colspan="3" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">DISBURSEMENT</th>
+            <th colspan="3" style="text-align:center;background:#F8FAFC;color:#0F233A;border-right:1px solid #94A3B8;font-size:13px;">DUE COLLECTION</th>
+            <th colspan="3" style="text-align:center;background:#F8FAFC;color:#0F233A;font-size:13px;">COLLECTION</th>
+          </tr>
+          <tr>
+            <th>SRN</th><th>BRANCH ID</th><th>BRANCH.NAME</th>
+            <th>DISBURESED</th><th>LFP.COLTD</th><th>INC.COLTD</th>
+            <th>PRN.DUE</th><th>INT.DUE</th><th>T.DUE</th>
+            <th>PRN.CLTD</th><th>INT.CLTD</th><th>T.CLTD</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.branch_id)}</td>
+              <td><b>${esc(r.branch_name)}</b></td>
+              <td>${fmtNum(r.disbursed)}</td>
+              <td>${fmtNum(r.lfp_coltd)}</td>
+              <td>${fmtNum(r.inc_coltd)}</td>
+              <td>${fmtNum(r.prn_due)}</td>
+              <td>${fmtNum(r.int_due)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.t_due)}</td>
+              <td>${fmtNum(r.prn_cltd)}</td>
+              <td>${fmtNum(r.int_cltd)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.t_cltd)}</td>
+            </tr>`).join("")}
+          <tr style="background:#F8FAFC;font-weight:800;border-top:2px solid #003B7A;">
+            <td></td><td></td><td>Total</td>
+            <td>${fmtDecIN(sum('disbursed'))}</td>
+            <td>${fmtDecIN(sum('lfp_coltd'))}</td>
+            <td>${fmtDecIN(sum('inc_coltd'))}</td>
+            <td>${fmtDecIN(sum('prn_due'))}</td>
+            <td>${fmtDecIN(sum('int_due'))}</td>
+            <td>${fmtDecIN(sum('t_due'))}</td>
+            <td>${fmtDecIN(sum('prn_cltd'))}</td>
+            <td>${fmtDecIN(sum('int_cltd'))}</td>
+            <td>${fmtDecIN(sum('t_cltd'))}</td>
           </tr>
         </tbody>
       </table>`;
