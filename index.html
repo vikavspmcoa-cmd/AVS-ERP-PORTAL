@@ -345,8 +345,8 @@
     }
     @media print {
       body * { visibility: hidden; }
-      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea *, #popupLoanLedgerPrintArea, #popupLoanLedgerPrintArea *, #enrollmentFormPrintArea, #enrollmentFormPrintArea * { visibility: visible; }
-      #passbookPrintArea, #collectionPrintArea, #loanLedgerPrintArea, #popupLoanLedgerPrintArea, #enrollmentFormPrintArea {
+      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea *, #popupLoanLedgerPrintArea, #popupLoanLedgerPrintArea *, #enrollmentFormPrintArea, #enrollmentFormPrintArea *, #loanChartPrintArea, #loanChartPrintArea * { visibility: visible; }
+      #passbookPrintArea, #collectionPrintArea, #loanLedgerPrintArea, #popupLoanLedgerPrintArea, #enrollmentFormPrintArea, #loanChartPrintArea {
         position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important;
         padding: 0 !important; background: #fff !important; border: none !important;
         -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
@@ -567,12 +567,12 @@
         </button>
         <div class="sb-sub" id="sb_mgmt" data-perm-mod="management">
           <button onclick="openView('sms_sender')">SMS SENDER</button>
-          <button onclick="openView('branches')">BRANCHES MASTER</button>
+          <button data-admin-only="1" onclick="openView('branches')" style="color:#7DD3FC;font-weight:700;">BRANCHES MASTER (ADMIN)</button>
           <button onclick="openView('funding')">FUNDING AGENCY</button>
           <button onclick="openView('funding')">FUNDING TRANCHE</button>
           <button onclick="openView('utilization_master')">UTILIZATION MASTER</button>
           <button onclick="openView('loan_products')">LOAN PRODUCTS</button>
-          <button onclick="openView('loan_products')">LOAN CHART MASTER</button>
+          <button onclick="openView('loan_charts')">LOAN CHART MASTER</button>
           <button onclick="openView('banking')">OUR BANK A/C</button>
           <button onclick="openView('loan_products')">SALE PRODUCTS</button>
           <button onclick="openView('notice_display')">NOTICE DISPLAY</button>
@@ -646,7 +646,7 @@
           <span class="pill-live"><span class="dot-live" id="syncDot"></span><span id="syncText">LIVE SYNC</span></span>
           <button class="top-action-btn" onclick="refreshAllData()"><i class="fa-solid fa-rotate"></i> Sync</button>
           <button class="top-action-btn" data-admin-only="1" onclick="openView('user_access')" title="Manage Staff Roles & Permissions"><i class="fa-solid fa-user-shield"></i> Access Control</button>
-          <button class="top-action-btn" data-perm-mod="management" data-perm-act="can_create" onclick="openBranchModal()"><i class="fa-solid fa-plus"></i> Branch</button>
+          <button class="top-action-btn" data-admin-only="1" onclick="openBranchModal()"><i class="fa-solid fa-plus"></i> Branch</button>
           <button class="top-action-btn" data-perm-mod="centers" data-perm-act="can_create" onclick="openCenterModal()"><i class="fa-solid fa-plus"></i> Center</button>
           <button class="top-action-btn" onclick="logoutERP()"><i class="fa-solid fa-power-off"></i> Logout</button>
         </div>
@@ -658,7 +658,7 @@
         <div class="tn-item" data-perm-mod="management">
           <button class="tn-btn"><i class="fa-solid fa-desktop"></i> GENERAL ▾</button>
           <div class="tn-drop">
-            <button class="tn-link" onclick="openView('branches')">&gt; Branches (Add / Manage)</button>
+            <button class="tn-link" data-admin-only="1" onclick="openView('branches')" style="color:#005A9E;font-weight:700;">&gt; Branches Master (Admin Only)</button>
             <button class="tn-link" onclick="openView('loan_charts')">&gt; Loan Charts</button>
             <button class="tn-link" onclick="openView('loan_products')">&gt; Loan Products</button>
             <button class="tn-link" onclick="openView('loan_purposes')">&gt; Loan Purpose Names</button>
@@ -1036,8 +1036,8 @@
     document.getElementById("syncDot").classList.toggle("warn", !ok);
   }
   async function insertRow(table, payload) {
-    if (table === "staff" && !isCurrentUserAdmin()) {
-      toast("Access Denied: Only Admin can add Staff or modify access.", "error");
+    if ((table === "staff" || table === "branches") && !isCurrentUserAdmin()) {
+      toast(table === "branches" ? "Access Denied: Only Admin can manage Branch Master." : "Access Denied: Only Admin can add Staff or modify access.", "error");
       return null;
     }
     if (!hasActionPerm("can_create")) {
@@ -1051,8 +1051,8 @@
     return data?.[0] || true;
   }
   async function updateRow(table, id, payload) {
-    if (table === "staff" && !isCurrentUserAdmin()) {
-      toast("Access Denied: Only Admin can modify Staff roles or permissions.", "error");
+    if ((table === "staff" || table === "branches") && !isCurrentUserAdmin()) {
+      toast(table === "branches" ? "Access Denied: Only Admin can modify Branch Master." : "Access Denied: Only Admin can modify Staff roles or permissions.", "error");
       return false;
     }
     const payloadKeys = Object.keys(payload || {});
@@ -1074,8 +1074,8 @@
     return true;
   }
   async function deleteRow(table, id) {
-    if (table === "staff" && !isCurrentUserAdmin()) {
-      return toast("Access Denied: Only Admin can delete Staff accounts.", "error");
+    if ((table === "staff" || table === "branches") && !isCurrentUserAdmin()) {
+      return toast(table === "branches" ? "Access Denied: Only Admin can delete branches." : "Access Denied: Only Admin can delete Staff accounts.", "error");
     }
     if (!hasActionPerm("can_delete")) {
       return toast("Permission Denied: Your Admin has disabled Delete access for your role.", "error");
@@ -1283,7 +1283,7 @@
             <div class="box-head">
               <div class="box-title"><i class="fa-solid fa-compass"></i> QUICK NAVIGATION</div>
               <div style="display:flex;gap:6px;">
-                <button class="btn btn-outline btn-sm" onclick="openBranchModal()">+ Branch</button>
+                ${isCurrentUserAdmin() ? `<button class="btn btn-outline btn-sm" onclick="openBranchModal()">+ Branch</button>` : ''}
                 <button class="btn btn-outline btn-sm" onclick="openCenterModal()">+ Center</button>
                 <button class="btn btn-primary btn-sm" onclick="openMemberModal()">+ Enroll Client</button>
               </div>
@@ -1504,6 +1504,7 @@
   }
 
   function renderBranches(root) {
+    if (!isCurrentUserAdmin()) return renderAccessDenied(root, "branches");
     const editingId = window._bmEditingId || null;
     const editObj = editingId ? DB.branches.find(b => b.id === editingId) : null;
     const ext = editObj ? getBranchExt(editObj) : {};
@@ -1890,6 +1891,7 @@
   }
 
   async function saveBranchMaster() {
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Branch Master sirf Admin ke liye hai.", "error");
     const editingId = window._bmEditingId || null;
     const isEdit = Boolean(editingId);
     if (isEdit && !hasActionPerm("can_edit")) {
@@ -1927,6 +1929,7 @@
   }
 
   async function updateBranchAccountingOnly() {
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Branch Master sirf Admin ke liye hai.", "error");
     const editingId = window._bmEditingId || null;
     if (!editingId) return toast("Select a branch from the right table (click pencil icon) to update its A/c Settings.", "info");
     if (!hasActionPerm("can_edit")) return toast("Permission Denied: Edit access required.", "error");
@@ -1955,6 +1958,7 @@
   }
 
   function clearBranchMasterLog() {
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Branch Master sirf Admin ke liye hai.", "error");
     if (!confirm("Clear local Branch Master sync log cache and reset form?")) return;
     localStorage.removeItem("avs_branch_sync_log");
     window._bmEditingId = null;
@@ -1963,11 +1967,13 @@
   }
 
   async function deleteBranchMaster(id) {
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Branch Master sirf Admin ke liye hai.", "error");
     await deleteRow("branches", id);
     window._bmEditingId = null;
   }
 
   function openBranchModal() {
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Branch Master sirf Admin ke liye hai.", "error");
     openModal("Add New Branch", `<div class="form-grid">
       <div class="form-group"><label>Branch Code *</label><input id="f_bcode" class="input" value="${genCode('BR')}"></div>
       <div class="form-group"><label>Branch Name *</label><input id="f_bname" class="input" placeholder="e.g. MIRZAPUR MAIN"></div>
@@ -1979,6 +1985,7 @@
     </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveBranch()">Save Branch</button>`);
   }
   async function saveBranch() {
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Branch Master sirf Admin ke liye hai.", "error");
     const p = { branch_code: document.getElementById("f_bcode").value.trim(), branch_name: document.getElementById("f_bname").value.trim(), manager_name: document.getElementById("f_bmgr").value.trim(), phone: document.getElementById("f_bphone").value.trim(), city: document.getElementById("f_bcity").value.trim(), state: document.getElementById("f_bstate").value.trim(), address: document.getElementById("f_baddr").value.trim(), status: "active" };
     if (!p.branch_code || !p.branch_name) return toast("Branch Code & Name required.", "error");
     if (await insertRow("branches", p)) closeModal();
@@ -3086,16 +3093,153 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   // =========================================================================
-  // 7. LOANS, PRODUCTS, ALL LOAN REPORTS, PASSBOOK, NPA
+  // 7. LOANS, PRODUCTS (DAILY / WEEKLY / 14-DAY / MONTHLY), LIVE LOAN CHART, PASSBOOK, NPA
   // =========================================================================
+  const LOAN_FREQUENCIES = [
+    { key: "Daily",         label: "Daily (1 Day)",           short: "Daily (1d)",          days: 1,  perYear: 365, defaultEmis: 100 },
+    { key: "Weekly",        label: "Weekly (7 Days)",         short: "Weekly (7d)",         days: 7,  perYear: 52,  defaultEmis: 52  },
+    { key: "Fourteen Days", label: "Fourteen Days (14 Days)", short: "Fourteen Days (14d)", days: 14, perYear: 26,  defaultEmis: 26  },
+    { key: "Monthly",       label: "Monthly (30 Days)",       short: "Monthly (30d)",       days: 30, perYear: 12,  defaultEmis: 12  }
+  ];
+
+  function getFreqMeta(val) {
+    const s = String(val ?? "").trim().toLowerCase();
+    if (s === "daily" || s === "1" || s === "day" || s.includes("daily")) return LOAN_FREQUENCIES[0];
+    if (s === "weekly" || s === "7" || s.includes("week")) return LOAN_FREQUENCIES[1];
+    if (s === "fourteen days" || s === "fourteen day" || s === "fortnightly" || s === "14" || s.includes("14") || s.includes("fourteen") || s.includes("fortnight")) return LOAN_FREQUENCIES[2];
+    if (s === "monthly" || s === "30" || s.includes("month")) return LOAN_FREQUENCIES[3];
+    return LOAN_FREQUENCIES[1]; // default Weekly
+  }
+
+  function freqOptionsHTML(selectedKey = "Weekly") {
+    const sel = getFreqMeta(selectedKey).key;
+    return LOAN_FREQUENCIES.map(f => `<option value="${esc(f.key)}" ${f.key === sel ? "selected" : ""}>${esc(f.label)}</option>`).join("");
+  }
+
+  function getProductExtStore() {
+    try { return JSON.parse(localStorage.getItem("avs_product_ext_v1") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveProductExt(code, patch) {
+    if (!code) return;
+    const store = getProductExtStore();
+    store[String(code).trim()] = { ...(store[String(code).trim()] || {}), ...patch };
+    localStorage.setItem("avs_product_ext_v1", JSON.stringify(store));
+  }
+  function getProductFrequency(p) {
+    if (!p) return LOAN_FREQUENCIES[1];
+    if (p.repayment_frequency) return getFreqMeta(p.repayment_frequency);
+    if (p.frequency_days) return getFreqMeta(p.frequency_days);
+    const ext = getProductExtStore()[String(p.product_code || "").trim()];
+    if (ext?.repayment_frequency) return getFreqMeta(ext.repayment_frequency);
+    if (ext?.frequency_days) return getFreqMeta(ext.frequency_days);
+    const n = Number(p.tenure_weeks || 26);
+    if (n >= 90) return LOAN_FREQUENCIES[0];
+    if (n <= 12) return LOAN_FREQUENCIES[3];
+    if (n <= 30) return LOAN_FREQUENCIES[2];
+    return LOAN_FREQUENCIES[1];
+  }
+
+  function getLoanExtStore() {
+    try { return JSON.parse(localStorage.getItem("avs_loan_ext_v1") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveLoanExt(loanNo, patch) {
+    if (!loanNo) return;
+    const store = getLoanExtStore();
+    store[String(loanNo).trim()] = { ...(store[String(loanNo).trim()] || {}), ...patch };
+    localStorage.setItem("avs_loan_ext_v1", JSON.stringify(store));
+  }
+  function getLoanExt(loan) {
+    if (!loan) return {};
+    return getLoanExtStore()[String(loan.loan_no || "").trim()] || {};
+  }
+  function getLoanFrequency(loan) {
+    if (!loan) return LOAN_FREQUENCIES[1];
+    if (loan.repayment_frequency) return getFreqMeta(loan.repayment_frequency);
+    if (loan.frequency_days) return getFreqMeta(loan.frequency_days);
+    const ext = getLoanExt(loan);
+    if (ext.repayment_frequency) return getFreqMeta(ext.repayment_frequency);
+    const matchedProd = DB.loan_products.find(p =>
+      (ext.product_code && p.product_code === ext.product_code) ||
+      (loan.product_name && p.product_name === loan.product_name) ||
+      (ext.product_name && p.product_name === ext.product_name) ||
+      (p.product_name === loan.loan_type)
+    );
+    if (matchedProd) return getProductFrequency(matchedProd);
+    const n = Number(loan.tenure_weeks || 26);
+    if (n >= 90) return LOAN_FREQUENCIES[0];
+    if (n <= 12) return LOAN_FREQUENCIES[3];
+    if (n <= 30) return LOAN_FREQUENCIES[2];
+    return LOAN_FREQUENCIES[1];
+  }
+  function getLoanProductDisplay(loan) {
+    if (!loan) return "-";
+    const ext = getLoanExt(loan);
+    return loan.product_name || ext.product_name || loan.loan_type || "Group Loan";
+  }
+
+  function addFreqStep(baseDate, stepIndex, freqMeta) {
+    const dt = new Date(baseDate);
+    if (freqMeta.key === "Monthly") {
+      dt.setMonth(dt.getMonth() + stepIndex);
+    } else {
+      dt.setDate(dt.getDate() + stepIndex * freqMeta.days);
+    }
+    return dt;
+  }
+
+  function calculateLoanChart(principal, interestRate, numInstallments, freqKey, startDateISO = "", procFeePct = 0) {
+    const amt = Math.max(0, Number(principal || 0));
+    const rate = Math.max(0, Number(interestRate || 0));
+    const count = Math.max(1, Math.round(Number(numInstallments || 1)));
+    const freq = getFreqMeta(freqKey);
+    const totalInterest = Math.round(amt * (rate / 100) * (count / freq.perYear));
+    const totalPayable = Math.round(amt + totalInterest);
+    const emi = Math.round(totalPayable / count);
+    const prPerEmi = Math.round(amt / count);
+    const intPerEmi = Math.max(0, emi - prPerEmi);
+    const procFee = Math.round(amt * (Number(procFeePct || 0) / 100));
+    const baseDate = new Date(startDateISO || todayISO());
+
+    const rows = [];
+    let remPay = totalPayable;
+    let remPr = amt;
+    let remInt = totalInterest;
+    for (let i = 1; i <= count; i++) {
+      const dt = addFreqStep(baseDate, i, freq);
+      const isLast = i === count;
+      const curPr = isLast ? Math.max(0, remPr) : Math.min(remPr, prPerEmi);
+      const curInt = isLast ? Math.max(0, remInt) : Math.min(remInt, intPerEmi);
+      const curEmi = isLast ? Math.max(0, remPay) : (curPr + curInt);
+      remPr = Math.max(0, remPr - curPr);
+      remInt = Math.max(0, remInt - curInt);
+      remPay = Math.max(0, remPay - curEmi);
+      rows.push({
+        no: i,
+        date: dt.toISOString().split("T")[0],
+        pr: curPr,
+        intr: curInt,
+        emi: curEmi,
+        balance: remPay
+      });
+    }
+    const endDate = rows.length ? rows[rows.length - 1].date : (startDateISO || todayISO());
+    return { amt, rate, count, freq, totalInterest, totalPayable, emi, prPerEmi, intPerEmi, procFee, endDate, rows };
+  }
+
   function renderLoanProducts(root) {
     root.innerHTML = `
       <div class="box">
         <div class="box-head">
-          <div class="box-title"><i class="fa-solid fa-boxes-stacked"></i> Loan Products</div>
+          <div class="box-title"><i class="fa-solid fa-boxes-stacked"></i> Loan Products (${DB.loan_products.length})</div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('loan_products', DB.loan_products)"><i class="fa-solid fa-download"></i> Download</button>
             <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+            <select id="lp_freq_flt" class="input" style="width:165px;padding:5px 8px;" onchange="filterLoanProductsView()">
+              <option value="ALL">All Frequencies</option>
+              ${LOAN_FREQUENCIES.map(f => `<option value="${esc(f.key)}">${esc(f.label)}</option>`).join("")}
+            </select>
             <select id="lp_status_flt" class="input" style="width:110px;padding:5px 8px;" onchange="filterLoanProductsView()">
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -3111,98 +3255,393 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
 
   function filterLoanProductsView() {
     const st = document.getElementById("lp_status_flt")?.value || "active";
-    const rows = DB.loan_products.filter(p => st === "ALL" || (p.status || "active").toLowerCase() === st.toLowerCase());
+    const fq = document.getElementById("lp_freq_flt")?.value || "ALL";
+    const rows = DB.loan_products.filter(p => {
+      const okSt = st === "ALL" || (p.status || "active").toLowerCase() === st.toLowerCase();
+      const pf = getProductFrequency(p);
+      const okFq = fq === "ALL" || pf.key === fq;
+      return okSt && okFq;
+    });
     document.getElementById("lp_table_wrap").innerHTML = `
       <table class="data-table">
         <thead>
           <tr>
-            <th>PR ID</th><th>NAME</th><th>FREQUENCY</th><th>NUM EMI</th><th>FLAT %</th><th>REDUCING %</th>
-            <th>LPF %</th><th>INS %</th><th>GST %</th><th>TYPE</th><th>LOAN TYPE</th><th>W.E.F DATE</th><th>ACTION</th>
+            <th>PR ID</th><th>NAME</th><th>EMI FREQUENCY</th><th>NUM EMI</th><th>AMOUNT RANGE</th><th>FLAT %</th><th>REDUCING %</th>
+            <th>LPF %</th><th>INS %</th><th>GST %</th><th>LOAN TYPE</th><th>W.E.F DATE</th><th>ACTION</th>
           </tr>
         </thead>
         <tbody>
           ${rows.length ? rows.map(p => {
-            const flat = Number(p.interest_rate || 13);
-            const red = Math.round(flat * 2);
-            const lpf = Number(p.processing_fee || 1);
+            const pf = getProductFrequency(p);
+            const flat = Number(p.interest_rate || 24);
+            const red = Math.round(flat * 1.8);
+            const lpf = Number(p.processing_fee || 1.5);
             const ins = 1;
             const gst = 18;
-            const ltype = (p.loan_type || "Group Loan").toUpperCase().includes("GROUP") ? "GROUP" : "INDIVIDUAL";
+            const ltype = (p.loan_type || "Group Loan").toUpperCase();
             const wef = (p.created_at || todayISO()).split("T")[0];
             return `<tr>
               <td><b>${esc(p.product_code)}</b></td>
               <td><b>${esc(p.product_name)}</b></td>
-              <td>14</td>
-              <td>${p.tenure_weeks || 26}</td>
-              <td>${flat}</td>
-              <td>${red}</td>
-              <td>${lpf}</td>
-              <td>${ins}</td>
-              <td>${gst}</td>
-              <td>AMOUNT</td>
-              <td><span class="badge badge-orange">${ltype}</span></td>
+              <td><span class="badge badge-success">${esc(pf.short)}</span></td>
+              <td><b>${p.tenure_weeks || pf.defaultEmis}</b></td>
+              <td>${fmtINR(p.min_amount || 10000)} - ${fmtINR(p.max_amount || 100000)}</td>
+              <td>${flat}%</td>
+              <td>${red}%</td>
+              <td>${lpf}%</td>
+              <td>${ins}%</td>
+              <td>${gst}%</td>
+              <td><span class="badge badge-orange">${esc(ltype)}</span></td>
               <td>${esc(wef)}</td>
-              <td><button class="btn btn-danger btn-sm" onclick="deleteRow('loan_products',${p.id})"><i class="fa-solid fa-trash"></i></button></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-outline btn-sm" onclick="openLoanChartDetailModal(${p.id})" title="View Loan Chart"><i class="fa-solid fa-table-list"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="openLoanProductModal(${p.id})" title="Edit Product"><i class="fa-solid fa-pen"></i></button>
+                <button class="btn btn-danger btn-sm" onclick="deleteRow('loan_products',${p.id})" title="Delete Product"><i class="fa-solid fa-trash"></i></button>
+              </td>
             </tr>`;
-          }).join("") : `<tr><td colspan="13" class="empty-state">No loan products found. Click "+ Add Product".</td></tr>`}
+          }).join("") : `<tr><td colspan="13" class="empty-state">No loan products found. Click "+ Add Product" to create Daily, Weekly, Fourteen Days, or Monthly products.</td></tr>`}
         </tbody>
       </table>`;
   }
 
-  function openLoanProductModal() {
-    openModal("Create Loan Product", `<div class="form-grid">
-      <div class="form-group"><label>Code</label><input id="f_pc" class="input" value="${genCode('PRD')}"></div>
-      <div class="form-group"><label>Product Name *</label><input id="f_pn" class="input" placeholder="e.g. Pragati JLG 52W"></div>
-      <div class="form-group"><label>Loan Type</label><select id="f_pt"><option>Group Loan</option><option>Personal Loan</option><option>Business Loan</option></select></div>
-      <div class="form-group"><label>Interest Rate (%)</label><input type="number" id="f_pr" class="input" value="24"></div>
-      <div class="form-group"><label>Tenure (Weeks)</label><input type="number" id="f_pw" class="input" value="52"></div>
-      <div class="form-group"><label>Proc. Fee (%)</label><input type="number" step="0.1" id="f_pf" class="input" value="1.5"></div>
-      <div class="form-group"><label>Min Amount (₹)</label><input type="number" id="f_pmin" class="input" value="10000"></div>
-      <div class="form-group"><label>Max Amount (₹)</label><input type="number" id="f_pmax" class="input" value="100000"></div>
-    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveLoanProduct()">Save Product</button>`);
+  function openLoanProductModal(editId = null) {
+    const p = editId ? DB.loan_products.find(x => x.id === editId) : null;
+    const isEdit = Boolean(p);
+    const curFreq = p ? getProductFrequency(p).key : "Weekly";
+    const curEmis = p ? (p.tenure_weeks || getFreqMeta(curFreq).defaultEmis) : 52;
+
+    openModal(isEdit ? `Edit Loan Product — ${p.product_name}` : "Create Loan Product", `
+      <div class="form-grid">
+        <div class="form-group"><label>Product Code *</label><input id="f_pc" class="input" value="${esc(p ? p.product_code : genCode('PRD'))}"></div>
+        <div class="form-group"><label>Product Name *</label><input id="f_pn" class="input" value="${esc(p ? p.product_name : '')}" placeholder="e.g. Pragati 14-Day 26 EMI"></div>
+        <div class="form-group"><label>Loan Type *</label><select id="f_pt" class="input">${["Group Loan","Personal Loan","Business Loan","Hardware / Consumer"].map(t => `<option ${(p?.loan_type||'Group Loan')===t?'selected':''}>${t}</option>`).join("")}</select></div>
+        <div class="form-group">
+          <label>EMI Frequency / Kist Type *</label>
+          <select id="f_pfreq" class="input" onchange="onProdFreqChange(${isEdit ? 'true' : 'false'})">${freqOptionsHTML(curFreq)}</select>
+        </div>
+        <div class="form-group"><label>Total EMIs (Installments) *</label><input type="number" id="f_pw" class="input" value="${curEmis}" oninput="updateProdPreview()"></div>
+        <div class="form-group"><label>Interest Rate (% p.a.) *</label><input type="number" step="0.1" id="f_pr" class="input" value="${p ? (p.interest_rate ?? 24) : 24}" oninput="updateProdPreview()"></div>
+        <div class="form-group"><label>Proc. Fee (%)</label><input type="number" step="0.1" id="f_pf" class="input" value="${p ? (p.processing_fee ?? 1.5) : 1.5}" oninput="updateProdPreview()"></div>
+        <div class="form-group"><label>Status</label><select id="f_pst" class="input"><option value="active" ${(p?.status||'active')==='active'?'selected':''}>Active</option><option value="inactive" ${p?.status==='inactive'?'selected':''}>Inactive</option></select></div>
+        <div class="form-group"><label>Min Amount (₹)</label><input type="number" id="f_pmin" class="input" value="${p ? (p.min_amount ?? 10000) : 10000}" oninput="updateProdPreview()"></div>
+        <div class="form-group"><label>Max Amount (₹)</label><input type="number" id="f_pmax" class="input" value="${p ? (p.max_amount ?? 100000) : 100000}" oninput="updateProdPreview()"></div>
+      </div>
+      <div id="prodLivePreview" style="margin-top:12px;background:#F0F9FF;border:1px solid var(--primary-border);border-radius:8px;padding:10px 12px;font-size:12px;"></div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveLoanProduct(${editId ? editId : 'null'})">${isEdit ? 'Update Product' : 'Save Product'}</button>`);
+    updateProdPreview();
   }
-  async function saveLoanProduct() {
-    const p = { product_code: document.getElementById("f_pc").value.trim(), product_name: document.getElementById("f_pn").value.trim(), loan_type: document.getElementById("f_pt").value, interest_rate: Number(document.getElementById("f_pr").value||24), tenure_weeks: Number(document.getElementById("f_pw").value||52), processing_fee: Number(document.getElementById("f_pf").value||1.5), min_amount: Number(document.getElementById("f_pmin").value||10000), max_amount: Number(document.getElementById("f_pmax").value||100000), status: "active" };
-    if (!p.product_name) return toast("Product Name required.", "error");
-    if (await insertRow("loan_products", p)) closeModal();
+
+  function onProdFreqChange(isEdit) {
+    const fKey = document.getElementById("f_pfreq")?.value || "Weekly";
+    if (!isEdit) {
+      const fm = getFreqMeta(fKey);
+      const pwEl = document.getElementById("f_pw");
+      if (pwEl) pwEl.value = fm.defaultEmis;
+    }
+    updateProdPreview();
+  }
+
+  function updateProdPreview() {
+    const el = document.getElementById("prodLivePreview");
+    if (!el) return;
+    const fKey = document.getElementById("f_pfreq")?.value || "Weekly";
+    const emis = Number(document.getElementById("f_pw")?.value || 26);
+    const rate = Number(document.getElementById("f_pr")?.value || 24);
+    const proc = Number(document.getElementById("f_pf")?.value || 1.5);
+    const sampleAmt = Number(document.getElementById("f_pmin")?.value || 20000) || 20000;
+    const ch = calculateLoanChart(sampleAmt, rate, emis, fKey, todayISO(), proc);
+    el.innerHTML = `<b style="color:#003B7A;">Sample Loan Chart Preview (on ${fmtINR(sampleAmt)}):</b>
+      Cycle: <b>${esc(ch.freq.label)}</b> &nbsp;|&nbsp;
+      ${ch.count} EMIs of <b style="color:var(--primary);">${fmtINR(ch.emi)}</b> &nbsp;|&nbsp;
+      Total Interest: <b>${fmtINR(ch.totalInterest)}</b> &nbsp;|&nbsp;
+      Total Payable: <b style="color:var(--success);">${fmtINR(ch.totalPayable)}</b>`;
+  }
+
+  async function saveLoanProduct(editId = null) {
+    const isEdit = Boolean(editId);
+    if (isEdit && !hasActionPerm("can_edit")) return toast("Permission Denied: Edit access required.", "error");
+    if (!isEdit && !hasActionPerm("can_create")) return toast("Permission Denied: Create access required.", "error");
+
+    const code = document.getElementById("f_pc").value.trim() || genCode("PRD");
+    const name = document.getElementById("f_pn").value.trim();
+    const freqKey = document.getElementById("f_pfreq")?.value || "Weekly";
+    const fm = getFreqMeta(freqKey);
+    if (!name) return toast("Product Name required.", "error");
+
+    const basePayload = {
+      product_code: code,
+      product_name: name,
+      loan_type: document.getElementById("f_pt").value,
+      interest_rate: Number(document.getElementById("f_pr").value || 24),
+      tenure_weeks: Math.max(1, Number(document.getElementById("f_pw").value || fm.defaultEmis)),
+      processing_fee: Number(document.getElementById("f_pf").value || 1.5),
+      min_amount: Number(document.getElementById("f_pmin").value || 10000),
+      max_amount: Number(document.getElementById("f_pmax").value || 100000),
+      status: document.getElementById("f_pst")?.value || "active"
+    };
+    const fullPayload = { ...basePayload, repayment_frequency: fm.key, frequency_days: fm.days };
+
+    saveProductExt(code, { repayment_frequency: fm.key, frequency_days: fm.days });
+
+    let res;
+    if (isEdit) {
+      res = await sb.from("loan_products").update(fullPayload).eq("id", editId);
+      if (res.error && /(repayment_frequency|frequency_days|column)/i.test(res.error.message || "")) {
+        res = await sb.from("loan_products").update(basePayload).eq("id", editId);
+      }
+    } else {
+      res = await sb.from("loan_products").insert([fullPayload]).select();
+      if (res.error && /(repayment_frequency|frequency_days|column)/i.test(res.error.message || "")) {
+        res = await sb.from("loan_products").insert([basePayload]).select();
+      }
+    }
+    if (res.error) return toast("Product save failed: " + res.error.message, "error");
+    toast(isEdit ? `Loan Product "${name}" updated!` : `Loan Product "${name}" (${fm.key}) saved!`, "success");
+    closeModal();
+    await refreshAllData();
   }
 
   function renderLoans(root) {
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-file-invoice-dollar"></i> Loans &amp; Disbursements (${DB.loans.length})</div>
-      <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('loans',DB.loans)">Export CSV</button><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan</button></div></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Type</th><th>Principal</th><th>EMI</th><th>Payable</th><th>Paid</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        ${DB.loans.length ? DB.loans.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.loan_type)}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td>${fmtINR(l.total_payable)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td><td><span class="badge ${l.status==='Active'?'badge-success':l.status==='Pending Approval'?'badge-warning':'badge-danger'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">
-  <button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')" title="Passbook Print"><i class="fa-solid fa-print"></i></button>
+      <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('loans',DB.loans)">Export CSV</button><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan Proposal</button></div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Loan Product &amp; Cycle</th><th>Principal</th><th>EMI</th><th>Payable</th><th>Paid</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        ${DB.loans.length ? DB.loans.map(l => {
+          const lf = getLoanFrequency(l);
+          const pDisp = getLoanProductDisplay(l);
+          return `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td><b>${esc(pDisp)}</b><br><span class="badge badge-orange" style="font-size:10px;">${esc(lf.short)} • ${l.tenure_weeks||lf.defaultEmis} EMI</span></td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td>${fmtINR(l.total_payable)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td><td><span class="badge ${l.status==='Active'?'badge-success':l.status==='Pending Approval'?'badge-warning':'badge-danger'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">
+  <button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')" title="Passbook & Loan Chart"><i class="fa-solid fa-print"></i></button>
   <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'all', '${esc(l.loan_no)}')" title="Loan Documentation Package (4 Formats)"><i class="fa-solid fa-file-pdf"></i></button>
   <button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit Loan"><i class="fa-solid fa-pen"></i></button>
   ${l.status==='Pending Approval'?`<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>`:''}
   <button class="btn btn-danger btn-sm" onclick="deleteRow('loans',${l.id})" title="Delete Loan"><i class="fa-solid fa-trash"></i></button>
-</td></tr>`).join("") : `<tr><td colspan="10" class="empty-state">No loans created yet.</td></tr>`}
+</td></tr>`;
+        }).join("") : `<tr><td colspan="10" class="empty-state">No loans created yet. Click "+ New Loan Proposal".</td></tr>`}
       </tbody></table></div></div>`;
   }
+
   function openLoanModal() {
-    openModal("New Loan Proposal / Disbursement", `<div class="form-grid">
-      <div class="form-group"><label>Loan No</label><input id="f_lno" class="input" value="${genCode('LN')}"></div>
-      <div class="form-group"><label>Client *</label><select id="f_lmem">${memberOptions()}</select></div>
-      <div class="form-group"><label>Branch</label><select id="f_lbr">${branchOptions()}</select></div>
-      <div class="form-group"><label>Center</label><select id="f_lctr">${centerOptions()}</select></div>
-      <div class="form-group"><label>Staff Officer</label><select id="f_lstf">${staffOptions()}</select></div>
-      <div class="form-group"><label>Loan Type</label><select id="f_ltp"><option>Group Loan</option><option>Personal Loan</option><option>Business Loan</option></select></div>
-      <div class="form-group"><label>Principal (₹) *</label><input type="number" id="f_lamt" class="input" value="30000"></div>
-      <div class="form-group"><label>Interest Rate (%)</label><input type="number" id="f_lrt" class="input" value="24"></div>
-      <div class="form-group"><label>Tenure (Weeks)</label><input type="number" id="f_lten" class="input" value="52"></div>
-      <div class="form-group"><label>Loan Purpose</label><input id="f_lpur" class="input" value="Business Expansion"></div>
-    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveLoan()">Submit Loan</button>`);
+    const activeProds = DB.loan_products.filter(p => (p.status || "active").toLowerCase() === "active");
+    const firstProd = activeProds[0] || null;
+    const initFreq = firstProd ? getProductFrequency(firstProd).key : "Weekly";
+    const initType = firstProd ? (firstProd.loan_type || "Group Loan") : "Group Loan";
+    const initRate = firstProd ? Number(firstProd.interest_rate ?? 24) : 24;
+    const initEmis = firstProd ? Number(firstProd.tenure_weeks || getFreqMeta(initFreq).defaultEmis) : 52;
+    const initAmt = firstProd ? Number(firstProd.min_amount || 20000) : 30000;
+    const initProc = firstProd ? Number(firstProd.processing_fee ?? 1.5) : 1.5;
+    const purpDatalist = getLoanPurposes().map(p => `<option value="${esc(p.name)}"></option>`).join("");
+
+    const prodOpts = activeProds.length
+      ? activeProds.map(p => {
+          const pf = getProductFrequency(p);
+          return `<option value="${p.id}">${esc(p.product_code)} — ${esc(p.product_name)} [${esc(pf.short)} | ${p.tenure_weeks||pf.defaultEmis} EMIs | ${p.interest_rate||24}%]</option>`;
+        }).join("") + `<option value="CUSTOM">-- Custom / Manual Plan --</option>`
+      : `<option value="CUSTOM">-- Custom / Manual Plan (Add products in Management > Loan Products) --</option>`;
+
+    openModal("New Loan Proposal — Loan Product & Live Loan Chart", `
+      <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:14px;">
+        <div class="form-group"><label>Loan No *</label><input id="f_lno" class="input" value="${genCode('LN')}"></div>
+        <div class="form-group"><label>Client *</label><select id="f_lmem" class="input" onchange="onLoanProposalClientChange()">${memberOptions()}</select></div>
+        <div class="form-group"><label>Branch</label><select id="f_lbr" class="input">${branchOptions()}</select></div>
+        <div class="form-group"><label>Center</label><select id="f_lctr" class="input">${centerOptions()}</select></div>
+        <div class="form-group"><label>Staff Officer</label><select id="f_lstf" class="input">${staffOptions()}</select></div>
+        <div class="form-group">
+          <label>Loan Purpose</label>
+          <input id="f_lpur" list="lp_purp_list" class="input" value="Business Expansion" placeholder="Select or type purpose">
+          <datalist id="lp_purp_list">${purpDatalist}</datalist>
+        </div>
+      </div>
+
+      <!-- LOAN PRODUCT & EMI CYCLE SELECTION BAR -->
+      <div style="background:#F0F9FF;border:1.5px solid var(--primary-border);border-radius:10px;padding:12px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:12px;font-weight:800;color:#003B7A;text-transform:uppercase;"><i class="fa-solid fa-boxes-stacked" style="color:var(--primary);"></i> Loan Product &amp; Repayment Frequency</div>
+          ${!activeProds.length ? `<button type="button" class="btn btn-outline btn-sm" onclick="closeModal();openLoanProductModal();">+ Create Loan Product First</button>` : `<span id="f_lprod_range" style="font-size:11.5px;color:#005A9E;font-weight:700;"></span>`}
+        </div>
+        <div class="form-grid" style="grid-template-columns:1.5fr 1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label>Select Loan Product *</label>
+            <select id="f_lprod" class="input" onchange="onLoanProposalProductChange()">${prodOpts}</select>
+          </div>
+          <div class="form-group">
+            <label>EMI Frequency / Kist Type *</label>
+            <select id="f_lfreq" class="input" onchange="onLoanProposalFreqChange()">${freqOptionsHTML(initFreq)}</select>
+          </div>
+          <div class="form-group">
+            <label>Loan Type</label>
+            <select id="f_ltp" class="input">${["Group Loan","Personal Loan","Business Loan","Hardware / Consumer"].map(t => `<option ${initType===t?'selected':''}>${t}</option>`).join("")}</select>
+          </div>
+        </div>
+        <div class="form-grid" style="grid-template-columns:repeat(5, 1fr);gap:10px;margin-top:10px;">
+          <div class="form-group"><label>Principal (₹) *</label><input type="number" id="f_lamt" class="input" value="${initAmt}" oninput="updateLoanProposalChart()"></div>
+          <div class="form-group"><label>Interest Rate (% p.a.)</label><input type="number" step="0.1" id="f_lrt" class="input" value="${initRate}" oninput="updateLoanProposalChart()"></div>
+          <div class="form-group"><label>Total EMIs *</label><input type="number" id="f_lten" class="input" value="${initEmis}" oninput="updateLoanProposalChart()"></div>
+          <div class="form-group"><label>Proc. Fee (%)</label><input type="number" step="0.1" id="f_lpf" class="input" value="${initProc}" oninput="updateLoanProposalChart()"></div>
+          <div class="form-group"><label>Start / Disb Date</label><input type="date" id="f_ldt" class="input" value="${todayISO()}" onchange="updateLoanProposalChart()"></div>
+        </div>
+      </div>
+
+      <!-- LIVE LOAN CHART & INSTALLMENT SCHEDULE -->
+      <div id="loanChartPrintArea" style="background:#FFFFFF;border:1.5px solid #0078D4;border-radius:10px;padding:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:7px;margin-bottom:10px;">
+          <div style="font-size:12.5px;font-weight:800;color:#003B7A;text-transform:uppercase;"><i class="fa-solid fa-table-list" style="color:var(--primary);"></i> LIVE LOAN CHART &amp; EMI SCHEDULE</div>
+          <button type="button" class="btn btn-outline btn-sm no-print" onclick="window.print()"><i class="fa-solid fa-print"></i> Print Loan Chart</button>
+        </div>
+        <div id="f_lchart_kpis" class="kpi-row" style="margin-bottom:10px;"></div>
+        <div id="f_lchart_table" class="table-wrap" style="max-height:240px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;"></div>
+      </div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveLoan()"><i class="fa-solid fa-paper-plane"></i> Submit Loan Proposal</button>`, true);
+
+    onLoanProposalClientChange();
+    onLoanProposalProductChange();
   }
+
+  function onLoanProposalClientChange() {
+    const mName = document.getElementById("f_lmem")?.value || "";
+    const m = DB.members.find(x => x.full_name === mName);
+    if (!m) return;
+    const brEl = document.getElementById("f_lbr");
+    const ctrEl = document.getElementById("f_lctr");
+    if (brEl && m.branch_name) brEl.value = m.branch_name;
+    if (ctrEl && m.center_name) ctrEl.value = m.center_name;
+  }
+
+  function onLoanProposalProductChange() {
+    const prodIdVal = document.getElementById("f_lprod")?.value || "CUSTOM";
+    const rangeEl = document.getElementById("f_lprod_range");
+    if (prodIdVal !== "CUSTOM") {
+      const p = DB.loan_products.find(x => String(x.id) === String(prodIdVal));
+      if (p) {
+        const pf = getProductFrequency(p);
+        document.getElementById("f_lfreq").value = pf.key;
+        document.getElementById("f_ltp").value = p.loan_type || "Group Loan";
+        document.getElementById("f_lrt").value = Number(p.interest_rate ?? 24);
+        document.getElementById("f_lten").value = Number(p.tenure_weeks || pf.defaultEmis);
+        document.getElementById("f_lpf").value = Number(p.processing_fee ?? 1.5);
+        const curAmt = Number(document.getElementById("f_lamt").value || 0);
+        const minA = Number(p.min_amount || 10000);
+        const maxA = Number(p.max_amount || 100000);
+        if (curAmt < minA || curAmt > maxA) document.getElementById("f_lamt").value = minA;
+        if (rangeEl) rangeEl.textContent = `Allowed: ${fmtINR(minA)} – ${fmtINR(maxA)} | Cycle: ${pf.label}`;
+      }
+    } else if (rangeEl) {
+      rangeEl.textContent = "Manual / Custom Loan Settings";
+    }
+    updateLoanProposalChart();
+  }
+
+  function onLoanProposalFreqChange() {
+    const prodIdVal = document.getElementById("f_lprod")?.value || "CUSTOM";
+    if (prodIdVal === "CUSTOM") {
+      const fm = getFreqMeta(document.getElementById("f_lfreq")?.value || "Weekly");
+      const tenEl = document.getElementById("f_lten");
+      if (tenEl) tenEl.value = fm.defaultEmis;
+    }
+    updateLoanProposalChart();
+  }
+
+  function updateLoanProposalChart() {
+    const kpiEl = document.getElementById("f_lchart_kpis");
+    const tblEl = document.getElementById("f_lchart_table");
+    if (!kpiEl || !tblEl) return;
+
+    const amt = Number(document.getElementById("f_lamt")?.value || 0);
+    const rate = Number(document.getElementById("f_lrt")?.value || 0);
+    const emis = Math.max(1, Number(document.getElementById("f_lten")?.value || 1));
+    const freqKey = document.getElementById("f_lfreq")?.value || "Weekly";
+    const procPct = Number(document.getElementById("f_lpf")?.value || 0);
+    const startDt = document.getElementById("f_ldt")?.value || todayISO();
+
+    const ch = calculateLoanChart(amt, rate, emis, freqKey, startDt, procPct);
+
+    kpiEl.innerHTML = `
+      <div class="kpi-mini" style="padding:8px 10px;"><small>Principal</small><div style="font-size:16px;">${fmtINR(ch.amt)}</div></div>
+      <div class="kpi-mini" style="padding:8px 10px;"><small>Total Interest (${ch.rate}%)</small><div style="font-size:16px;color:#B45309;">${fmtINR(ch.totalInterest)}</div></div>
+      <div class="kpi-mini" style="padding:8px 10px;"><small>Total Payable</small><div style="font-size:16px;color:#003B7A;">${fmtINR(ch.totalPayable)}</div></div>
+      <div class="kpi-mini" style="padding:8px 10px;"><small>${esc(ch.freq.key)} EMI (${ch.count})</small><div style="font-size:16px;color:var(--success);">${fmtINR(ch.emi)}</div></div>
+      <div class="kpi-mini" style="padding:8px 10px;"><small>LPF (${procPct}%) / End Date</small><div style="font-size:13px;">${fmtINR(ch.procFee)}<br><span style="font-size:10.5px;color:var(--muted);">${esc(ch.endDate.split('-').reverse().join('/'))}</span></div></div>`;
+
+    tblEl.innerHTML = `
+      <table class="data-table" style="font-size:11.5px;">
+        <thead>
+          <tr><th>EMI #</th><th>DUE DATE</th><th>CYCLE</th><th>PRINCIPAL</th><th>INTEREST</th><th>TOTAL EMI</th><th>CLOSING BALANCE</th></tr>
+        </thead>
+        <tbody>
+          ${ch.rows.map(r => `
+            <tr>
+              <td><b>#${r.no}</b></td>
+              <td>${esc(r.date.split('-').reverse().join('/'))}</td>
+              <td>${esc(ch.freq.short)}</td>
+              <td>${fmtINR(r.pr)}</td>
+              <td>${fmtINR(r.intr)}</td>
+              <td style="color:var(--primary);font-weight:800;">${fmtINR(r.emi)}</td>
+              <td><b>${fmtINR(r.balance)}</b></td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
   async function saveLoan() {
-    const amt = Number(document.getElementById("f_lamt").value||0);
-    const rate = Number(document.getElementById("f_lrt").value||24);
-    const weeks = Number(document.getElementById("f_lten").value||52);
-    const payable = Math.round(amt + amt*(rate/100)*(weeks/52));
-    const emi = Math.round(payable/weeks);
-    const p = { loan_no: document.getElementById("f_lno").value.trim(), member_name: document.getElementById("f_lmem").value, branch_name: document.getElementById("f_lbr").value, center_name: document.getElementById("f_lctr").value, staff_name: document.getElementById("f_lstf").value, loan_type: document.getElementById("f_ltp").value, loan_purpose: document.getElementById("f_lpur").value.trim(), principal_amount: amt, interest_rate: rate, tenure_weeks: weeks, emi_amount: emi, total_payable: payable, total_paid: 0, overdue_days: 0, status: "Pending Approval" };
-    if (!p.member_name || amt <= 0) return toast("Select client & valid amount.", "error");
-    if (await insertRow("loans", p)) closeModal();
+    if (!hasActionPerm("can_create")) return toast("Permission Denied: Your Admin has disabled Create / Add access.", "error");
+    const amt = Number(document.getElementById("f_lamt").value || 0);
+    const rate = Number(document.getElementById("f_lrt").value || 24);
+    const emis = Math.max(1, Number(document.getElementById("f_lten").value || 52));
+    const freqKey = document.getElementById("f_lfreq")?.value || "Weekly";
+    const procPct = Number(document.getElementById("f_lpf")?.value || 1.5);
+    const startDt = document.getElementById("f_ldt")?.value || todayISO();
+    const prodIdVal = document.getElementById("f_lprod")?.value || "CUSTOM";
+    const prodObj = prodIdVal !== "CUSTOM" ? DB.loan_products.find(x => String(x.id) === String(prodIdVal)) : null;
+
+    if (!document.getElementById("f_lmem").value || amt <= 0) {
+      return toast("Select client & valid Principal amount.", "error");
+    }
+    if (prodObj) {
+      const minA = Number(prodObj.min_amount || 0);
+      const maxA = Number(prodObj.max_amount || 0);
+      if ((minA && amt < minA) || (maxA && amt > maxA)) {
+        return toast(`Amount must be between ${fmtINR(minA)} and ${fmtINR(maxA)} for "${prodObj.product_name}".`, "error");
+      }
+    }
+
+    const ch = calculateLoanChart(amt, rate, emis, freqKey, startDt, procPct);
+    const loanNo = document.getElementById("f_lno").value.trim() || genCode("LN");
+    const prodName = prodObj ? prodObj.product_name : document.getElementById("f_ltp").value;
+
+    saveLoanExt(loanNo, {
+      product_code: prodObj?.product_code || "",
+      product_name: prodName,
+      repayment_frequency: ch.freq.key,
+      frequency_days: ch.freq.days,
+      processing_fee_pct: procPct,
+      start_date: startDt
+    });
+
+    const basePayload = {
+      loan_no: loanNo,
+      member_name: document.getElementById("f_lmem").value,
+      branch_name: document.getElementById("f_lbr").value,
+      center_name: document.getElementById("f_lctr").value,
+      staff_name: document.getElementById("f_lstf").value,
+      loan_type: document.getElementById("f_ltp").value,
+      loan_purpose: document.getElementById("f_lpur").value.trim(),
+      principal_amount: amt,
+      interest_rate: rate,
+      tenure_weeks: emis,
+      emi_amount: ch.emi,
+      total_payable: ch.totalPayable,
+      total_paid: 0,
+      overdue_days: 0,
+      status: "Pending Approval"
+    };
+    const fullPayload = { ...basePayload, product_name: prodName, repayment_frequency: ch.freq.key, frequency_days: ch.freq.days };
+
+    let res = await sb.from("loans").insert([fullPayload]).select();
+    if (res.error && /(product_name|repayment_frequency|frequency_days|column)/i.test(res.error.message || "")) {
+      res = await sb.from("loans").insert([basePayload]).select();
+    }
+    if (res.error) return toast("Loan proposal failed: " + res.error.message, "error");
+    toast(`Loan Proposal ${loanNo} (${prodName} • ${ch.freq.key}) submitted!`, "success");
+    closeModal();
+    await refreshAllData();
   }
 
   function renderLoanReport(root, reportName) {
@@ -3251,6 +3690,8 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     const totalPaid = Number(loan.total_paid || 0);
     const balanceDue = Math.max(0, totalPayable - totalPaid);
     const weeks = Math.max(1, Number(loan.tenure_weeks || 52));
+    const loanFreq = getLoanFrequency(loan);
+    const loanProdDisp = getLoanProductDisplay(loan);
     const emi = Number(loan.emi_amount || Math.round(totalPayable / weeks));
     const prPerEmi = Math.round(principal / weeks);
     const intPerEmi = Math.max(0, emi - prPerEmi);
@@ -3260,8 +3701,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     const scheduleRows = [];
     let nextDueDateStr = "Completed";
     for (let i = 1; i <= weeks; i++) {
-      const dt = new Date(startDate);
-      dt.setDate(dt.getDate() + i * 7);
+      const dt = addFreqStep(startDate, i, loanFreq);
       const dtStr = dt.toISOString().split("T")[0];
       const isPaid = i <= paidCount;
       if (!isPaid && nextDueDateStr === "Completed") nextDueDateStr = dtStr;
@@ -3294,12 +3734,12 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           <div><b>Aadhaar / PAN:</b> ${esc(member.aadhaar_no || '-')} / ${esc(member.pan_no || '-')}</div>
           <div><b>Bank A/C &amp; IFSC:</b> ${esc(member.bank_account || '-')}</div>
           <div><b>Address:</b> ${esc(member.address || '-')}</div>
-          <div><b>Loan Type / Purpose:</b> ${esc(loan.loan_type)} (${esc(loan.loan_purpose || '-')})</div>
+          <div><b>Loan Product / Cycle:</b> ${esc(loanProdDisp)} (${esc(loanFreq.label)}) | ${esc(loan.loan_purpose || '-')}</div>
           <div><b>Disbursement Date:</b> ${esc(loan.disbursement_date || '-')}</div>
           <div><b>Principal Amount:</b> ${fmtINR(principal)}</div>
           <div><b>Interest (${loan.interest_rate || 24}%):</b> ${fmtINR(totalInterest)}</div>
           <div><b>Total Payable:</b> <b>${fmtINR(totalPayable)}</b></div>
-          <div><b>Weekly EMI (${weeks} Wks):</b> <b style="color:var(--primary);">${fmtINR(emi)}</b> (Pr: ${fmtINR(prPerEmi)} + Int: ${fmtINR(intPerEmi)})</div>
+          <div><b>${esc(loanFreq.key)} EMI (${weeks} EMIs):</b> <b style="color:var(--primary);">${fmtINR(emi)}</b> (Pr: ${fmtINR(prPerEmi)} + Int: ${fmtINR(intPerEmi)})</div>
           <div><b>Total Paid:</b> <b style="color:var(--success);">${fmtINR(totalPaid)}</b> (${paidCount}/${weeks} EMIs)</div>
           <div><b>Balance Due:</b> <b style="color:var(--danger);">${fmtINR(balanceDue)}</b> | <b>Next EMI:</b> ${nextDueDateStr}</div>
         </div>
@@ -5054,6 +5494,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
   // EDIT BRANCH MODAL
   function openEditBranchModal(id) {
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Branch Master sirf Admin ke liye hai.", "error");
     const b = DB.branches.find(x => x.id === id);
     if (!b) return;
     openModal("Edit Branch — " + b.branch_name, `<div class="form-grid">
@@ -5125,29 +5566,50 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   function openEditLoanModal(id) {
     const l = DB.loans.find(x => x.id === id);
     if (!l) return;
+    const curFreq = getLoanFrequency(l).key;
+    const curProd = getLoanProductDisplay(l);
+    const prodOpts = `<option value="${esc(curProd)}">${esc(curProd)} (Current)</option>` +
+      DB.loan_products.filter(p => p.product_name !== curProd).map(p => `<option value="${esc(p.product_name)}" data-freq="${esc(getProductFrequency(p).key)}" data-rate="${p.interest_rate||24}" data-ten="${p.tenure_weeks||26}">${esc(p.product_code)} — ${esc(p.product_name)} (${esc(getProductFrequency(p).short)})</option>`).join("");
+
     openModal("Edit Loan — " + l.loan_no, `<div class="form-grid">
+      <div class="form-group"><label>Loan Product</label><select id="el_prod" class="input" onchange="const o=this.options[this.selectedIndex];if(o.dataset.freq){document.getElementById('el_freq').value=o.dataset.freq;document.getElementById('el_rt').value=o.dataset.rate;document.getElementById('el_ten').value=o.dataset.ten;}">${prodOpts}</select></div>
+      <div class="form-group"><label>EMI Frequency / Kist Type</label><select id="el_freq" class="input">${freqOptionsHTML(curFreq)}</select></div>
       <div class="form-group"><label>Principal (₹)</label><input type="number" id="el_amt" class="input" value="${l.principal_amount}"></div>
-      <div class="form-group"><label>Interest Rate (%)</label><input type="number" id="el_rt" class="input" value="${l.interest_rate||24}"></div>
-      <div class="form-group"><label>Tenure (Weeks)</label><input type="number" id="el_ten" class="input" value="${l.tenure_weeks||52}"></div>
+      <div class="form-group"><label>Interest Rate (% p.a.)</label><input type="number" step="0.1" id="el_rt" class="input" value="${l.interest_rate||24}"></div>
+      <div class="form-group"><label>Total EMIs (Installments)</label><input type="number" id="el_ten" class="input" value="${l.tenure_weeks||52}"></div>
       <div class="form-group"><label>Staff Officer</label><select id="el_stf" class="input">${staffOptions(l.staff_name)}</select></div>
       <div class="form-group"><label>Loan Purpose</label><input id="el_pur" class="input" value="${esc(l.loan_purpose||'')}"></div>
       <div class="form-group"><label>Status</label><select id="el_stat" class="input">${['Pending Approval','Active','Closed','Pre-Closed','NPA','Rejected'].map(st=>`<option ${l.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
     </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditLoan(${id})">Update Loan</button>`);
   }
   async function saveEditLoan(id) {
-    const amt = Number(document.getElementById("el_amt").value||0);
-    const rate = Number(document.getElementById("el_rt").value||24);
-    const weeks = Math.max(1, Number(document.getElementById("el_ten").value||52));
-    const payable = Math.round(amt + amt*(rate/100)*(weeks/52));
-    const emi = Math.round(payable/weeks);
-    const ok = await updateRow("loans", id, {
-      principal_amount: amt, interest_rate: rate, tenure_weeks: weeks,
-      total_payable: payable, emi_amount: emi,
+    if (!hasActionPerm("can_edit")) return toast("Permission Denied: Edit access required.", "error");
+    const l = DB.loans.find(x => x.id === id);
+    if (!l) return;
+    const amt = Number(document.getElementById("el_amt").value || 0);
+    const rate = Number(document.getElementById("el_rt").value || 24);
+    const emis = Math.max(1, Number(document.getElementById("el_ten").value || 52));
+    const freqKey = document.getElementById("el_freq")?.value || "Weekly";
+    const prodName = document.getElementById("el_prod")?.value || l.loan_type;
+    const ch = calculateLoanChart(amt, rate, emis, freqKey, l.disbursement_date || todayISO(), 0);
+
+    saveLoanExt(l.loan_no, { product_name: prodName, repayment_frequency: ch.freq.key, frequency_days: ch.freq.days });
+
+    const baseUpd = {
+      principal_amount: amt, interest_rate: rate, tenure_weeks: emis,
+      total_payable: ch.totalPayable, emi_amount: ch.emi,
       staff_name: document.getElementById("el_stf").value,
       loan_purpose: document.getElementById("el_pur").value.trim(),
       status: document.getElementById("el_stat").value
-    });
-    if (ok) closeModal();
+    };
+    let res = await sb.from("loans").update({ ...baseUpd, product_name: prodName, repayment_frequency: ch.freq.key, frequency_days: ch.freq.days }).eq("id", id);
+    if (res.error && /(product_name|repayment_frequency|frequency_days|column)/i.test(res.error.message || "")) {
+      res = await sb.from("loans").update(baseUpd).eq("id", id);
+    }
+    if (res.error) return toast("Update failed: " + res.error.message, "error");
+    toast("Loan updated with new chart & frequency!", "success");
+    closeModal();
+    await refreshAllData();
   }
 
   // DAILY CLIENT-WISE COLLECTION SHEET PRINTING
@@ -5565,14 +6027,19 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <option value="ALL">ALL</option>
               ${DB.loan_products.map(p => `<option value="${esc(p.product_name)}">${esc(p.product_name)}</option>`).join("")}
             </select>
+            <select id="lc_freq" class="input" style="width:165px;padding:5px 8px;" onchange="filterLoanCharts()">
+              <option value="ALL">All Frequencies</option>
+              ${LOAN_FREQUENCIES.map(f => `<option value="${esc(f.key)}">${esc(f.label)}</option>`).join("")}
+            </select>
             <select id="lc_stat" class="input" style="width:100px;padding:5px 8px;" onchange="filterLoanCharts()">
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
               <option value="ALL">ALL</option>
             </select>
-            <div class="box-title" style="margin-left:8px;">Loan Charts</div>
+            <div class="box-title" style="margin-left:8px;">Loan Charts Master</div>
           </div>
           <div style="display:flex;gap:6px;">
+            <button class="btn btn-primary btn-sm" onclick="openLoanProductModal()">+ Add Product</button>
             <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('loan_charts', DB.loan_products)"><i class="fa-solid fa-download"></i> Download</button>
             <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
           </div>
@@ -5584,40 +6051,80 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
   function filterLoanCharts() {
     const prod = document.getElementById("lc_prod")?.value || "ALL";
+    const fq = document.getElementById("lc_freq")?.value || "ALL";
     const st = document.getElementById("lc_stat")?.value || "active";
-    const rows = DB.loan_products.filter(p => (prod === "ALL" || p.product_name === prod) && (st === "ALL" || (p.status || "active").toLowerCase() === st.toLowerCase()));
+    const rows = DB.loan_products.filter(p => {
+      const pf = getProductFrequency(p);
+      return (prod === "ALL" || p.product_name === prod) &&
+             (fq === "ALL" || pf.key === fq) &&
+             (st === "ALL" || (p.status || "active").toLowerCase() === st.toLowerCase());
+    });
     document.getElementById("lc_table_wrap").innerHTML = `
       <table class="data-table">
-        <thead><tr><th>ID</th><th>PRODUCT</th><th>LOAN</th><th>EMI</th><th>CYCLE</th><th>VIEW</th></tr></thead>
+        <thead><tr><th>ID</th><th>PRODUCT</th><th>EMI CYCLE</th><th>LOAN RANGE</th><th>NUM EMIs</th><th>RATE %</th><th>SAMPLE EMI (MIN AMT)</th><th>TOTAL PAYABLE</th><th>VIEW CHART</th></tr></thead>
         <tbody>
-          ${rows.length ? rows.map(p => `
-            <tr>
+          ${rows.length ? rows.map(p => {
+            const pf = getProductFrequency(p);
+            const sampleAmt = Number(p.min_amount || p.max_amount || 20000);
+            const emis = Number(p.tenure_weeks || pf.defaultEmis);
+            const rate = Number(p.interest_rate || 24);
+            const ch = calculateLoanChart(sampleAmt, rate, emis, pf.key, todayISO(), p.processing_fee || 1.5);
+            return `<tr>
               <td><b>${esc(p.product_code)}</b></td>
               <td><b>${esc(p.product_name)}</b></td>
-              <td>${fmtNum(p.max_amount || p.min_amount || 20000)}</td>
-              <td>${p.tenure_weeks || 26}</td>
-              <td>14</td>
-              <td><button class="btn btn-outline btn-sm" onclick="openLoanChartDetailModal(${p.id})" title="View Chart"><i class="fa-solid fa-magnifying-glass"></i></button></td>
-            </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No loan charts found. Add products under Loan Products first.</td></tr>`}
+              <td><span class="badge badge-success">${esc(pf.short)}</span></td>
+              <td>${fmtINR(p.min_amount || 10000)} – ${fmtINR(p.max_amount || 100000)}</td>
+              <td><b>${emis}</b></td>
+              <td>${rate}%</td>
+              <td style="color:var(--primary);font-weight:800;">${fmtINR(ch.emi)}</td>
+              <td><b>${fmtINR(ch.totalPayable)}</b></td>
+              <td><button class="btn btn-primary btn-sm" onclick="openLoanChartDetailModal(${p.id})" title="View Full Installment Chart"><i class="fa-solid fa-table-list"></i> View Chart</button></td>
+            </tr>`;
+          }).join("") : `<tr><td colspan="9" class="empty-state">No loan charts found. Click "+ Add Product" to create Daily, Weekly, Fourteen Days, or Monthly loan products.</td></tr>`}
         </tbody>
       </table>`;
   }
 
-  function openLoanChartDetailModal(id) {
+  function openLoanChartDetailModal(id, customAmt = null) {
     const p = DB.loan_products.find(x => x.id === id);
     if (!p) return;
-    const amt = Number(p.max_amount || 20000);
-    const emiCount = Number(p.tenure_weeks || 26);
+    const pf = getProductFrequency(p);
+    const amt = customAmt !== null ? Number(customAmt || 0) : Number(p.min_amount || p.max_amount || 20000);
+    const emis = Number(p.tenure_weeks || pf.defaultEmis);
     const rate = Number(p.interest_rate || 24);
-    const totalPay = Math.round(amt + amt * (rate / 100));
-    const emi = Math.round(totalPay / Math.max(1, emiCount));
-    openModal("Loan Chart — " + p.product_name, `
-      <div class="kpi-row">
-        <div class="kpi-mini"><small>Loan Amount</small><div>${fmtINR(amt)}</div></div>
-        <div class="kpi-mini"><small>EMIs</small><div>${emiCount}</div></div>
-        <div class="kpi-mini"><small>Installment</small><div style="color:var(--primary);">${fmtINR(emi)}</div></div>
-        <div class="kpi-mini"><small>Total Payable</small><div>${fmtINR(totalPay)}</div></div>
-      </div>`, `<button class="btn btn-outline" onclick="closeModal()">Close</button>`);
+    const ch = calculateLoanChart(amt, rate, emis, pf.key, todayISO(), p.processing_fee || 1.5);
+
+    openModal(`Loan Chart — ${p.product_name} (${pf.label})`, `
+      <div class="no-print" style="display:flex;gap:10px;align-items:flex-end;margin-bottom:12px;background:#F0F9FF;border:1px solid var(--primary-border);padding:10px 12px;border-radius:8px;flex-wrap:wrap;">
+        <div class="form-group" style="min-width:190px;">
+          <label>Enter Loan Amount (₹) to Preview Chart</label>
+          <input type="number" id="lcd_amt" class="input" value="${amt}" />
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openLoanChartDetailModal(${p.id}, document.getElementById('lcd_amt').value)">Recalculate Chart</button>
+        <div style="font-size:11.5px;color:var(--muted);margin-left:auto;">Allowed: <b>${fmtINR(p.min_amount||10000)} – ${fmtINR(p.max_amount||100000)}</b></div>
+      </div>
+
+      <div id="loanChartPrintArea" style="background:#fff;border:1.5px solid #0078D4;border-radius:8px;padding:12px;">
+        <div style="text-align:center;border-bottom:2px solid #0078D4;padding-bottom:8px;margin-bottom:10px;">
+          <h3 style="color:#003B7A;font-size:16px;">AVS PRAGATI MICRO CREDIT — LOAN REPAYMENT CHART</h3>
+          <div style="font-size:11.5px;color:#475569;">Product: <b>${esc(p.product_code)} — ${esc(p.product_name)}</b> | Frequency: <b>${esc(pf.label)}</b> | Rate: <b>${rate}% p.a.</b></div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-mini"><small>Principal</small><div>${fmtINR(ch.amt)}</div></div>
+          <div class="kpi-mini"><small>Total Interest</small><div style="color:#B45309;">${fmtINR(ch.totalInterest)}</div></div>
+          <div class="kpi-mini"><small>Total Payable</small><div>${fmtINR(ch.totalPayable)}</div></div>
+          <div class="kpi-mini"><small>${esc(pf.key)} EMI (${ch.count})</small><div style="color:var(--primary);">${fmtINR(ch.emi)}</div></div>
+        </div>
+        <div class="table-wrap" style="max-height:330px;overflow-y:auto;">
+          <table class="data-table" style="font-size:11.5px;">
+            <thead><tr><th>EMI #</th><th>DUE DATE</th><th>CYCLE</th><th>PRINCIPAL</th><th>INTEREST</th><th>TOTAL EMI</th><th>BALANCE</th></tr></thead>
+            <tbody>
+              ${ch.rows.map(r => `<tr><td><b>#${r.no}</b></td><td>${esc(r.date.split('-').reverse().join('/'))}</td><td>${esc(pf.short)}</td><td>${fmtINR(r.pr)}</td><td>${fmtINR(r.intr)}</td><td style="color:var(--primary);font-weight:800;">${fmtINR(r.emi)}</td><td><b>${fmtINR(r.balance)}</b></td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print Chart</button>`, true);
   }
 
   function renderConsumerProducts(root) {
@@ -7832,8 +8339,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const totOut = Math.max(0, Number(l.total_payable || l.principal_amount || 0) - paid);
     const intOut = Math.max(0, totOut - pOut);
 
-    const expObj = new Date(disbISO);
-    expObj.setDate(expObj.getDate() + weeks * 14);
+    const freqMeta = getLoanFrequency(l);
+    const expObj = addFreqStep(new Date(disbISO), weeks, freqMeta);
     const expCloserISO = expObj.toISOString().split("T")[0];
 
     const colls = DB.collections.filter(c => c.loan_no === l.loan_no).sort((a, b) => (b.collection_date || "").localeCompare(a.collection_date || ""));
@@ -7843,12 +8350,13 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const payDpd = Math.max(0, Math.round((todayDt - lastPayDt) / (1000 * 60 * 60 * 24)));
     const overDays = Math.max(0, Math.round((todayDt - new Date(expCloserISO)) / (1000 * 60 * 60 * 24)));
 
-    const pObj = DB.loan_products.find(p => p.product_name === l.loan_type || p.loan_type === l.loan_type);
-    const prodName = pObj ? pObj.product_name : (l.loan_type || "Group Loan");
+    const extProdName = getLoanProductDisplay(l);
+    const pObj = DB.loan_products.find(p => p.product_name === extProdName || p.product_name === l.loan_type || p.loan_type === l.loan_type);
+    const prodName = extProdName || (pObj ? pObj.product_name : (l.loan_type || "Group Loan"));
     const prodCode = pObj ? pObj.product_code : ("AV" + weeks);
     const lastSettleAmt = colls.length ? Number(colls[0].amount_paid || 0) : paid;
 
-    return { disbISO, weeks, emi, paid, cEmi, pOut, intOut, totOut, expCloserISO, lastPayISO, payDpd, overDays, prodName, prodCode, lastSettleAmt };
+    return { disbISO, weeks, emi, paid, cEmi, pOut, intOut, totOut, expCloserISO, lastPayISO, payDpd, overDays, prodName, prodCode, lastSettleAmt, freqMeta };
   }
 
   // --- 22A. LAST REPAYMENT AGING (Screenshot 52) ---
@@ -9747,7 +10255,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const todayDt = new Date(todayISO());
     const disbDt = new Date(meta.disbISO);
     const daysElapsed = Math.max(0, Math.round((todayDt - disbDt) / (1000 * 60 * 60 * 24)));
-    const intervalDays = meta.weeks <= 30 ? 14 : 7;
+    const intervalDays = meta.freqMeta ? meta.freqMeta.days : (meta.weeks <= 30 ? 14 : 7);
     const expEmi = Math.min(meta.weeks, Math.max(0, Math.floor(daysElapsed / intervalDays)));
     const missedEmis = Math.max(0, expEmi - meta.cEmi);
 
@@ -10361,7 +10869,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     { key: "accounts",    label: "Accounts & Day Book",           icon: "fa-calculator",           desc: "General Ledger, Income & Expense Vouchers" },
     { key: "banking",     label: "Banking & IFSC Search",         icon: "fa-building-columns",     desc: "Company Bank A/c, Deposits, Banking Reports" },
     { key: "approvals",   label: "Approvals & Authorizations",    icon: "fa-stamp",                desc: "Loan Approvals, KYC Verification Queue" },
-    { key: "management",  label: "Management & General Master",   icon: "fa-table-cells",          desc: "Branches, Loan Products, Funders, SMS, Notices" },
+    { key: "management",  label: "Management & General Master",   icon: "fa-table-cells",          desc: "Loan Products, Loan Charts, Funders, SMS, Notices (Branches Master: Admin Only)" },
     { key: "hr",          label: "HR & Payroll",                  icon: "fa-id-badge",             desc: "Employee Master, Staff Mapping, Salary, Advances" },
     { key: "insurance",   label: "Insurance & Hospi Cash",        icon: "fa-shield-heart",         desc: "Policies, Hospi Cash & Claimed Loan Clients" },
     { key: "advance",     label: "Advance MIS & Audit",           icon: "fa-layer-group",          desc: "Company Summary, Performance & Audit Reports" },
@@ -10417,7 +10925,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
   const VIEW_TO_MODULE = {
     dashboard: "dashboard",
-    branches: "management",
+    branches: "__ADMIN_ONLY__",
     centers: "centers",
     center_report: "centers",
     members: "enrollment",
@@ -10631,7 +11139,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   function renderAccessDenied(root, viewName) {
     const req = VIEW_TO_MODULE[viewName] || "restricted";
     const modObj = ERP_MODULES.find(m => m.key === req);
-    const label = req === "__ADMIN_ONLY__" ? "Administrator Only" : (modObj ? modObj.label : req);
+    const label = viewName === "branches" ? "Branch Master (Administrator Only)" : (req === "__ADMIN_ONLY__" ? "Administrator Only" : (modObj ? modObj.label : req));
     const fallbackView = getDefaultAllowedView();
     root.innerHTML = `
       <div class="box" style="border:2px solid #FCA5A5;max-width:640px;margin:20px auto;">
@@ -11866,7 +12374,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     activeLoans.forEach(l => {
       const meta = getLoanRepaymentMeta(l);
       if (meta.totOut <= 0) return;
-      const intervalDays = meta.weeks <= 30 ? 14 : 7;
+      const intervalDays = meta.freqMeta ? meta.freqMeta.days : (meta.weeks <= 30 ? 14 : 7);
       const prRatio = Number(l.principal_amount || 0) / Math.max(1, Number(l.total_payable || l.principal_amount || 1));
       const remainingInstallments = Math.max(1, Math.min(26, Math.ceil(meta.totOut / Math.max(1, meta.emi))));
 
