@@ -435,6 +435,29 @@
       border: 1px solid #CBD5E1; border-radius: 8px; background: #FAFCFF; padding: 12px 14px;
     }
 
+  
+    /* ================= SPEED LOAN, PROPOSALS, APPROVAL & MEETING SHIFT ================= */
+    .erp-blue-banner {
+      background: linear-gradient(90deg, #001B5E 0%, #004BB5 55%, #00B4E6 100%);
+      color: #fff; padding: 11px 16px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-size: 14px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase;
+    }
+    .sld-tabs { display: flex; gap: 4px; border-bottom: 1px solid #CBD5E1; margin-bottom: 14px; }
+    .sld-tab {
+      padding: 8px 16px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0;
+      background: #F8FAFC; color: #475569; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .sld-tab.active { background: #FFFFFF; color: #0F233A; border-color: #CBD5E1; border-top: 2.5px solid #0078D4; margin-bottom: -1px; }
+    .sld-new-badge { background: #DC2626; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 3px; }
+    .sld-gold-bar {
+      background: linear-gradient(90deg, #FDE68A 0%, #F59E0B 45%, #FDE68A 100%);
+      color: #0F233A; font-size: 12px; font-weight: 800; padding: 6px 10px; border-radius: 3px; margin-bottom: 10px;
+    }
+    .sld-disb-grid { display: grid; grid-template-columns: 2.2fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .sld-disb-grid { grid-template-columns: 1fr; } }
+    .sld-other-card { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 13px; }
+
   </style>
 </head>
 <body>
@@ -558,6 +581,7 @@
           <button onclick="openView('client_daily_ledger')">CLIENT DAILY LEDGER</button>
           <button onclick="openView('daily_activity', 'SEND DCR')">SEND DCR</button>
           <button onclick="openView('npa', 'ARREAR COLLECTION')">ARREAR COLLECTION</button>
+          <button onclick="openView('meeting_shift')">MEETING SHIFT (FESTIVAL)</button>
           <button onclick="openView('day_cycle', 'DAY INITIALIZATION')">DAY INITIALIZATION</button>
           <button onclick="openView('day_cycle', 'DAY CLOSE')">DAY CLOSE</button>
         </div>
@@ -673,6 +697,7 @@
             <button class="tn-link" onclick="openView('branch_daily_collection')">&gt; Collection</button>
             <button class="tn-link" onclick="openView('today_disbursement')">&gt; Disbursement</button>
             <button class="tn-link" onclick="openView('daily_activity', 'Transfer Meeting')">&gt; Transfer Meeting</button>
+            <button class="tn-link" onclick="openView('meeting_shift')">&gt; Meeting Shift (Festival)</button>
             <button class="tn-link" onclick="openView('daily_activity', 'Settlement')">&gt; Settlement</button>
             <div class="tn-div"></div>
             <button class="tn-link" onclick="openView('daily_activity', 'Client Attendance')">&gt; Client Attendance</button>
@@ -1454,6 +1479,7 @@
       case "company_profile": return renderCompanyProfile(root);
       case "adv_tool": return renderAdvTool(root, currentSub);
       case "partial_collection": return renderPartialCollection(root);
+      case "meeting_shift": return renderMeetingShift(root);
       case "day_cycle": return renderDayCycle(root, currentSub);
       case "sms_sender": return renderSmsSender(root);
       case "utilization_master": return renderUtilizationMaster(root);
@@ -3561,6 +3587,52 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     return dt;
   }
 
+
+  function getLoanChartAmountsForProduct(prodObj) {
+    const minA = Math.max(1000, Number(prodObj?.min_amount || 10000));
+    const maxA = Math.max(minA, Number(prodObj?.max_amount || 100000));
+    const step = (maxA - minA) <= 20000 ? 2500 : (maxA <= 100000 ? 5000 : 10000);
+    const list = [];
+    for (let a = minA; a <= maxA && list.length < 30; a += step) {
+      list.push(a);
+    }
+    if (!list.includes(maxA)) list.push(maxA);
+    return list;
+  }
+
+  function buildLoanChartAmountOptions(prodObj, rate, emis, freqKey, selectedAmt = null) {
+    const slabs = getLoanChartAmountsForProduct(prodObj);
+    return slabs.map(a => {
+      const ch = calculateLoanChart(a, rate, emis, freqKey, todayISO(), prodObj?.processing_fee || 0);
+      return `<option value="${a}" ${Number(selectedAmt) === a ? 'selected' : ''}>${fmtINR(a)} — EMI: ${fmtINR(ch.emi)} × ${ch.count} (Payable: ${fmtINR(ch.totalPayable)})</option>`;
+    }).join("") + `<option value="CUSTOM" ${selectedAmt && !slabs.includes(Number(selectedAmt)) ? 'selected' : ''}>-- Custom Amount --</option>`;
+  }
+
+  function applyMeetingShiftDate(origISO, branchName = "", centerName = "", memberName = "") {
+    const shifts = getMeetingShiftsList();
+    if (!shifts.length || !origISO) return { date: origISO, shifted: false, reason: "", origDate: origISO };
+    const match = shifts.find(s =>
+      s.original_date === origISO &&
+      (s.branch_name === "ALL" || !s.branch_name || s.branch_name === branchName) &&
+      (s.center_name === "ALL" || !s.center_name || s.center_name === centerName) &&
+      (s.member_name === "ALL" || !s.member_name || s.member_name === memberName)
+    );
+    if (!match) return { date: origISO, shifted: false, reason: "", origDate: origISO };
+    return { date: match.shifted_date, shifted: true, reason: match.reason || "Festival", origDate: origISO };
+  }
+
+  function getMeetingShiftsList() {
+    let localList = [];
+    try { localList = JSON.parse(localStorage.getItem("avs_meeting_shifts_v1") || "[]"); }
+    catch (e) { localList = []; }
+    if (!Array.isArray(localList)) localList = [];
+    return localList;
+  }
+
+  function saveMeetingShiftsList(list) {
+    localStorage.setItem("avs_meeting_shifts_v1", JSON.stringify(list || []));
+  }
+
   function calculateLoanChart(principal, interestRate, numInstallments, freqKey, startDateISO = "", procFeePct = 0) {
     const amt = Math.max(0, Number(principal || 0));
     const rate = Math.max(0, Number(interestRate || 0));
@@ -3774,21 +3846,79 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderLoans(root) {
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-file-invoice-dollar"></i> Loans &amp; Disbursements (${DB.loans.length})</div>
-      <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('loans',DB.loans)">Export CSV</button><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan Proposal</button></div></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Loan Product &amp; Cycle</th><th>Principal</th><th>EMI</th><th>Payable</th><th>Paid</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        ${DB.loans.length ? DB.loans.map(l => {
-          const lf = getLoanFrequency(l);
-          const pDisp = getLoanProductDisplay(l);
-          return `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td><b>${esc(pDisp)}</b><br><span class="badge badge-orange" style="font-size:10px;">${esc(lf.short)} • ${l.tenure_weeks||lf.defaultEmis} EMI</span></td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td>${fmtINR(l.total_payable)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td><td><span class="badge ${l.status==='Active'?'badge-success':l.status==='Pending Approval'?'badge-warning':'badge-danger'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">
-  <button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')" title="Passbook & Loan Chart"><i class="fa-solid fa-print"></i></button>
-  <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'f2', '${esc(l.loan_no)}', true)" title="Print Loan Proposal (Format 2)"><i class="fa-solid fa-file-pdf"></i></button>
-  <button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit Loan"><i class="fa-solid fa-pen"></i></button>
-  ${l.status==='Pending Approval'?`<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>`:''}
-  <button class="btn btn-danger btn-sm" onclick="deleteRow('loans',${l.id})" title="Delete Loan"><i class="fa-solid fa-trash"></i></button>
-</td></tr>`;
-        }).join("") : `<tr><td colspan="10" class="empty-state">No loans created yet. Click "+ New Loan Proposal".</td></tr>`}
-      </tbody></table></div></div>`;
+    root.innerHTML = `
+      <div class="box">
+        <div class="erp-blue-banner">
+          <span>NEW LOAN PROPOSALS</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="exportCSV('loan_proposals', DB.loans)"><i class="fa-solid fa-download"></i> Export</button>
+            <button class="btn btn-sm" style="background:#FFFFFF;color:#0078D4;font-weight:800;" onclick="openLoanModal()"><i class="fa-solid fa-circle-plus"></i> Add New</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+            <div class="form-group" style="min-width:210px;">
+              <label>Branch Name</label>
+              <select id="nlp_br" class="input" onchange="filterNewLoanProposals()">
+                <option value="ALL">--SELECT--</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group" style="min-width:300px;flex:1;max-width:420px;">
+              <label>Name</label>
+              <div style="display:flex;gap:6px;">
+                <input id="nlp_q" class="input" placeholder="Name.." onkeydown="if(event.key==='Enter') filterNewLoanProposals()" oninput="filterNewLoanProposals()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 18px;" onclick="filterNewLoanProposals()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="nlp_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterNewLoanProposals();
+  }
+
+  function filterNewLoanProposals() {
+    const br = document.getElementById("nlp_br")?.value || "ALL";
+    const q = (document.getElementById("nlp_q")?.value || "").trim().toLowerCase();
+    const rows = DB.loans.filter(l =>
+      (br === "ALL" || l.branch_name === br) &&
+      (!q || `${l.loan_no || ""} ${l.member_name || ""} ${l.center_name || ""}`.toLowerCase().includes(q))
+    );
+    const wrap = document.getElementById("nlp_table_wrap");
+    if (!wrap) return;
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Loan Product &amp; Cycle</th><th>Principal</th><th>EMI</th><th>Payable</th><th>Paid</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${rows.map(l => {
+            const lf = getLoanFrequency(l);
+            const pDisp = getLoanProductDisplay(l);
+            return `<tr>
+              <td><b>${esc(l.loan_no)}</b></td>
+              <td><b>${esc(l.member_name)}</b></td>
+              <td>${esc(l.branch_name)} / ${esc(l.center_name)}</td>
+              <td><b>${esc(pDisp)}</b><br><span class="badge badge-orange" style="font-size:10px;">${esc(lf.short)} • ${l.tenure_weeks||lf.defaultEmis} EMI</span></td>
+              <td><b>${fmtINR(l.principal_amount)}</b></td>
+              <td>${fmtINR(l.emi_amount)}</td>
+              <td>${fmtINR(l.total_payable)}</td>
+              <td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td>
+              <td><span class="badge ${l.status==='Active'?'badge-success':l.status==='Pending Approval'?'badge-warning':'badge-danger'}">${esc(l.status)}</span></td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')" title="Passbook &amp; Loan Chart"><i class="fa-solid fa-print"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'f2', '${esc(l.loan_no)}', true)" title="Print Loan Proposal (Format 2)"><i class="fa-solid fa-file-pdf"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit Loan"><i class="fa-solid fa-pen"></i></button>
+                ${l.status==='Pending Approval'?`<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>`:''}
+                <button class="btn btn-danger btn-sm" onclick="deleteRow('loans',${l.id})" title="Delete Loan"><i class="fa-solid fa-trash"></i></button>
+              </td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
   }
 
   function openLoanModal() {
@@ -3843,8 +3973,12 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
             <select id="f_ltp" class="input">${["Group Loan","Personal Loan","Business Loan","Hardware / Consumer"].map(t => `<option ${initType===t?'selected':''}>${t}</option>`).join("")}</select>
           </div>
         </div>
-        <div class="form-grid" style="grid-template-columns:repeat(5, 1fr);gap:10px;margin-top:10px;">
-          <div class="form-group"><label>Principal (₹) *</label><input type="number" id="f_lamt" class="input" value="${initAmt}" oninput="updateLoanProposalChart()"></div>
+        <div class="form-grid" style="grid-template-columns:repeat(6, 1fr);gap:10px;margin-top:10px;">
+          <div class="form-group" style="grid-column:span 2;">
+            <label>Loan Amount / Principal (From Loan Chart) *</label>
+            <select id="f_lchart_amt" class="input" onchange="onLoanProposalChartAmtChange()"></select>
+            <input type="number" id="f_lamt" class="input hidden" style="margin-top:5px;" value="${initAmt}" placeholder="Enter custom amount" oninput="updateLoanProposalChart()">
+          </div>
           <div class="form-group"><label>Interest Rate (% p.a.)</label><input type="number" step="0.1" id="f_lrt" class="input" value="${initRate}" oninput="updateLoanProposalChart()"></div>
           <div class="form-group"><label>Total EMIs *</label><input type="number" id="f_lten" class="input" value="${initEmis}" oninput="updateLoanProposalChart()"></div>
           <div class="form-group"><label>Proc. Fee (%)</label><input type="number" step="0.1" id="f_lpf" class="input" value="${initProc}" oninput="updateLoanProposalChart()"></div>
@@ -3893,10 +4027,35 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
         const minA = Number(p.min_amount || 10000);
         const maxA = Number(p.max_amount || 100000);
         if (curAmt < minA || curAmt > maxA) document.getElementById("f_lamt").value = minA;
+        const chartSel = document.getElementById("f_lchart_amt");
+        if (chartSel) {
+          chartSel.innerHTML = buildLoanChartAmountOptions(p, Number(p.interest_rate ?? 24), Number(p.tenure_weeks || pf.defaultEmis), pf.key, document.getElementById("f_lamt").value);
+          document.getElementById("f_lamt").classList.add("hidden");
+        }
         if (rangeEl) rangeEl.textContent = `Allowed: ${fmtINR(minA)} – ${fmtINR(maxA)} | Cycle: ${pf.label}`;
       }
-    } else if (rangeEl) {
-      rangeEl.textContent = "Manual / Custom Loan Settings";
+    } else {
+      const chartSel = document.getElementById("f_lchart_amt");
+      if (chartSel) {
+        const rate = Number(document.getElementById("f_lrt")?.value || 24);
+        const emis = Number(document.getElementById("f_lten")?.value || 52);
+        const fk = document.getElementById("f_lfreq")?.value || "Weekly";
+        chartSel.innerHTML = buildLoanChartAmountOptions({ min_amount: 10000, max_amount: 100000, processing_fee: 1.5 }, rate, emis, fk, document.getElementById("f_lamt").value);
+      }
+      if (rangeEl) rangeEl.textContent = "Manual / Custom Loan Settings";
+    }
+    onLoanProposalChartAmtChange();
+  }
+
+  function onLoanProposalChartAmtChange() {
+    const sel = document.getElementById("f_lchart_amt");
+    const inp = document.getElementById("f_lamt");
+    if (!sel || !inp) return;
+    if (sel.value === "CUSTOM") {
+      inp.classList.remove("hidden");
+    } else {
+      inp.value = Number(sel.value || 0);
+      inp.classList.add("hidden");
     }
     updateLoanProposalChart();
   }
@@ -4074,10 +4233,12 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     let nextDueDateStr = "Completed";
     for (let i = 1; i <= weeks; i++) {
       const dt = addFreqStep(startDate, i, loanFreq);
-      const dtStr = dt.toISOString().split("T")[0];
+      const rawISO = dt.toISOString().split("T")[0];
+      const sh = applyMeetingShiftDate(rawISO, loan.branch_name, loan.center_name, loan.member_name);
+      const dtStr = sh.shifted ? `${sh.date} (Shifted: ${sh.reason})` : rawISO;
       const isPaid = i <= paidCount;
-      if (!isPaid && nextDueDateStr === "Completed") nextDueDateStr = dtStr;
-      scheduleRows.push({ no: i, date: dtStr, pr: prPerEmi, intr: intPerEmi, emi, status: isPaid ? "Paid" : "Upcoming" });
+      if (!isPaid && nextDueDateStr === "Completed") nextDueDateStr = sh.date;
+      scheduleRows.push({ no: i, date: dtStr, pr: prPerEmi, intr: intPerEmi, emi, status: isPaid ? "Paid" : (sh.shifted ? "Shifted" : "Upcoming") });
     }
     const upcomingOnly = scheduleRows.filter(r => r.status === "Upcoming").slice(0, 16);
 
@@ -4302,17 +4463,81 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderApprovals(root) {
-    const pLoans = DB.loans.filter(l => l.status === "Pending Approval");
     const pKyc = DB.members.filter(m => m.kyc_status === "Pending");
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-stamp"></i> Pending Loan Approvals (${pLoans.length})</div></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Type</th><th>Amount</th><th>Action</th></tr></thead><tbody>
-        ${pLoans.length ? pLoans.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.loan_type)}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'f3', '${esc(l.loan_no)}', true)" title="Print Approval Letter (Format 3)"><i class="fa-solid fa-print"></i> Approval Form</button> <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button> <button class="btn btn-danger btn-sm" onclick="updateRow('loans',${l.id},{status:'Rejected'})">Reject</button></td></tr>`).join("") : `<tr><td colspan="5" class="empty-state">No pending loan approvals.</td></tr>`}
-      </tbody></table></div></div>
-      <div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-id-card"></i> Pending KYC Approvals (${pKyc.length})</div></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Client</th><th>Aadhaar</th><th>Action</th></tr></thead><tbody>
-        ${pKyc.length ? pKyc.map(m => `<tr><td><b>${esc(m.member_code)}</b></td><td>${esc(m.full_name)}</td><td>${esc(m.aadhaar_no)}</td><td><button class="btn btn-success btn-sm" onclick="updateRow('members',${m.id},{kyc_status:'Verified'})">Verify</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty-state">All KYCs verified.</td></tr>`}
-      </tbody></table></div></div>`;
+    root.innerHTML = `
+      <div class="box">
+        <div class="erp-blue-banner">
+          <span>PENDING APPROVAL</span>
+          <span style="font-size:11.5px;background:rgba(255,255,255,0.2);padding:3px 10px;border-radius:999px;">Loan &amp; KYC Queue</span>
+        </div>
+        <div class="box-body">
+          <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+            <div class="form-group" style="min-width:210px;">
+              <label>Branch Name</label>
+              <select id="pa_br" class="input" onchange="filterPendingApprovals()">
+                <option value="ALL">ALL BRANCHES</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group" style="min-width:300px;flex:1;max-width:440px;">
+              <label>Name</label>
+              <div style="display:flex;gap:6px;">
+                <input id="pa_q" class="input" placeholder="Client Name.." onkeydown="if(event.key==='Enter') filterPendingApprovals()" oninput="filterPendingApprovals()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;white-space:nowrap;" onclick="document.getElementById('pa_br').value='ALL';document.getElementById('pa_q').value='';filterPendingApprovals();">All Pending</button>
+              </div>
+            </div>
+          </div>
+          <div id="pa_loans_wrap" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="box-head"><div class="box-title"><i class="fa-solid fa-id-card"></i> Pending KYC Approvals (${pKyc.length})</div></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Client</th><th>Branch / Center</th><th>Aadhaar</th><th>Action</th></tr></thead><tbody>
+          ${pKyc.length ? pKyc.map(m => `<tr><td><b>${esc(m.member_code)}</b></td><td><b>${esc(m.full_name)}</b></td><td>${esc(m.branch_name)} / ${esc(m.center_name)}</td><td>${esc(m.aadhaar_no || '-')}</td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="openKycApprovalModal(${m.id})">View Docs</button> <button class="btn btn-success btn-sm" onclick="updateRow('members',${m.id},{kyc_status:'Verified'})">Verify</button></td></tr>`).join("") : `<tr><td colspan="5" class="empty-state">All KYCs verified.</td></tr>`}
+        </tbody></table></div>
+      </div>`;
+    filterPendingApprovals();
   }
+
+  function filterPendingApprovals() {
+    const br = document.getElementById("pa_br")?.value || "ALL";
+    const q = (document.getElementById("pa_q")?.value || "").trim().toLowerCase();
+    const pLoans = DB.loans.filter(l =>
+      l.status === "Pending Approval" &&
+      (br === "ALL" || l.branch_name === br) &&
+      (!q || `${l.loan_no || ""} ${l.member_name || ""} ${l.center_name || ""}`.toLowerCase().includes(q))
+    );
+    const wrap = document.getElementById("pa_loans_wrap");
+    if (!wrap) return;
+    if (!pLoans.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:7px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Product &amp; Cycle</th><th>Amount</th><th>EMI</th><th>Action</th></tr></thead>
+        <tbody>
+          ${pLoans.map(l => {
+            const lf = getLoanFrequency(l);
+            return `<tr>
+              <td><b>${esc(l.loan_no)}</b></td>
+              <td><b>${esc(l.member_name)}</b></td>
+              <td>${esc(l.branch_name)} / ${esc(l.center_name)}</td>
+              <td>${esc(getLoanProductDisplay(l))} <span class="badge badge-orange" style="font-size:10px;">${esc(lf.short)}</span></td>
+              <td><b>${fmtINR(l.principal_amount)}</b></td>
+              <td>${fmtINR(l.emi_amount)}</td>
+              <td style="white-space:nowrap;">
+                <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'f3', '${esc(l.loan_no)}', true)" title="Print Approval Letter (Format 3)"><i class="fa-solid fa-print"></i> Approval Form</button>
+                <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>
+                <button class="btn btn-danger btn-sm" onclick="updateRow('loans',${l.id},{status:'Rejected'})">Reject</button>
+              </td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
+  }
+
   async function approveLoan(id) {
     if (!hasActionPerm("can_approve")) return toast("Permission Denied: Only authorized staff with Approve access can approve loans.", "error");
     const l = DB.loans.find(x => x.id === id);
@@ -5829,6 +6054,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   function renderGroupLoanAction(root, actionTitle) {
+    if (actionTitle === "SPEED LOAN DISBURSE") return renderSpeedLoanDisburse(root);
     let rows = DB.loans;
     if (actionTitle === "PROPOSAL REVISE") rows = DB.loans.filter(l => l.status === "Pending Approval");
     if (actionTitle === "BANK NEFT REQUEST" || actionTitle === "BANK DISBURSEMENT" || actionTitle === "CASH DISBURSEMENT" || actionTitle === "SPEED LOAN DISBURSE") {
@@ -11488,6 +11714,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     company_profile: "settings",
     adv_tool: "settings",
     partial_collection: "collections",
+    meeting_shift: "collections",
     day_cycle: "collections",
     sms_sender: "management",
     utilization_master: "management",
@@ -14957,6 +15184,546 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       toast(`Ledger Re-Generated successfully for ${loan.loan_no}!`, "success");
       await refreshAllData();
     }
+  }
+
+
+  // =========================================================================
+  // 29. GROUP LOAN — SPEED LOAN DISBURSEMENT SYSTEM (SCREENSHOTS 98, 99, 100, 101)
+  // =========================================================================
+  function renderSpeedLoanDisburse(root) {
+    const selBr = window._sldBr || "";
+    const selCtr = window._sldCtr || "";
+    const selMemId = window._sldMemId || "";
+    const activeTab = window._sldTab || "disb";
+
+    const ctrs = DB.centers.filter(c => !selBr || c.branch_name === selBr);
+    const mems = DB.members.filter(m => (!selBr || m.branch_name === selBr) && (!selCtr || m.center_name === selCtr));
+    const mem = selMemId ? DB.members.find(m => String(m.id) === String(selMemId)) : null;
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="erp-blue-banner">
+          <span>SPEED LOAN DISBURSEMENT SYSTEM</span>
+          <span style="font-size:11px;opacity:0.9;">Direct Proposal + Instant Disbursement</span>
+        </div>
+        <div class="box-body">
+          <!-- 3 CASCADING DROPDOWNS -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:14px;margin-bottom:16px;">
+            <div class="form-group">
+              <label>Branches</label>
+              <select id="sld_br" class="input" onchange="window._sldBr=this.value;window._sldCtr='';window._sldMemId='';renderSpeedLoanDisburse(document.getElementById('mainView'));">
+                <option value="">--SELECT BRANCH--</option>
+                ${DB.branches.map(b => `<option value="${esc(b.branch_name)}" ${b.branch_name === selBr ? 'selected' : ''}>${esc(b.branch_code ? b.branch_code + '-' + b.branch_name : b.branch_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers</label>
+              <select id="sld_ctr" class="input" onchange="window._sldCtr=this.value;window._sldMemId='';renderSpeedLoanDisburse(document.getElementById('mainView'));">
+                <option value="">--SELECT CENTER--</option>
+                ${ctrs.map(c => `<option value="${esc(c.center_name)}" ${c.center_name === selCtr ? 'selected' : ''}>${esc(c.center_code ? c.center_code + ' - ' + c.center_name : c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Client ID</label>
+              <select id="sld_cli" class="input" onchange="window._sldMemId=this.value;renderSpeedLoanDisburse(document.getElementById('mainView'));">
+                <option value="">--SELECT CLIENT--</option>
+                ${mems.map((m, i) => `<option value="${m.id}" ${String(m.id) === String(selMemId) ? 'selected' : ''}>${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <!-- TABS -->
+          <div class="sld-tabs">
+            <button type="button" class="sld-tab ${activeTab === 'disb' ? 'active' : ''}" onclick="window._sldTab='disb';renderSpeedLoanDisburse(document.getElementById('mainView'));">
+              <i class="fa-solid fa-square-plus" style="color:#16A34A;"></i> Disbursement
+            </button>
+            <button type="button" class="sld-tab ${activeTab === 'adv' ? 'active' : ''}" onclick="window._sldTab='adv';renderSpeedLoanDisburse(document.getElementById('mainView'));">
+              <i class="fa-solid fa-user-check" style="color:#DC2626;"></i> Advance Info <span class="sld-new-badge">NEW</span>
+            </button>
+          </div>
+
+          <div id="sld_tab_body"></div>
+        </div>
+      </div>`;
+
+    if (activeTab === "adv") renderSpeedLoanAdvanceTab(mem);
+    else renderSpeedLoanDisbTab(mem);
+  }
+
+  function renderSpeedLoanDisbTab(mem) {
+    const body = document.getElementById("sld_tab_body");
+    if (!body) return;
+    const activeProds = DB.loan_products.filter(p => (p.status || "active").toLowerCase() === "active");
+    const memLabel = mem ? `${mem.full_name}${mem.guardian_name ? ' W/O ' + mem.guardian_name : ''}` : "";
+    const purpList = getLoanPurposes();
+    const firstEmiDefault = (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().split("T")[0]; })();
+    const consumerProds = DB.loan_products.filter(p => (p.loan_type || "").toLowerCase().includes("hardware") || (p.loan_type || "").toLowerCase().includes("consumer"));
+
+    body.innerHTML = `
+      <div style="font-size:13px;color:#334155;margin-bottom:14px;">
+        New Loan Disbursement for : <b style="color:#003B7A;font-style:italic;">${esc(memLabel || 'Select a client above')}</b>
+      </div>
+
+      <div class="sld-disb-grid">
+        <!-- LEFT 3-COLUMN DISBURSEMENT FORM -->
+        <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);gap:12px;">
+          <div class="form-group">
+            <label>Loan Date</label>
+            <input type="date" id="sld_date" class="input" value="${todayISO()}" onchange="onSldProductOrAmtChange()" />
+          </div>
+          <div class="form-group">
+            <label>Loan Products</label>
+            <select id="sld_prod" class="input" onchange="onSldProductChange()">
+              <option value="">--SELECT--</option>
+              ${activeProds.map(p => `<option value="${p.id}">${esc(p.product_code)} — ${esc(p.product_name)} (${esc(getProductFrequency(p).short)})</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Loan Amount <a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openSldLoanChartPreview()">(View Chart)</a></label>
+            <select id="sld_amt" class="input" onchange="onSldProductOrAmtChange()">
+              <option value="">--SELECT PRODUCT FIRST--</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Loan Fee</label>
+            <input type="number" id="sld_fee" class="input" placeholder="Auto LPF" value="0" oninput="document.getElementById('sld_gst').value=(Number(this.value||0)*0.18).toFixed(2)" />
+          </div>
+          <div class="form-group">
+            <label>Funding by</label>
+            <select id="sld_funder" class="input">
+              <option value="AVS : SELF">${esc(getCompanyProfile().short_code || 'AVS')} : SELF</option>
+              ${DB.funding_agencies.map(f => `<option value="${esc(f.agency_name)}">${esc(f.agency_name)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Policy</label>
+            <select id="sld_policy" class="input" onchange="onSldProductOrAmtChange()">
+              <option value="Double">Double</option>
+              <option value="Single">Single</option>
+              <option value="None">None</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Inc. Fee</label>
+            <input type="number" id="sld_inc_fee" class="input" value="0" />
+          </div>
+          <div class="form-group">
+            <label>GST</label>
+            <input type="number" step="0.01" id="sld_gst" class="input" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Utilization</label>
+            <select id="sld_util" class="input">
+              <option value="">--SELECT--</option>
+              ${purpList.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>First Installment Date</label>
+            <input type="date" id="sld_first_emi" class="input" value="${firstEmiDefault}" />
+          </div>
+          <div class="form-group">
+            <label>No of Emi collected till</label>
+            <input type="number" id="sld_coll_till" class="input" value="0" placeholder="Enter Num Installment Collected" />
+          </div>
+          <div class="form-group">
+            <label>Payment Mode</label>
+            <select id="sld_mode" class="input">
+              <option value="CASH">CASH</option>
+              <option value="BANK / NEFT">BANK / NEFT</option>
+              <option value="UPI">UPI</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- RIGHT SIDE: OTHER'S INFO CARD -->
+        <div class="sld-other-card">
+          <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:12px;border-bottom:1px solid #CBD5E1;padding-bottom:6px;">Other's Info</div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Schedule Recurring</label>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" id="sld_rec" class="input" placeholder="enter Recurring amount" value="0" />
+              <span style="font-weight:800;color:#475569;">₹</span>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>Bank Name</label>
+            <select id="sld_bank" class="input">
+              <option value="None">None</option>
+              ${[...new Set(DB.banking.map(b => b.bank_name).filter(Boolean))].map(bn => `<option value="${esc(bn)}">${esc(bn)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:14px;">
+            <label>Cross Sale Products</label>
+            <select id="sld_cross" class="input">
+              <option value="None">None</option>
+              ${consumerProds.map(p => `<option value="${esc(p.product_name)}">${esc(p.product_name)}</option>`).join("")}
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;" onclick="executeSpeedLoanDisburse()">
+            <i class="fa-solid fa-bolt"></i> Save &amp; Disburse
+          </button>
+        </div>
+      </div>`;
+  }
+
+  function onSldProductChange() {
+    const pid = document.getElementById("sld_prod")?.value || "";
+    const amtSel = document.getElementById("sld_amt");
+    if (!amtSel) return;
+    const p = DB.loan_products.find(x => String(x.id) === String(pid));
+    if (!p) {
+      amtSel.innerHTML = `<option value="">--SELECT PRODUCT FIRST--</option>`;
+      return;
+    }
+    const pf = getProductFrequency(p);
+    const slabs = getLoanChartAmountsForProduct(p);
+    amtSel.innerHTML = slabs.map(a => {
+      const ch = calculateLoanChart(a, Number(p.interest_rate || 24), Number(p.tenure_weeks || pf.defaultEmis), pf.key, todayISO(), p.processing_fee || 1.5);
+      return `<option value="${a}">${fmtINR(a)} (EMI: ${fmtINR(ch.emi)} × ${ch.count})</option>`;
+    }).join("");
+    onSldProductOrAmtChange();
+  }
+
+  function onSldProductOrAmtChange() {
+    const pid = document.getElementById("sld_prod")?.value || "";
+    const p = DB.loan_products.find(x => String(x.id) === String(pid));
+    const amt = Number(document.getElementById("sld_amt")?.value || 0);
+    if (!p || !amt) return;
+    const lpf = Math.round(amt * (Number(p.processing_fee || 1.5) / 100));
+    const gst = (lpf * 0.18).toFixed(2);
+    const pol = document.getElementById("sld_policy")?.value || "Double";
+    const inc = pol === "Double" ? Math.round(amt * 0.02) : pol === "Single" ? Math.round(amt * 0.01) : 0;
+    const feeEl = document.getElementById("sld_fee");
+    const gstEl = document.getElementById("sld_gst");
+    const incEl = document.getElementById("sld_inc_fee");
+    if (feeEl) feeEl.value = lpf;
+    if (gstEl) gstEl.value = gst;
+    if (incEl) incEl.value = inc;
+
+    const pf = getProductFrequency(p);
+    const baseDt = document.getElementById("sld_date")?.value || todayISO();
+    const firstDt = addFreqStep(new Date(baseDt), 1, pf).toISOString().split("T")[0];
+    const feEl = document.getElementById("sld_first_emi");
+    if (feEl) feEl.value = firstDt;
+  }
+
+  function openSldLoanChartPreview() {
+    const pid = document.getElementById("sld_prod")?.value || "";
+    const amt = Number(document.getElementById("sld_amt")?.value || 0);
+    if (!pid) return toast("Pehle Loan Product select karein.", "info");
+    openLoanChartDetailModal(Number(pid), amt || null);
+  }
+
+  async function executeSpeedLoanDisburse() {
+    if (!hasActionPerm("can_create")) return toast("Permission Denied: Create access required.", "error");
+    const memId = window._sldMemId;
+    const mem = DB.members.find(m => String(m.id) === String(memId));
+    if (!mem) return toast("Pehle Branch, Center aur Client select karein.", "error");
+
+    const pid = document.getElementById("sld_prod")?.value || "";
+    const p = DB.loan_products.find(x => String(x.id) === String(pid));
+    if (!p) return toast("Loan Product select karein.", "error");
+
+    const amt = Number(document.getElementById("sld_amt")?.value || 0);
+    if (amt <= 0) return toast("Loan Chart se Loan Amount select karein.", "error");
+
+    const pf = getProductFrequency(p);
+    const disbDt = document.getElementById("sld_date")?.value || todayISO();
+    const emis = Math.max(1, Number(p.tenure_weeks || pf.defaultEmis));
+    const rate = Number(p.interest_rate || 24);
+    const ch = calculateLoanChart(amt, rate, emis, pf.key, disbDt, p.processing_fee || 1.5);
+
+    const collTill = Math.max(0, Number(document.getElementById("sld_coll_till")?.value || 0));
+    const initPaid = Math.min(ch.totalPayable, collTill * ch.emi);
+    const loanNo = genCode("SLN");
+    const mode = document.getElementById("sld_mode")?.value || "CASH";
+    const util = document.getElementById("sld_util")?.value || "Business Expansion";
+    const ctrObj = DB.centers.find(c => c.center_name === mem.center_name);
+
+    saveLoanExt(loanNo, {
+      product_code: p.product_code,
+      product_name: p.product_name,
+      repayment_frequency: pf.key,
+      frequency_days: pf.days,
+      processing_fee_pct: p.processing_fee || 1.5,
+      start_date: disbDt,
+      funder: document.getElementById("sld_funder")?.value || "SELF",
+      policy: document.getElementById("sld_policy")?.value || "Double"
+    });
+
+    const basePayload = {
+      loan_no: loanNo,
+      member_name: mem.full_name,
+      branch_name: mem.branch_name || window._sldBr || "MAIN BRANCH",
+      center_name: mem.center_name || window._sldCtr || "DEFAULT CENTER",
+      staff_name: ctrObj?.field_officer || currentUserLabel,
+      loan_type: p.loan_type || "Group Loan",
+      loan_purpose: util,
+      principal_amount: amt,
+      interest_rate: rate,
+      tenure_weeks: emis,
+      emi_amount: ch.emi,
+      total_payable: ch.totalPayable,
+      total_paid: initPaid,
+      overdue_days: 0,
+      disbursement_date: disbDt,
+      status: initPaid >= ch.totalPayable ? "Closed" : "Active"
+    };
+    const fullPayload = { ...basePayload, product_name: p.product_name, repayment_frequency: pf.key, frequency_days: pf.days };
+
+    let res = await sb.from("loans").insert([fullPayload]).select();
+    if (res.error && /(product_name|repayment_frequency|frequency_days|column)/i.test(res.error.message || "")) {
+      res = await sb.from("loans").insert([basePayload]).select();
+    }
+    if (res.error) return toast("Speed Loan Disburse failed: " + res.error.message, "error");
+
+    await insertRow("accounts_ledger", {
+      voucher_no: genCode("SDISB"),
+      entry_date: disbDt,
+      entry_type: "Disbursement",
+      category: p.product_name,
+      amount: amt,
+      payment_mode: mode,
+      branch_name: basePayload.branch_name,
+      description: `Speed Disbursed ${loanNo} (${mem.full_name})`
+    });
+
+    toast(`Speed Loan ${loanNo} (${fmtINR(amt)}) disbursed to ${mem.full_name}!`, "success");
+    await refreshAllData();
+  }
+
+  function renderSpeedLoanAdvanceTab(mem) {
+    const body = document.getElementById("sld_tab_body");
+    if (!body) return;
+    const ext = mem ? getMemberExtra(mem.member_code || mem.full_name) : {};
+    const ctrObj = mem ? (DB.centers.find(c => c.center_name === mem.center_name) || {}) : {};
+    const grpInfo = mem ? `${ctrObj.center_code || '01'}/${mem.center_name || ''}` : "";
+    const fullName = mem ? `${mem.full_name}${mem.guardian_name ? ' W/O ' + mem.guardian_name : ''}` : "";
+    const bankParts = (mem?.bank_account || "").split(/[\/,\|]+/).map(s => s.trim()).filter(Boolean);
+    const ifsc = ext.ifsc_code || bankParts[2] || "";
+    const bankName = ext.bank_name || bankParts[0] || "";
+    const bankBr = ext.bank_branch || "";
+    const accNo = ext.acc_number || bankParts[1] || "";
+
+    const memLoans = mem ? DB.loans.filter(l => l.member_name === mem.full_name) : [];
+
+    body.innerHTML = `
+      <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start;">
+        <!-- LEFT: BASIC INFO + BANK INFORMATION -->
+        <div>
+          <div class="sld-gold-bar">Basic Info</div>
+          <div style="display:grid;grid-template-columns:145px 1fr;gap:8px 10px;align-items:center;margin-bottom:16px;font-size:12px;">
+            <label>Group Name/ID</label><input class="input bm-readonly" value="${esc(grpInfo)}" readonly />
+            <label>Enroll ID</label><input class="input bm-readonly" value="${esc(mem?.member_code || '')}" readonly />
+            <label>Client ID</label><input class="input bm-readonly" value="${esc(mem?.member_code || '')}" readonly />
+            <label>Full Name <span class="bm-req">*</span></label><input class="input bm-readonly" value="${esc(fullName)}" readonly />
+            <label>Address</label><input class="input bm-readonly" value="${esc(mem?.address || '')}" readonly />
+            <label>Phone <span class="bm-req">*</span></label><input class="input bm-readonly" value="${esc(mem?.phone || '')}" readonly />
+          </div>
+
+          <div class="sld-gold-bar">Bank Information</div>
+          <div style="display:grid;grid-template-columns:145px 1fr;gap:8px 10px;align-items:center;font-size:12px;">
+            <label>IFSC <span class="bm-req">*</span> <a href="javascript:void(0)" style="color:#0078D4;text-decoration:none;font-weight:700;" onclick="openView('ifsc_search')">(Search)</a></label>
+            <input class="input bm-readonly" value="${esc(ifsc)}" readonly />
+            <label>Bank Name <span class="bm-req">*</span></label><input class="input bm-readonly" value="${esc(bankName)}" readonly />
+            <label>Bank Branch <span class="bm-req">*</span></label><input class="input bm-readonly" value="${esc(bankBr)}" readonly />
+            <label>Account No <span class="bm-req">*</span></label><input class="input bm-readonly" value="${esc(accNo)}" readonly />
+            <label>Remarks <span class="bm-req">*</span></label><input class="input bm-readonly" value="${esc(mem?.cic_remarks || '')}" readonly />
+          </div>
+        </div>
+
+        <!-- RIGHT: LOAN PROPOSALS TABLE -->
+        <div>
+          <div class="sld-gold-bar">Loan Proposals</div>
+          <div class="table-wrap">
+            <table class="data-table bm-table-bordered" style="font-size:11.5px;">
+              <thead>
+                <tr><th>SR</th><th>PROPOSAL</th><th>REQ-DATE</th><th>REVIEW DT</th><th>REQ-AMT</th><th>APROVE</th><th>DISBURSED</th><th>BAL</th></tr>
+              </thead>
+              <tbody>
+                ${memLoans.length ? memLoans.map((l, i) => {
+                  const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
+                  const amt = Number(l.principal_amount || 0);
+                  const isApp = l.status !== "Pending Approval" && l.status !== "Rejected";
+                  const bal = Math.max(0, Number(l.total_payable || amt) - Number(l.total_paid || 0));
+                  return `<tr>
+                    <td>${i + 1}</td>
+                    <td><b>${esc(l.loan_no)}</b></td>
+                    <td>${esc(dt)}</td>
+                    <td>${isApp ? esc(dt) : '-'}</td>
+                    <td>${fmtNum(amt)}</td>
+                    <td>${isApp ? fmtNum(amt) : 0}</td>
+                    <td>${isApp ? fmtNum(amt) : 0}</td>
+                    <td><b>${fmtNum(bal)}</b></td>
+                  </tr>`;
+                }).join("") : `<tr><td colspan="8" class="empty-state">No loan proposals for selected client.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // =========================================================================
+  // 30. TODAY ACTIVITY — MEETING SHIFT (FESTIVAL / HOLIDAY EMI DATE SHIFT)
+  // =========================================================================
+  function renderMeetingShift(root) {
+    const shifts = getMeetingShiftsList();
+    root.innerHTML = `
+      <div class="box">
+        <div class="erp-blue-banner">
+          <span><i class="fa-solid fa-calendar-day"></i> TODAY ACTIVITY — MEETING SHIFT (FESTIVAL / HOLIDAY EMI RESCHEDULE)</span>
+          <span style="font-size:11px;background:rgba(255,255,255,0.2);padding:3px 10px;border-radius:999px;">${shifts.length} Active Shifts</span>
+        </div>
+        <div class="box-body">
+          <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:10px 13px;margin-bottom:14px;font-size:12px;color:#92400E;">
+            <i class="fa-solid fa-circle-info"></i>
+            Agar kisi Client ya Group/Center ke EMI meeting wale din koi <b>Tyohar / Holiday</b> pad raha ho, toh yahan us meeting ki <b>Original EMI Date</b> ko nayi date par shift kar dein. Passbook aur EMI schedule me shifted date apne aap dikhegi.
+          </div>
+
+          <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);gap:12px;background:#F0F9FF;border:1px solid var(--primary-border);border-radius:10px;padding:14px;margin-bottom:18px;">
+            <div class="form-group">
+              <label>Branch</label>
+              <select id="msh_br" class="input" onchange="onMeetingShiftBranchChange()">
+                <option value="ALL">ALL BRANCHES</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center / Group</label>
+              <select id="msh_ctr" class="input" onchange="onMeetingShiftCenterChange()">
+                <option value="ALL">ALL CENTERS / GROUPS</option>
+                ${centerOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Client (Optional — All or Specific)</label>
+              <select id="msh_cli" class="input">
+                <option value="ALL">ALL CLIENTS IN CENTER</option>
+                ${DB.members.map(m => `<option value="${esc(m.full_name)}">${esc(m.member_code)} — ${esc(m.full_name)}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Original EMI / Meeting Date *</label>
+              <input type="date" id="msh_orig_dt" class="input" value="${todayISO()}" />
+            </div>
+            <div class="form-group">
+              <label>Shift To New Date *</label>
+              <input type="date" id="msh_new_dt" class="input" value="${(() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toISOString().split('T')[0]; })()}" />
+            </div>
+            <div class="form-group">
+              <label>Festival / Holiday Reason *</label>
+              <input id="msh_reason" class="input" placeholder="e.g. Holi, Diwali, Eid, Chhath Puja" />
+            </div>
+
+            <div class="form-group full" style="display:flex;justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" onclick="saveMeetingShiftEntry()">
+                <i class="fa-solid fa-calendar-check"></i> Confirm Meeting Shift
+              </button>
+            </div>
+          </div>
+
+          <div style="font-size:13px;font-weight:800;color:#0F233A;margin-bottom:8px;text-transform:uppercase;">Shifted Meetings Schedule (${shifts.length})</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>SR.</th><th>BRANCH</th><th>CENTER / GROUP</th><th>CLIENT</th><th>ORIGINAL DATE</th><th>SHIFTED TO DATE</th><th>FESTIVAL / REASON</th><th>SHIFTED BY</th><th>ACTION</th></tr>
+              </thead>
+              <tbody>
+                ${shifts.length ? shifts.map((s, i) => `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td>${esc(s.branch_name)}</td>
+                    <td><b>${esc(s.center_name)}</b></td>
+                    <td>${esc(s.member_name)}</td>
+                    <td style="text-decoration:line-through;color:#DC2626;font-weight:700;">${esc((s.original_date || '').split('-').reverse().join('/'))}</td>
+                    <td style="color:#15803D;font-weight:800;">${esc((s.shifted_date || '').split('-').reverse().join('/'))}</td>
+                    <td><span class="badge badge-warning">${esc(s.reason)}</span></td>
+                    <td>${esc(s.created_by || '-')}</td>
+                    <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteMeetingShiftEntry('${esc(s.id)}')" title="Cancel / Remove Shift"><i class="fa-solid fa-trash"></i></button></td>
+                  </tr>`).join("") : `<tr><td colspan="9" class="empty-state">Abhi koi meeting shift record nahi hai. Upar form bhar kar festival/holiday ke liye meeting shift karein.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function onMeetingShiftBranchChange() {
+    const br = document.getElementById("msh_br")?.value || "ALL";
+    const ctrSel = document.getElementById("msh_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL CENTERS / GROUPS</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_name)}</option>`).join("");
+    }
+    onMeetingShiftCenterChange();
+  }
+
+  function onMeetingShiftCenterChange() {
+    const br = document.getElementById("msh_br")?.value || "ALL";
+    const ctr = document.getElementById("msh_ctr")?.value || "ALL";
+    const cliSel = document.getElementById("msh_cli");
+    if (cliSel) {
+      const mems = DB.members.filter(m => (br === "ALL" || m.branch_name === br) && (ctr === "ALL" || m.center_name === ctr));
+      cliSel.innerHTML = `<option value="ALL">ALL CLIENTS IN CENTER</option>` + mems.map(m => `<option value="${esc(m.full_name)}">${esc(m.member_code)} — ${esc(m.full_name)}</option>`).join("");
+    }
+  }
+
+  async function saveMeetingShiftEntry() {
+    if (!hasActionPerm("can_create")) return toast("Permission Denied: Create access required.", "error");
+    const branch_name = document.getElementById("msh_br")?.value || "ALL";
+    const center_name = document.getElementById("msh_ctr")?.value || "ALL";
+    const member_name = document.getElementById("msh_cli")?.value || "ALL";
+    const original_date = document.getElementById("msh_orig_dt")?.value || "";
+    const shifted_date = document.getElementById("msh_new_dt")?.value || "";
+    const reason = (document.getElementById("msh_reason")?.value || "").trim();
+
+    if (!original_date || !shifted_date) return toast("Original Date aur Shifted New Date dono select karein.", "error");
+    if (original_date === shifted_date) return toast("Nayi date Original date se alag honi chahiye.", "error");
+    if (!reason) return toast("Festival / Holiday ka naam (Reason) likhein.", "error");
+
+    const entry = {
+      id: "MSH-" + Date.now(),
+      branch_name,
+      center_name,
+      member_name,
+      original_date,
+      shifted_date,
+      reason,
+      created_by: currentUserLabel,
+      created_at: todayISO()
+    };
+
+    const list = getMeetingShiftsList();
+    list.unshift(entry);
+    saveMeetingShiftsList(list);
+
+    // Also log in Supabase daily_activity for audit trail
+    await insertRow("daily_activity", {
+      activity_date: shifted_date,
+      staff_name: currentUserLabel,
+      branch_name: branch_name === "ALL" ? "ALL BRANCHES" : branch_name,
+      center_name: center_name === "ALL" ? "ALL CENTERS" : center_name,
+      activity_type: "MEETING SHIFT",
+      remarks: `Shifted ${original_date} -> ${shifted_date} (${reason}) | Client: ${member_name}`,
+      status: "Completed"
+    });
+    toast(`Meeting ${original_date} se ${shifted_date} par shift ho gayi!`, "success");
+    renderMeetingShift(document.getElementById("mainView"));
+  }
+
+  function deleteMeetingShiftEntry(shiftId) {
+    if (!hasActionPerm("can_delete")) return toast("Permission Denied: Delete access required.", "error");
+    if (!confirm("Is meeting shift ko cancel/delete karein?")) return;
+    const list = getMeetingShiftsList().filter(s => s.id !== shiftId);
+    saveMeetingShiftsList(list);
+    toast("Meeting shift removed.", "info");
+    renderMeetingShift(document.getElementById("mainView"));
   }
 
 </script>
