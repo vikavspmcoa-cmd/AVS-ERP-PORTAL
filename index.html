@@ -444,7 +444,7 @@
     <div class="auth-card">
       <div class="auth-top">
         <i class="fa-solid fa-building-columns" style="font-size:32px;margin-bottom:6px;"></i>
-        <h2 style="font-size:18px;font-weight:800;">AVS PRAGATI MICRO CREDIT</h2>
+        <h2 id="authBrandName" style="font-size:18px;font-weight:800;">AVS PRAGATI MICRO CREDIT</h2>
         <p style="font-size:12px;opacity:0.92;margin-top:3px;">Live Cloud Microfinance ERP — Staff Portal</p>
       </div>
       <div class="auth-body">
@@ -508,7 +508,7 @@
         <div class="sb-sub" id="sb_enroll" data-perm-mod="enrollment">
           <button onclick="openView('cgt_sourcing')">CGT ENTRY</button>
           <button onclick="openView('members')">NEW ENROLLMENT</button>
-          <button onclick="openEnrollmentFormModal()">ENROLLMENT &amp; LOAN FORM (PDF)</button>
+          <button onclick="openEnrollmentFormModal(null, 'f1', '', true)">ENROLLMENT FORM (PDF)</button>
           <button onclick="openView('cic')">UPDATE CIS</button>
           <button onclick="openView('kyc')">KYC UPLOAD &amp; VERIFY</button>
         </div>
@@ -640,7 +640,7 @@
       <!-- TOP BRAND BAR -->
       <header class="brand-bar" id="mainBrandHeader">
         <div class="brand-title">
-          <i class="fa-solid fa-landmark"></i> AVS PRAGATI MICRO CREDIT
+          <i class="fa-solid fa-landmark"></i> <span id="topBrandName">AVS PRAGATI MICRO CREDIT</span>
         </div>
         <div class="brand-actions">
           <span class="pill-live"><span class="dot-live" id="syncDot"></span><span id="syncText">LIVE SYNC</span></span>
@@ -851,6 +851,22 @@
             <button class="tn-link" onclick="openView('staff')">Advisor Team</button>
           </div>
         </div>
+
+        <!-- DOCUMENTS (ALL 4 DOCS TOGETHER + INDIVIDUAL PRINT) -->
+        <div class="tn-item">
+          <button class="tn-btn"><i class="fa-solid fa-file-pdf"></i> DOCUMENTS ▾</button>
+          <div class="tn-drop">
+            <div class="tn-sec">***ALL LOAN DOCUMENTS***</div>
+            <button class="tn-link" style="font-weight:700;color:#003B7A;" onclick="openEnrollmentFormModal(null, 'all', '', false)">&gt; All 4 Docs Package (Print Together)</button>
+            <div class="tn-div"></div>
+            <button class="tn-link" onclick="openEnrollmentFormModal(null, 'f1', '', false)">&gt; 1. Enrollment &amp; Application Form</button>
+            <button class="tn-link" onclick="openEnrollmentFormModal(null, 'f2', '', false)">&gt; 2. Loan Proposal &amp; Credit Appraisal</button>
+            <button class="tn-link" onclick="openEnrollmentFormModal(null, 'f3', '', false)">&gt; 3. Loan Approval &amp; Acceptance Letter</button>
+            <button class="tn-link" onclick="openEnrollmentFormModal(null, 'f4', '', false)">&gt; 4. Disbursement, DPN &amp; Execution Pack</button>
+            <div class="tn-div"></div>
+            <button class="tn-link" onclick="openPassbookModal()">&gt; Loan Passbook Print</button>
+          </div>
+        </div>
       </nav>
 
       <!-- DYNAMIC WORKSPACE -->
@@ -872,6 +888,28 @@
 
   <div class="toast-wrap" id="toastWrap"></div>
 
+  <!-- LIVE CAMERA CAPTURE MODAL -->
+  <div id="cameraModalOverlay" class="modal-overlay" style="z-index:450;">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-head">
+        <h3 id="camModalTitle"><i class="fa-solid fa-camera"></i> Live Camera Capture</h3>
+        <button class="modal-close" onclick="closeCameraCaptureModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <div id="camStatusMsg" style="font-size:12px;color:var(--muted);margin-bottom:8px;">Starting camera...</div>
+        <video id="camVideoEl" autoplay playsinline style="width:100%;max-height:330px;border-radius:8px;background:#0F172A;border:1.5px solid var(--primary);"></video>
+        <canvas id="camCanvasEl" class="hidden"></canvas>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="switchCameraFacing()"><i class="fa-solid fa-camera-rotate"></i> Flip Camera</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeCameraCaptureModal()">Cancel</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="snapCameraPhoto()"><i class="fa-solid fa-camera"></i> Capture Photo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 <script>
   // =========================================================================
   // 1. SUPABASE CONFIG (PASTE YOUR ANON KEY HERE SO ALL DEVICES AUTO-CONNECT)
@@ -892,7 +930,209 @@
     accounts_ledger: [], banking: [], daily_activity: [], insurance: [], funding_agencies: []
   };
 
+
+  // =========================================================================
+  // 1B. GLOBAL COMPANY PROFILE CUSTOMIZATION, DIGIT VALIDATION & LIVE CAMERA
+  // =========================================================================
+  const DEFAULT_COMPANY_PROFILE = {
+    name: "AVS PRAGATI MICRO CREDIT",
+    short_code: "AVS",
+    regd_no: "U85320UP2014NPL065984",
+    head_office: "Godsar, Chhanbey, Mirzapur, Uttar Pradesh",
+    doc_subtitle: "Regd. No.: U85320UP2014NPL065984 | Naini, Allahabad (Prayagraj), U.P.",
+    financial_year: "2026 - 2027"
+  };
+
+  function getCompanyProfile() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("avs_company_profile_v1") || "null");
+      if (saved && typeof saved === "object") {
+        return { ...DEFAULT_COMPANY_PROFILE, ...saved };
+      }
+    } catch (e) {}
+    return { ...DEFAULT_COMPANY_PROFILE };
+  }
+
+  function getCompanyName() {
+    return (getCompanyProfile().name || DEFAULT_COMPANY_PROFILE.name).trim();
+  }
+
+  function applyCompanyBranding() {
+    const cp = getCompanyProfile();
+    const cname = cp.name || DEFAULT_COMPANY_PROFILE.name;
+    document.title = `${cname} — Live Cloud ERP`;
+    const authEl = document.getElementById("authBrandName");
+    if (authEl) authEl.textContent = cname;
+    const topEl = document.getElementById("topBrandName");
+    if (topEl) topEl.textContent = cname;
+  }
+
+  function saveCompanyProfileForm() {
+    if (!hasActionPerm("can_edit") && !isCurrentUserAdmin()) {
+      return toast("Permission Denied: Only authorized staff / Admin can update Company Profile.", "error");
+    }
+    const name = (document.getElementById("cp_name")?.value || "").trim();
+    if (!name) return toast("Company Name khali nahi chhod sakte.", "error");
+    const words = name.split(/\s+/).filter(Boolean);
+    const autoShort = words.length >= 2 ? words.slice(0, 3).map(w => w[0]).join("").toUpperCase() : name.slice(0, 3).toUpperCase();
+    const short_code = (document.getElementById("cp_short")?.value || "").trim().toUpperCase() || autoShort;
+    const regd_no = (document.getElementById("cp_regd")?.value || "").trim();
+    const head_office = (document.getElementById("cp_ho")?.value || "").trim();
+    const financial_year = (document.getElementById("cp_fy")?.value || "").trim() || "2026 - 2027";
+    const doc_subtitle = `${regd_no ? 'Regd. No.: ' + regd_no + ' | ' : ''}${head_office}`;
+
+    localStorage.setItem("avs_company_profile_v1", JSON.stringify({
+      name, short_code, regd_no, head_office, doc_subtitle, financial_year
+    }));
+    applyCompanyBranding();
+    toast(`Company Name "${name}" poore software me update ho gaya!`, "success");
+    renderView();
+  }
+
+  // STRICT DIGIT SANITIZER & VALIDATORS (MOBILE = 10 DIGITS, AADHAAR = 12 DIGITS)
+  function sanitizeDigits(el, maxLen) {
+    if (!el) return;
+    const cleaned = String(el.value || "").replace(/\D/g, "").slice(0, maxLen);
+    if (el.value !== cleaned) el.value = cleaned;
+  }
+
+  function validateMobile10(val, fieldLabel = "Mobile Number", required = false) {
+    const digits = String(val || "").replace(/\D/g, "");
+    if (!digits) {
+      if (required) { toast(`${fieldLabel} 10 ank ka hona zaroori hai.`, "error"); return false; }
+      return true;
+    }
+    if (digits.length !== 10) {
+      toast(`${fieldLabel} sirf 10 ank (digits) ka hona chahiye — na 10 se kam, na 10 se zyada.`, "error");
+      return false;
+    }
+    return true;
+  }
+
+  function validateAadhaar12(val, fieldLabel = "Aadhaar Number", required = false) {
+    const digits = String(val || "").replace(/\D/g, "");
+    if (!digits) {
+      if (required) { toast(`${fieldLabel} 12 ank ka hona zaroori hai.`, "error"); return false; }
+      return true;
+    }
+    if (digits.length !== 12) {
+      toast(`${fieldLabel} sirf 12 ank (digits) ka hona chahiye — na 12 se kam, na 12 se zyada.`, "error");
+      return false;
+    }
+    return true;
+  }
+
+  // LIVE CAMERA CAPTURE ENGINE (WORKS ON PC WEBCAM & MOBILE CAMERA)
+  let _camStream = null;
+  let _camTarget = { hiddenId: "", previewId: "", isPhoto: true, label: "Photo", facing: "environment" };
+
+  async function openCameraCaptureModal(hiddenId, previewId, isPhoto = true, label = "Photo") {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return toast("Camera access browser me available nahi hai (HTTPS ya localhost zaroori hai).", "error");
+    }
+    _camTarget = { hiddenId, previewId, isPhoto, label, facing: isPhoto ? "user" : "environment" };
+    document.getElementById("camModalTitle").innerHTML = `<i class="fa-solid fa-camera"></i> Live Camera — ${esc(label)}`;
+    document.getElementById("cameraModalOverlay").classList.add("open");
+    await startCameraStream();
+  }
+
+  async function startCameraStream() {
+    stopCameraStream();
+    const statusEl = document.getElementById("camStatusMsg");
+    const videoEl = document.getElementById("camVideoEl");
+    if (statusEl) statusEl.textContent = "Camera shuru ho raha hai...";
+    try {
+      _camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: _camTarget.facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      videoEl.srcObject = _camStream;
+      if (statusEl) statusEl.textContent = "Camera ready hai — photo lene ke liye 'Capture Photo' dabayein.";
+    } catch (err) {
+      try {
+        _camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        videoEl.srcObject = _camStream;
+        if (statusEl) statusEl.textContent = "Camera ready hai — photo lene ke liye 'Capture Photo' dabayein.";
+      } catch (err2) {
+        if (statusEl) statusEl.innerHTML = `<span style="color:var(--danger);">Camera permission denied ya camera nahi mila: ${esc(err2.message)}</span>`;
+      }
+    }
+  }
+
+  function stopCameraStream() {
+    if (_camStream) {
+      _camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+      _camStream = null;
+    }
+    const videoEl = document.getElementById("camVideoEl");
+    if (videoEl) videoEl.srcObject = null;
+  }
+
+  function closeCameraCaptureModal() {
+    stopCameraStream();
+    document.getElementById("cameraModalOverlay").classList.remove("open");
+  }
+
+  async function switchCameraFacing() {
+    _camTarget.facing = _camTarget.facing === "user" ? "environment" : "user";
+    await startCameraStream();
+  }
+
+  function snapCameraPhoto() {
+    const videoEl = document.getElementById("camVideoEl");
+    const canvasEl = document.getElementById("camCanvasEl");
+    if (!videoEl || !videoEl.videoWidth) return toast("Camera frame ready nahi hai, thoda ruk kar try karein.", "error");
+    const maxW = _camTarget.isPhoto ? 480 : 900;
+    const scale = Math.min(1, maxW / videoEl.videoWidth);
+    canvasEl.width = Math.round(videoEl.videoWidth * scale);
+    canvasEl.height = Math.round(videoEl.videoHeight * scale);
+    const ctx = canvasEl.getContext("2d");
+    ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
+    const compressed = canvasEl.toDataURL("image/jpeg", _camTarget.isPhoto ? 0.78 : 0.75);
+    const hidEl = document.getElementById(_camTarget.hiddenId);
+    const prevEl = document.getElementById(_camTarget.previewId);
+    if (hidEl) hidEl.value = compressed;
+    if (prevEl) {
+      prevEl.innerHTML = `<img src="${compressed}" class="doc-preview-img"><small style="color:var(--success);font-weight:700;"><i class="fa-solid fa-camera"></i> Live Captured (${Math.round(compressed.length / 1024)} KB)</small>`;
+    }
+    toast(`${_camTarget.label} camera se capture ho gaya!`, "success");
+    closeCameraCaptureModal();
+  }
+
+  // CGT / GRT GPS STORE HELPERS
+  function getCgtGpsStore() {
+    try { return JSON.parse(localStorage.getItem("avs_cgt_gps_v1") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveCgtGpsStore(key, gpsVal) {
+    if (!key || !gpsVal) return;
+    const store = getCgtGpsStore();
+    store[String(key)] = gpsVal;
+    localStorage.setItem("avs_cgt_gps_v1", JSON.stringify(store));
+  }
+  function getCgtGps(r) {
+    if (!r) return "";
+    if (r.gps_location) return r.gps_location;
+    const store = getCgtGpsStore();
+    return store["id_" + r.id] || store[`${r.record_type}_${r.member_name}_${r.center_name}`] || "";
+  }
+  function captureCgtGPS(inputId) {
+    if (!navigator.geolocation) return toast("Geolocation is browser me supported nahi hai.", "error");
+    toast("Live GPS capture ho raha hai...", "info");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const val = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)} (±${Math.round(pos.coords.accuracy)}m)`;
+        const el = document.getElementById(inputId);
+        if (el) el.value = val;
+        toast("Live GPS captured!", "success");
+      },
+      (err) => toast("GPS error: " + err.message, "error"),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
+    applyCompanyBranding();
     const savedUrl = HARDCODED_SUPABASE_URL || localStorage.getItem("avs_sb_url") || "";
     const savedKey = HARDCODED_SUPABASE_ANON_KEY || localStorage.getItem("avs_sb_key") || "";
     document.getElementById("cfgUrl").value = savedUrl;
@@ -974,6 +1214,7 @@
     document.getElementById("appShell").classList.remove("hidden");
     document.getElementById("userDisplayName").textContent = currentUserLabel;
     document.getElementById("userAvatar").textContent = currentUserLabel.charAt(0);
+    applyCompanyBranding();
     await refreshAllData();
     if (!sessionStorage.getItem("avs_logged_in")) return;
     applyRolePermissionsUI();
@@ -1978,7 +2219,7 @@
       <div class="form-group"><label>Branch Code *</label><input id="f_bcode" class="input" value="${genCode('BR')}"></div>
       <div class="form-group"><label>Branch Name *</label><input id="f_bname" class="input" placeholder="e.g. MIRZAPUR MAIN"></div>
       <div class="form-group"><label>Manager / Admin (Auto-Synced from HR)</label><select id="f_bmgr" class="input">${staffOptions()}</select></div>
-      <div class="form-group"><label>Phone</label><input id="f_bphone" class="input"></div>
+      <div class="form-group"><label>Phone</label><input id="f_bphone" class="input" maxlength="10" inputmode="numeric" placeholder="10-digit mobile" oninput="sanitizeDigits(this,10)"></div>
       <div class="form-group"><label>City</label><input id="f_bcity" class="input" value="MIRZAPUR"></div>
       <div class="form-group"><label>State</label><input id="f_bstate" class="input" value="UTTAR PRADESH"></div>
       <div class="form-group full"><label>Address</label><input id="f_baddr" class="input"></div>
@@ -2621,7 +2862,7 @@
                 <div class="tn-div"></div>
                 <button class="tn-link" onclick="exportCSV('members', DB.members)">Export CSV</button>
                 <button class="tn-link" onclick="openMemberModal()">+ New Enrollment</button>
-                <button class="tn-link" onclick="openEnrollmentFormModal()">Print Enrollment Form</button>
+                <button class="tn-link" onclick="openEnrollmentFormModal(null, 'f1', '', true)">Print Enrollment Form (Format 1)</button>
               </div>
             </div>
             <button class="btn btn-sm" style="background:#B91C1C;color:#fff;" onclick="openView('sms_sender')">Send SMS</button>
@@ -2735,7 +2976,7 @@
               <td style="white-space:nowrap;">
                 <button class="btn btn-outline btn-sm" onclick="openView('members_profile', '${esc(m.member_code)}')" title="View Member Profile"><i class="fa-solid fa-magnifying-glass"></i></button>
                 <button class="btn btn-outline btn-sm" onclick="openEditMemberModal(${m.id})" title="Edit Client"><i class="fa-solid fa-gear"></i></button>
-                <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(${m.id})" title="Print Enrollment Form"><i class="fa-solid fa-file-lines"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(${m.id}, 'f1', '', true)" title="Print Enrollment Form (Format 1)"><i class="fa-solid fa-file-lines"></i></button>
                 <button class="btn btn-outline btn-sm" onclick="openKycApprovalModal(${m.id})" title="KYC & Docs"><i class="fa-solid fa-id-card"></i></button>
                 <button class="btn btn-danger btn-sm" onclick="deleteOldClient(${m.id})" title="Delete Client"><i class="fa-solid fa-trash"></i></button>
               </td>
@@ -2772,52 +3013,91 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     await refreshAllData();
   }
 
-  function openMemberModal() {
-    openModal("New Client Enrollment (With Photo & KYC Docs)", `<div class="form-grid">
-      <div class="form-group"><label>Member Code *</label><input id="f_mcode" class="input" value="${genCode('MEM')}"></div>
-      <div class="form-group"><label>Full Name *</label><input id="f_mname" class="input"></div>
-      <div class="form-group"><label>Husband / Father Name</label><input id="f_mguard" class="input"></div>
-      <div class="form-group"><label>Phone *</label><input id="f_mphone" class="input"></div>
-      <div class="form-group"><label>Aadhaar No</label><input id="f_maadh" class="input"></div>
-      <div class="form-group"><label>PAN No</label><input id="f_mpan" class="input"></div>
-      <div class="form-group"><label>Branch</label><select id="f_mbranch">${branchOptions()}</select></div>
-      <div class="form-group"><label>Center</label><select id="f_mcenter">${centerOptions()}</select></div>
-      <div class="form-group"><label>Group Name</label><input id="f_mgrp" class="input" placeholder="e.g. Pragati Group 1"></div>
-      <div class="form-group"><label>Enrollment Fee (₹)</label><input type="number" id="f_mfee" class="input" value="250"></div>
-      <div class="form-group"><label>Bank A/C &amp; IFSC</label><input id="f_mbank" class="input"></div>
-      <div class="form-group"><label>Address</label><input id="f_maddr" class="input"></div>
-      <div class="form-group"><label>Client Photo (JPG/PNG)</label><input type="file" accept="image/*" class="input" onchange="handleDocUpload(this,'f_mphoto_val','f_mphoto_prev',true)"><input type="hidden" id="f_mphoto_val"><div id="f_mphoto_prev"></div></div>
-      <div class="form-group"><label>Aadhaar Card (Image/PDF)</label><input type="file" accept="image/*,.pdf" class="input" onchange="handleDocUpload(this,'f_maadh_doc_val','f_maadh_doc_prev',false)"><input type="hidden" id="f_maadh_doc_val"><div id="f_maadh_doc_prev"></div></div>
-      <div class="form-group"><label>Other Document Name</label><input id="f_mother_name" class="input" placeholder="e.g. PAN / Voter ID / Passbook"></div>
-      <div class="form-group"><label>Other Document (Image/PDF)</label><input type="file" accept="image/*,.pdf" class="input" onchange="handleDocUpload(this,'f_mother_doc_val','f_mother_doc_prev',false)"><input type="hidden" id="f_mother_doc_val"><div id="f_mother_doc_prev"></div></div>
-    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveMember()">Enroll Client</button>`);
+  function toggleMaykaFields(genderSelId, boxId) {
+    const g = (document.getElementById(genderSelId)?.value || "").toLowerCase();
+    const box = document.getElementById(boxId);
+    if (box) box.classList.toggle("hidden", g !== "female");
   }
+
+  function openMemberModal() {
+    openModal("New Client Enrollment", `
+      <div style="background:#EFF6FF;border:1px solid #BAE6FD;border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:12px;color:#0B3B75;">
+        <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i>
+        <b>Note:</b> Enrollment me sirf basic details bharein. Client + Husband Combo Photo, Aadhaar Front/Back aur anya documents <b>KYC Upload &amp; Verify</b> ke samay upload honge.
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Member Code *</label><input id="f_mcode" class="input" value="${genCode('MEM')}"></div>
+        <div class="form-group"><label>Full Name *</label><input id="f_mname" class="input" placeholder="Applicant Full Name"></div>
+        <div class="form-group"><label>Gender *</label><select id="f_mgender" class="input" onchange="toggleMaykaFields('f_mgender','f_mayka_box')"><option value="Female" selected>Female</option><option value="Male">Male</option><option value="Other">Other</option></select></div>
+        <div class="form-group"><label>Husband / Father Name</label><input id="f_mguard" class="input" placeholder="Pati / Pita ka Naam"></div>
+        <div class="form-group"><label>Mobile Number (10 Digits) *</label><input id="f_mphone" class="input" maxlength="10" inputmode="numeric" placeholder="10 ank ka mobile number" oninput="sanitizeDigits(this,10)"></div>
+        <div class="form-group"><label>Aadhaar No (12 Digits)</label><input id="f_maadh" class="input" maxlength="12" inputmode="numeric" placeholder="12 ank ka Aadhaar number" oninput="sanitizeDigits(this,12)"></div>
+        <div class="form-group"><label>PAN No</label><input id="f_mpan" class="input" maxlength="10" placeholder="ABCDE1234F"></div>
+        <div class="form-group"><label>Branch</label><select id="f_mbranch" class="input">${branchOptions()}</select></div>
+        <div class="form-group"><label>Center</label><select id="f_mcenter" class="input">${centerOptions()}</select></div>
+        <div class="form-group"><label>Group Name</label><input id="f_mgrp" class="input" placeholder="e.g. Pragati Group 1"></div>
+        <div class="form-group"><label>Enrollment Fee (₹)</label><input type="number" id="f_mfee" class="input" value="250"></div>
+        <div class="form-group"><label>Bank A/C &amp; IFSC</label><input id="f_mbank" class="input" placeholder="Bank / Account No / IFSC"></div>
+        <div class="form-group full"><label>Present Address (Sasural / Vartman Pata)</label><input id="f_maddr" class="input" placeholder="Village, Post, District"></div>
+      </div>
+
+      <!-- FEMALE CLIENT MAYKA VIVRAN -->
+      <div id="f_mayka_box" style="margin-top:12px;background:#FDF2F8;border:1.5px solid #FBCFE8;border-radius:10px;padding:12px;">
+        <div style="font-size:12px;font-weight:800;color:#9D174D;margin-bottom:8px;text-transform:uppercase;">
+          <i class="fa-solid fa-house-user"></i> Mayke ka Vivran (Female Client — Parental Home Details)
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Mayka Pita ka Naam (Father's Name)</label><input id="f_mayka_father" class="input" placeholder="Pita ka naam"></div>
+          <div class="form-group"><label>Mayka Mata ka Naam (Mother's Name)</label><input id="f_mayka_mother" class="input" placeholder="Mata ka naam"></div>
+          <div class="form-group"><label>Mata-Pita ka Mobile No (10 Digits)</label><input id="f_mayka_phone" class="input" maxlength="10" inputmode="numeric" placeholder="10 ank ka mobile number" oninput="sanitizeDigits(this,10)"></div>
+          <div class="form-group"><label>Mayke ka Pata (Parental Address)</label><input id="f_mayka_addr" class="input" placeholder="Mayke ka poora pata (Gaon, Post, Zila)"></div>
+        </div>
+      </div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveMember()">Enroll Client</button>`);
+  }
+
   async function saveMember() {
+    const code = document.getElementById("f_mcode").value.trim() || genCode("MEM");
+    const fullName = document.getElementById("f_mname").value.trim();
+    const gender = document.getElementById("f_mgender")?.value || "Female";
+    const phone = document.getElementById("f_mphone").value.trim();
+    const aadhaar = document.getElementById("f_maadh").value.trim();
+    const maykaFather = (document.getElementById("f_mayka_father")?.value || "").trim();
+    const maykaMother = (document.getElementById("f_mayka_mother")?.value || "").trim();
+    const maykaPhone = (document.getElementById("f_mayka_phone")?.value || "").trim();
+    const maykaAddr = (document.getElementById("f_mayka_addr")?.value || "").trim();
+
+    if (!fullName) return toast("Client Name required.", "error");
+    if (!validateMobile10(phone, "Client Mobile Number", true)) return;
+    if (!validateAadhaar12(aadhaar, "Aadhaar Number", false)) return;
+    if (gender === "Female" && !validateMobile10(maykaPhone, "Mayka Mata-Pita Mobile Number", false)) return;
+
     const p = {
-      member_code: document.getElementById("f_mcode").value.trim(),
-      full_name: document.getElementById("f_mname").value.trim(),
+      member_code: code,
+      full_name: fullName,
       guardian_name: document.getElementById("f_mguard").value.trim(),
-      phone: document.getElementById("f_mphone").value.trim(),
-      aadhaar_no: document.getElementById("f_maadh").value.trim(),
-      pan_no: document.getElementById("f_mpan").value.trim(),
+      phone,
+      aadhaar_no: aadhaar,
+      pan_no: document.getElementById("f_mpan").value.trim().toUpperCase(),
       branch_name: document.getElementById("f_mbranch").value,
       center_name: document.getElementById("f_mcenter").value,
       group_name: document.getElementById("f_mgrp").value.trim(),
-      enrollment_fee: Number(document.getElementById("f_mfee").value||250),
+      enrollment_fee: Number(document.getElementById("f_mfee").value || 250),
       bank_account: document.getElementById("f_mbank").value.trim(),
       address: document.getElementById("f_maddr").value.trim(),
       cic_status: "Pending", kyc_status: "Pending", status: "active"
     };
-    const _ph = document.getElementById("f_mphoto_val").value;
-    const _ad = document.getElementById("f_maadh_doc_val").value;
-    const _od = document.getElementById("f_mother_doc_val").value;
-    const _on = document.getElementById("f_mother_name").value.trim();
-    if (_ph) p.photo_data = _ph;
-    if (_ad) p.aadhaar_doc = _ad;
-    if (_od) p.other_doc = _od;
-    if (_on) p.other_doc_name = _on;
-    if (!p.full_name) return toast("Client Name required.", "error");
-    if (await insertRow("members", p)) closeModal();
+
+    if (await insertRow("members", p)) {
+      saveMemberExtra(code, {
+        gender,
+        mayka_father_name: gender === "Female" ? maykaFather : "",
+        mayka_mother_name: gender === "Female" ? maykaMother : "",
+        mayka_parent_phone: gender === "Female" ? maykaPhone : "",
+        mayka_address: gender === "Female" ? maykaAddr : ""
+      });
+      closeModal();
+    }
   }
 
   function renderMemberReport(root, title) {
@@ -2965,28 +3245,63 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderCgtGrt(root) {
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-chalkboard-user"></i> CGT Entry &amp; Pending GRT (${DB.cgt_grt.length})</div>
+    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-chalkboard-user"></i> CGT Entry &amp; Client GRT (${DB.cgt_grt.length})</div>
       <button class="btn btn-primary btn-sm" onclick="openCgtModal()">+ Add CGT / GRT</button></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Stage</th><th>Client</th><th>Group</th><th>Center</th><th>Trainer</th><th>Days</th><th>Score</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${DB.cgt_grt.length ? DB.cgt_grt.map(r => `<tr><td><span class="badge badge-orange">${esc(r.record_type)}</span></td><td><b>${esc(r.member_name)}</b></td><td>${esc(r.group_name)}</td><td>${esc(r.center_name)}</td><td>${esc(r.trainer_name)}</td><td>${r.training_days}</td><td>${r.score}%</td><td><span class="badge ${r.status==='Passed'?'badge-success':'badge-danger'}">${esc(r.status)}</span></td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="openEditCgtModal(${r.id})" title="Edit"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteRow('cgt_grt',${r.id})" title="Delete"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("") : `<tr><td colspan="9" class="empty-state">No CGT/GRT entries yet.</td></tr>`}
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Stage</th><th>Client</th><th>Group</th><th>Center</th><th>Trainer</th><th>Days</th><th>Score</th><th>Live GPS</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        ${DB.cgt_grt.length ? DB.cgt_grt.map(r => {
+          const gps = getCgtGps(r);
+          const coords = gps ? gps.split("(")[0].trim() : "";
+          return `<tr><td><span class="badge badge-orange">${esc(r.record_type)}</span></td><td><b>${esc(r.member_name)}</b></td><td>${esc(r.group_name)}</td><td>${esc(r.center_name)}</td><td>${esc(r.trainer_name)}</td><td>${r.training_days||3}</td><td>${r.score}%</td><td>${gps ? `<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}" class="badge badge-success" style="text-decoration:none;"><i class="fa-solid fa-location-dot"></i> ${esc(coords)}</a>` : '<span style="color:var(--muted);font-size:11px;">No GPS</span>'}</td><td><span class="badge ${r.status==='Passed'?'badge-success':'badge-danger'}">${esc(r.status)}</span></td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="openEditCgtModal(${r.id})" title="Edit"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteRow('cgt_grt',${r.id})" title="Delete"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+        }).join("") : `<tr><td colspan="10" class="empty-state">No CGT/GRT entries yet.</td></tr>`}
       </tbody></table></div></div>`;
   }
   function openCgtModal() {
-    openModal("CGT / GRT Entry", `<div class="form-grid">
-      <div class="form-group"><label>Type</label><select id="f_rtype"><option value="CGT">CGT</option><option value="GRT">GRT</option></select></div>
-      <div class="form-group"><label>Member</label><select id="f_rmem">${memberOptions()}</select></div>
+    openModal("CGT / GRT Entry (With Live GPS Capture)", `<div class="form-grid">
+      <div class="form-group"><label>Type *</label><select id="f_rtype" class="input"><option value="CGT">CGT</option><option value="GRT">GRT</option></select></div>
+      <div class="form-group"><label>Member *</label><select id="f_rmem" class="input">${memberOptions()}</select></div>
       <div class="form-group"><label>Group</label><input id="f_rgrp" class="input"></div>
-      <div class="form-group"><label>Center</label><select id="f_rctr">${centerOptions()}</select></div>
+      <div class="form-group"><label>Center</label><select id="f_rctr" class="input">${centerOptions()}</select></div>
       <div class="form-group"><label>Trainer / Officer (Auto-Synced)</label><select id="f_rtrn" class="input">${staffOptions()}</select></div>
       <div class="form-group"><label>Score (%)</label><input type="number" id="f_rscr" class="input" value="95"></div>
-      <div class="form-group"><label>Status</label><select id="f_rst"><option>Passed</option><option>Pending</option><option>Failed</option></select></div>
+      <div class="form-group"><label>Status</label><select id="f_rst" class="input"><option>Passed</option><option>Pending</option><option>Failed</option></select></div>
       <div class="form-group"><label>Remarks</label><input id="f_rrem" class="input"></div>
-    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveCgt()">Save</button>`);
+      <div class="form-group full">
+        <label>Live GPS Location (CGT / GRT Field Verification)</label>
+        <div style="display:flex;gap:6px;">
+          <input id="f_rgps" class="input" placeholder="Click 'Capture Live GPS' to record coordinates" readonly>
+          <button type="button" class="btn btn-success btn-sm" style="white-space:nowrap;" onclick="captureCgtGPS('f_rgps')"><i class="fa-solid fa-location-crosshairs"></i> Capture Live GPS</button>
+        </div>
+      </div>
+    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveCgt()">Save CGT / GRT</button>`);
   }
   async function saveCgt() {
-    const p = { record_type: document.getElementById("f_rtype").value, member_name: document.getElementById("f_rmem").value, group_name: document.getElementById("f_rgrp").value.trim(), center_name: document.getElementById("f_rctr").value, trainer_name: document.getElementById("f_rtrn").value.trim(), score: Number(document.getElementById("f_rscr").value||95), status: document.getElementById("f_rst").value, remarks: document.getElementById("f_rrem").value.trim() };
-    if (!p.member_name) return toast("Select a member first.", "error");
-    if (await insertRow("cgt_grt", p)) closeModal();
+    if (!hasActionPerm("can_create")) return toast("Permission Denied: Create access required.", "error");
+    const gps = (document.getElementById("f_rgps")?.value || "").trim();
+    const base = {
+      record_type: document.getElementById("f_rtype").value,
+      member_name: document.getElementById("f_rmem").value,
+      group_name: document.getElementById("f_rgrp").value.trim(),
+      center_name: document.getElementById("f_rctr").value,
+      trainer_name: document.getElementById("f_rtrn").value.trim(),
+      score: Number(document.getElementById("f_rscr").value || 95),
+      status: document.getElementById("f_rst").value,
+      remarks: document.getElementById("f_rrem").value.trim()
+    };
+    if (!base.member_name) return toast("Select a member first.", "error");
+    const full = gps ? { ...base, gps_location: gps } : base;
+    let res = await sb.from("cgt_grt").insert([full]).select();
+    if (res.error && /(gps_location|column)/i.test(res.error.message || "")) {
+      res = await sb.from("cgt_grt").insert([base]).select();
+    }
+    if (res.error) return toast("Save failed: " + res.error.message, "error");
+    const savedRow = res.data?.[0];
+    if (gps) {
+      if (savedRow?.id) saveCgtGpsStore("id_" + savedRow.id, gps);
+      saveCgtGpsStore(`${base.record_type}_${base.member_name}_${base.center_name}`, gps);
+    }
+    toast(`${base.record_type} entry saved${gps ? ' with Live GPS' : ''}!`, "success");
+    closeModal();
+    await refreshAllData();
   }
 
   function renderCIC(root) {
@@ -3022,40 +3337,72 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   function openKycApprovalModal(id) {
     const m = DB.members.find(x => x.id === id);
     if (!m) return;
-    openModal("KYC Verification, Photo & Document Upload — " + m.full_name, `
-      <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:14px;">
+    const ext = getMemberExtra(m.member_code || m.full_name);
+    const frontDoc = m.aadhaar_doc || ext.aadhaar_front_doc || "";
+    const backDoc = m.aadhaar_back_doc || ext.aadhaar_back_doc || "";
+
+    openModal("KYC Verification, Combo Photo & Document Upload — " + m.full_name, `
+      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:14px;">
         <div>
           <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;">BASIC INFORMATION</div>
           <div class="form-grid">
-            <div class="form-group full"><label>Aadhaar No</label><input id="k_aadh" class="input" value="${esc(m.aadhaar_no||'')}"></div>
+            <div class="form-group full"><label>Aadhaar No (12 Digits) *</label><input id="k_aadh" class="input" maxlength="12" inputmode="numeric" value="${esc(m.aadhaar_no||'')}" placeholder="12 ank ka Aadhaar number" oninput="sanitizeDigits(this,12)"></div>
             <div class="form-group full"><label>Applicant Name</label><input id="k_name" class="input" value="${esc(m.full_name||'')}"></div>
-            <div class="form-group"><label>Father / Husband Name</label><input id="k_guard" class="input" value="${esc(m.guardian_name||'')}"></div>
-            <div class="form-group"><label>Phone</label><input id="k_phone" class="input" value="${esc(m.phone||'')}"></div>
-            <div class="form-group"><label>PAN No</label><input id="k_pan" class="input" value="${esc(m.pan_no||'')}"></div>
+            <div class="form-group"><label>Husband / Father Name</label><input id="k_guard" class="input" value="${esc(m.guardian_name||'')}"></div>
+            <div class="form-group"><label>Mobile Number (10 Digits) *</label><input id="k_phone" class="input" maxlength="10" inputmode="numeric" value="${esc(m.phone||'')}" placeholder="10 ank ka mobile number" oninput="sanitizeDigits(this,10)"></div>
+            <div class="form-group"><label>PAN No</label><input id="k_pan" class="input" maxlength="10" value="${esc(m.pan_no||'')}"></div>
             <div class="form-group"><label>Bank Info (A/C &amp; IFSC)</label><input id="k_bank" class="input" value="${esc(m.bank_account||'')}"></div>
             <div class="form-group full"><label>Village / City &amp; Address</label><input id="k_addr" class="input" value="${esc(m.address||'')}"></div>
           </div>
-          <div style="font-size:12px;font-weight:800;color:var(--primary);margin:12px 0 8px;border-bottom:1px solid var(--border);padding-bottom:4px;">UPLOAD PHOTO &amp; KYC DOCUMENTS</div>
-          <div class="form-group" style="margin-bottom:10px;">
-            <label>1. Client Passport Photo (JPG/PNG)</label>
-            <input type="file" accept="image/*" class="input" onchange="handleDocUpload(this,'k_photo_val','k_photo_prev',true)">
+
+          <div style="font-size:12px;font-weight:800;color:var(--primary);margin:14px 0 8px;border-bottom:1px solid var(--border);padding-bottom:4px;">UPLOAD COMBO PHOTO &amp; KYC DOCUMENTS (FILE YA LIVE CAMERA)</div>
+
+          <!-- 1. COMBO PHOTO (CLIENT + HUSBAND) -->
+          <div class="form-group" style="margin-bottom:11px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:9px;">
+            <label style="color:#9A3412;">1. Client &amp; Husband Combo Photo (Client aur unke Pati ka Combo Photo) *</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="file" accept="image/*" capture="user" class="input" onchange="handleDocUpload(this,'k_photo_val','k_photo_prev',true)">
+              <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openCameraCaptureModal('k_photo_val','k_photo_prev',true,'Client & Husband Combo Photo')"><i class="fa-solid fa-camera"></i> Camera</button>
+            </div>
             <input type="hidden" id="k_photo_val" value="${esc(m.photo_data||'')}">
-            <div id="k_photo_prev" class="doc-preview-box">${renderDocPreviewHTML(m.photo_data, 'Client_Photo')}</div>
+            <div id="k_photo_prev" class="doc-preview-box">${renderDocPreviewHTML(m.photo_data, 'Combo_Photo_Client_Husband')}</div>
           </div>
-          <div class="form-group" style="margin-bottom:10px;">
-            <label>2. Aadhaar Card Upload (Image / PDF)</label>
-            <input type="file" accept="image/*,.pdf" class="input" onchange="handleDocUpload(this,'k_aadh_doc_val','k_aadh_doc_prev',false)">
-            <input type="hidden" id="k_aadh_doc_val" value="${esc(m.aadhaar_doc||'')}">
-            <div id="k_aadh_doc_prev" class="doc-preview-box">${renderDocPreviewHTML(m.aadhaar_doc, 'Aadhaar_Card')}</div>
+
+          <!-- 2A. AADHAAR FRONT PAGE -->
+          <div class="form-group" style="margin-bottom:11px;">
+            <label>2A. Aadhaar Card — Front Page (Saamne ka Page) *</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="file" accept="image/*,.pdf" capture="environment" class="input" onchange="handleDocUpload(this,'k_aadh_front_val','k_aadh_front_prev',false)">
+              <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openCameraCaptureModal('k_aadh_front_val','k_aadh_front_prev',false,'Aadhaar Front Page')"><i class="fa-solid fa-camera"></i> Camera</button>
+            </div>
+            <input type="hidden" id="k_aadh_front_val" value="${esc(frontDoc)}">
+            <div id="k_aadh_front_prev" class="doc-preview-box">${renderDocPreviewHTML(frontDoc, 'Aadhaar_Front')}</div>
           </div>
+
+          <!-- 2B. AADHAAR BACK PAGE -->
+          <div class="form-group" style="margin-bottom:11px;">
+            <label>2B. Aadhaar Card — Back Page (Piche ka Page) *</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="file" accept="image/*,.pdf" capture="environment" class="input" onchange="handleDocUpload(this,'k_aadh_back_val','k_aadh_back_prev',false)">
+              <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openCameraCaptureModal('k_aadh_back_val','k_aadh_back_prev',false,'Aadhaar Back Page')"><i class="fa-solid fa-camera"></i> Camera</button>
+            </div>
+            <input type="hidden" id="k_aadh_back_val" value="${esc(backDoc)}">
+            <div id="k_aadh_back_prev" class="doc-preview-box">${renderDocPreviewHTML(backDoc, 'Aadhaar_Back')}</div>
+          </div>
+
+          <!-- 3. OTHER DOCUMENT -->
           <div class="form-group">
-            <label>3. Other Document (PAN / Voter ID / Passbook)</label>
-            <input id="k_other_name" class="input" style="margin-bottom:5px;" placeholder="Document Name (e.g. PAN Card)" value="${esc(m.other_doc_name||'')}">
-            <input type="file" accept="image/*,.pdf" class="input" onchange="handleDocUpload(this,'k_other_doc_val','k_other_doc_prev',false)">
+            <label>3. Other Document (PAN / Voter ID / Bank Passbook)</label>
+            <input id="k_other_name" class="input" style="margin-bottom:6px;" placeholder="Document Name (e.g. PAN Card / Passbook)" value="${esc(m.other_doc_name||'')}">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="file" accept="image/*,.pdf" capture="environment" class="input" onchange="handleDocUpload(this,'k_other_doc_val','k_other_doc_prev',false)">
+              <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="openCameraCaptureModal('k_other_doc_val','k_other_doc_prev',false, document.getElementById('k_other_name').value || 'Other Document')"><i class="fa-solid fa-camera"></i> Camera</button>
+            </div>
             <input type="hidden" id="k_other_doc_val" value="${esc(m.other_doc||'')}">
             <div id="k_other_doc_prev" class="doc-preview-box">${renderDocPreviewHTML(m.other_doc, m.other_doc_name || 'Other_Document')}</div>
           </div>
         </div>
+
         <div style="background:#F0F9FF;border:1px solid var(--primary-border);border-radius:10px;padding:12px;">
           <div style="font-size:12px;font-weight:800;color:#1E293B;margin-bottom:8px;border-bottom:1px solid var(--primary-border);padding-bottom:4px;">OFFICE UPDATE</div>
           <div class="form-group" style="margin-bottom:10px;"><label>Verification Status</label><select id="k_stat" class="input"><option ${m.kyc_status==='Verified'?'selected':''}>Verified</option><option ${m.kyc_status==='Pending'?'selected':''}>Pending</option><option ${m.kyc_status==='Rejected'?'selected':''}>Rejected</option></select></div>
@@ -3064,32 +3411,57 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           <div class="form-group"><label>Branch / Center</label><select id="k_br" class="input" style="margin-bottom:6px;">${branchOptions(m.branch_name)}</select><select id="k_ctr" class="input">${centerOptions(m.center_name)}</select></div>
         </div>
       </div>
-    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-success" onclick="saveKycApproval(${id})"><i class="fa-solid fa-check"></i> Save Docs &amp; Update KYC</button>`);
+    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-success" onclick="saveKycApproval(${id})"><i class="fa-solid fa-check"></i> Save Docs &amp; Update KYC</button>`, true);
   }
+
   async function saveKycApproval(id) {
+    const m = DB.members.find(x => x.id === id);
+    const aadhaar = document.getElementById("k_aadh").value.trim();
+    const phone = document.getElementById("k_phone").value.trim();
+    if (!validateMobile10(phone, "Client Mobile Number", true)) return;
+    if (!validateAadhaar12(aadhaar, "Aadhaar Number", true)) return;
+
     const kPayload = {
-      aadhaar_no: document.getElementById("k_aadh").value.trim(),
+      aadhaar_no: aadhaar,
       full_name: document.getElementById("k_name").value.trim(),
       guardian_name: document.getElementById("k_guard").value.trim(),
-      phone: document.getElementById("k_phone").value.trim(),
-      pan_no: document.getElementById("k_pan").value.trim(),
+      phone,
+      pan_no: document.getElementById("k_pan").value.trim().toUpperCase(),
       bank_account: document.getElementById("k_bank").value.trim(),
       address: document.getElementById("k_addr").value.trim(),
       kyc_status: document.getElementById("k_stat").value,
       branch_name: document.getElementById("k_br").value,
       center_name: document.getElementById("k_ctr").value,
-      cic_remarks: document.getElementById("k_rem").value.trim(),
+      cic_remarks: document.getElementById("k_rem").value.trim()
     };
     const _kph = document.getElementById("k_photo_val").value;
-    const _kad = document.getElementById("k_aadh_doc_val").value;
+    const _kaf = document.getElementById("k_aadh_front_val").value;
+    const _kab = document.getElementById("k_aadh_back_val").value;
     const _kod = document.getElementById("k_other_doc_val").value;
     const _kon = document.getElementById("k_other_name").value.trim();
+
     if (_kph) kPayload.photo_data = _kph;
-    if (_kad) kPayload.aadhaar_doc = _kad;
+    if (_kaf) kPayload.aadhaar_doc = _kaf;
     if (_kod) kPayload.other_doc = _kod;
     if (_kon) kPayload.other_doc_name = _kon;
-    const ok = await updateRow("members", id, kPayload);
-    if (ok) closeModal();
+
+    // Save Aadhaar Front & Back in local ext store too (and attempt Supabase column)
+    if (m) {
+      saveMemberExtra(m.member_code || m.full_name, {
+        aadhaar_front_doc: _kaf || "",
+        aadhaar_back_doc: _kab || ""
+      });
+    }
+
+    const fullPayload = _kab ? { ...kPayload, aadhaar_back_doc: _kab } : kPayload;
+    let res = await sb.from("members").update(fullPayload).eq("id", id);
+    if (res.error && /(aadhaar_back_doc|column)/i.test(res.error.message || "")) {
+      res = await sb.from("members").update(kPayload).eq("id", id);
+    }
+    if (res.error) return toast("KYC save failed: " + res.error.message, "error");
+    toast("KYC Combo Photo & Aadhaar Front/Back saved!", "success");
+    closeModal();
+    await refreshAllData();
   }
 
   // =========================================================================
@@ -3410,7 +3782,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           const pDisp = getLoanProductDisplay(l);
           return `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td><b>${esc(pDisp)}</b><br><span class="badge badge-orange" style="font-size:10px;">${esc(lf.short)} • ${l.tenure_weeks||lf.defaultEmis} EMI</span></td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td>${fmtINR(l.total_payable)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td><td><span class="badge ${l.status==='Active'?'badge-success':l.status==='Pending Approval'?'badge-warning':'badge-danger'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">
   <button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')" title="Passbook & Loan Chart"><i class="fa-solid fa-print"></i></button>
-  <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'all', '${esc(l.loan_no)}')" title="Loan Documentation Package (4 Formats)"><i class="fa-solid fa-file-pdf"></i></button>
+  <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'f2', '${esc(l.loan_no)}', true)" title="Print Loan Proposal (Format 2)"><i class="fa-solid fa-file-pdf"></i></button>
   <button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit Loan"><i class="fa-solid fa-pen"></i></button>
   ${l.status==='Pending Approval'?`<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>`:''}
   <button class="btn btn-danger btn-sm" onclick="deleteRow('loans',${l.id})" title="Delete Loan"><i class="fa-solid fa-trash"></i></button>
@@ -3718,7 +4090,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       <div id="passbookPrintArea" style="border:2px solid var(--primary);border-radius:10px;padding:18px;background:#fff;">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px dashed var(--primary);padding-bottom:10px;margin-bottom:14px;">
           <div>
-            <h2 style="color:var(--primary);font-size:19px;">AVS PRAGATI MICRO CREDIT</h2>
+            <h2 style="color:var(--primary);font-size:19px;">${esc(getCompanyName())}</h2>
             <div style="font-size:11.5px;color:#475569;font-weight:700;">OFFICIAL CLIENT LOAN PASSBOOK &amp; UPCOMING EMI SCHEDULE</div>
             <div style="font-size:11px;color:#64748B;">Branch: ${esc(loan.branch_name||'-')} | Center: ${esc(loan.center_name||'-')} | Group: ${esc(member.group_name||loan.group_name||'-')}</div>
           </div>
@@ -3934,7 +4306,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     const pKyc = DB.members.filter(m => m.kyc_status === "Pending");
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-stamp"></i> Pending Loan Approvals (${pLoans.length})</div></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Type</th><th>Amount</th><th>Action</th></tr></thead><tbody>
-        ${pLoans.length ? pLoans.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.loan_type)}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td><button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button> <button class="btn btn-danger btn-sm" onclick="updateRow('loans',${l.id},{status:'Rejected'})">Reject</button></td></tr>`).join("") : `<tr><td colspan="5" class="empty-state">No pending loan approvals.</td></tr>`}
+        ${pLoans.length ? pLoans.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.loan_type)}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'f3', '${esc(l.loan_no)}', true)" title="Print Approval Letter (Format 3)"><i class="fa-solid fa-print"></i> Approval Form</button> <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button> <button class="btn btn-danger btn-sm" onclick="updateRow('loans',${l.id},{status:'Rejected'})">Reject</button></td></tr>`).join("") : `<tr><td colspan="5" class="empty-state">No pending loan approvals.</td></tr>`}
       </tbody></table></div></div>
       <div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-id-card"></i> Pending KYC Approvals (${pKyc.length})</div></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Client</th><th>Aadhaar</th><th>Action</th></tr></thead><tbody>
@@ -4014,7 +4386,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       <div class="form-grid">
         <div class="form-group"><label>Staff Code *</label><input id="f_sc" class="input" value="${newCode}" oninput="autoRefreshStaffLogin()"></div>
         <div class="form-group"><label>Full Name *</label><input id="f_sn" class="input" placeholder="e.g. Rahul Kumar" oninput="autoRefreshStaffLogin()"></div>
-        <div class="form-group"><label>Phone</label><input id="f_sp" class="input" placeholder="10-digit mobile"></div>
+        <div class="form-group"><label>Phone</label><input id="f_sp" class="input" maxlength="10" inputmode="numeric" placeholder="10-digit mobile" oninput="sanitizeDigits(this,10)"></div>
         <div class="form-group"><label>Role *</label><select id="f_sr" class="input"><option>Field Officer</option><option>Branch Manager</option><option>Accountant</option><option>S.O / Advisor</option><option>Viewer / Auditor</option><option>Admin</option></select></div>
         <div class="form-group"><label>Branch</label><select id="f_sb" class="input">${branchOptions()}</select></div>
         <div class="form-group"><label>Monthly Salary (₹)</label><input type="number" id="f_ss" class="input" value="15000"></div>
@@ -4077,6 +4449,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     const createLogin = Boolean(document.getElementById("f_create_login")?.checked);
 
     if (!full_name) return toast("Staff Full Name is required.", "error");
+    if (!validateMobile10(phone, "Staff Mobile Number", false)) return;
     const loginEmail = normalizeLoginToEmail(rawLogin || generateStaffLoginId(full_name, staff_code).email);
     const shortLoginId = loginEmail.split("@")[0];
 
@@ -4171,7 +4544,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
 
   function openStaffCredentialsModal(info) {
     window._lastGeneratedCreds = info;
-    const shareText = `AVS PRAGATI MICRO CREDIT — Staff Login Credentials
+    const shareText = `${getCompanyName()} — Staff Login Credentials
 Name: ${info.fullName} (${info.staffCode || ''})
 Role: ${info.role} | Branch: ${info.branchName || 'All'}
 Login ID: ${info.shortLoginId}
@@ -4483,7 +4856,7 @@ Portal: ${window.location.origin}`;
     openModal("Print Daily Collection Report (DCR)", `
       <div id="collectionPrintArea" style="background:#fff;padding:14px;border:1.5px solid var(--primary);border-radius:8px;">
         <div style="text-align:center;border-bottom:2px solid var(--primary);padding-bottom:8px;margin-bottom:10px;">
-          <h2 style="color:var(--primary);font-size:18px;">AVS PRAGATI MICRO CREDIT</h2>
+          <h2 style="color:var(--primary);font-size:18px;">${esc(getCompanyName())}</h2>
           <div style="font-size:12px;font-weight:800;">DAILY COLLECTION REPORT (DCR)</div>
           <div style="font-size:11.5px;color:#475569;">Date: <b>${esc(dt)}</b> | Branch: <b>${esc(br || 'ALL BRANCHES')}</b></div>
         </div>
@@ -4636,7 +5009,7 @@ Portal: ${window.location.origin}`;
               <td>${fmtINR(l.principal_amount)}</td>
               <td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td>
               <td><span class="badge ${l.status==='Pre-Closed'?'badge-orange':'badge-success'}">${esc(l.status)}</span></td>
-              <td><button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')"><i class="fa-solid fa-print"></i></button></td>
+              <td style="white-space:nowrap;"><button class="btn btn-primary btn-sm" onclick="openEnrollmentFormModal(null,'f4','${esc(l.loan_no)}',true)" title="Print Disbursement Pack (Format 4)"><i class="fa-solid fa-file-pdf"></i> Disb. Docs</button> <button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')" title="Passbook"><i class="fa-solid fa-print"></i></button></td>
             </tr>`).join("")}
         </tbody>
       </table></div>`;
@@ -4938,14 +5311,28 @@ Portal: ${window.location.origin}`;
   }
 
   function renderCompanyProfile(root) {
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-building"></i> COMPANY PROFILE</div></div>
-      <div class="box-body" style="max-width:600px;">
-        <div class="form-grid">
-          <div class="form-group full"><label>Company Name</label><input class="input" value="AVS PRAGATI MICRO CREDIT" readonly></div>
-          <div class="form-group"><label>Head Office</label><input class="input" value="Godsar, Chhanbey, Mirzapur, Uttar Pradesh"></div>
-          <div class="form-group"><label>Financial Year</label><input class="input" value="2026 - 2027"></div>
-          <div class="form-group"><label>Database Engine</label><input class="input" value="Supabase Cloud PostgreSQL (Live Sync)" readonly></div>
-          <div class="form-group"><label>Total Active Branches</label><input class="input" value="${DB.branches.length}" readonly></div>
+    const cp = getCompanyProfile();
+    root.innerHTML = `<div class="box">
+      <div class="box-head">
+        <div class="box-title"><i class="fa-solid fa-building"></i> COMPANY PROFILE &amp; BRANDING CUSTOMIZATION</div>
+        <span class="badge badge-success">LIVE GLOBAL SYNC</span>
+      </div>
+      <div class="box-body" style="max-width:680px;">
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">
+          Yahan Company Name change karke <b>Save &amp; Apply Everywhere</b> par click karte hi poore software (Login, Header, Passbook, Collection Sheet, CDS, DCR, Loan Chart aur sabhi 4 PDF Forms) me company ka naam automatically badal jayega.
+        </p>
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-group full"><label>Company Name *</label><input id="cp_name" class="input" value="${esc(cp.name)}" placeholder="Enter Company Name"></div>
+          <div class="form-group"><label>Short Code / Monogram (2-4 letters)</label><input id="cp_short" class="input" maxlength="4" value="${esc(cp.short_code)}" placeholder="e.g. AVS"></div>
+          <div class="form-group"><label>Registration / CIN No.</label><input id="cp_regd" class="input" value="${esc(cp.regd_no)}" placeholder="e.g. U85320UP2014NPL065984"></div>
+          <div class="form-group full"><label>Head Office Address</label><input id="cp_ho" class="input" value="${esc(cp.head_office)}" placeholder="Full Head Office Address"></div>
+          <div class="form-group"><label>Financial Year</label><input id="cp_fy" class="input" value="${esc(cp.financial_year)}"></div>
+          <div class="form-group"><label>Total Active Branches</label><input class="input bm-readonly" value="${DB.branches.length}" readonly></div>
+          <div class="form-group full"><label>Database Engine</label><input class="input bm-readonly" value="Supabase Cloud PostgreSQL (Live Sync)" readonly></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveCompanyProfileForm()"><i class="fa-solid fa-floppy-disk"></i> Save &amp; Apply Everywhere</button>
+          <button class="btn btn-outline" onclick="localStorage.removeItem('avs_company_profile_v1');applyCompanyBranding();toast('Default company name restored!','info');renderView();">Reset Default</button>
         </div>
       </div></div>`;
   }
@@ -5295,7 +5682,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         <div class="form-grid" style="margin-bottom:12px;">
           <div class="form-group"><label>Target Branch</label><select id="sms_br" class="input"><option>ALL BRANCHES</option>${branchOptions()}</select></div>
           <div class="form-group"><label>Recipient Group</label><select id="sms_grp" class="input"><option>All Enrolled Clients (${DB.members.length})</option><option>Arrear / Overdue Clients</option><option>All Staff (${DB.staff.length})</option></select></div>
-          <div class="form-group full"><label>SMS Message</label><textarea id="sms_msg" rows="3" class="input" placeholder="Dear Client, your weekly EMI meeting is scheduled tomorrow. — AVS Pragati Micro Credit"></textarea></div>
+          <div class="form-group full"><label>SMS Message</label><textarea id="sms_msg" rows="3" class="input" placeholder="Dear Client, your weekly EMI meeting is scheduled tomorrow. — ${esc(getCompanyName())}"></textarea></div>
         </div>
         <button class="btn btn-primary" onclick="toast('SMS queued for delivery to selected recipients!','success')"><i class="fa-solid fa-paper-plane"></i> Send Bulk SMS</button>
       </div></div>`;
@@ -5309,7 +5696,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   function renderNoticeDisplay(root) {
-    const savedNotice = localStorage.getItem("avs_erp_notice") || "Welcome to AVS PRAGATI MICRO CREDIT Live ERP. Please complete daily DCR before 6:00 PM.";
+    const savedNotice = localStorage.getItem("avs_erp_notice") || `Welcome to ${getCompanyName()} Live ERP. Please complete daily DCR before 6:00 PM.`;
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-bullhorn"></i> MANAGEMENT — NOTICE DISPLAY</div></div>
       <div class="box-body" style="max-width:620px;">
         <div class="form-group" style="margin-bottom:12px;"><label>Company Notice Board Message</label><textarea id="ntc_txt" rows="4" class="input">${esc(savedNotice)}</textarea></div>
@@ -5450,7 +5837,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-hand-holding-dollar"></i> GROUP LOAN — ${esc(actionTitle)} (${rows.length})</div>
       <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('${esc(actionTitle)}', DB.loans)">Export Sheet</button><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan Proposal</button></div></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Staff</th><th>Amount</th><th>EMI</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${rows.length ? rows.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.staff_name || '-')}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td><span class="badge ${l.status==='Active'?'badge-success':'badge-warning'}">${esc(l.status)}</span></td><td>${l.status==='Pending Approval' ? `<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Disburse</button>` : `<button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')">Passbook</button>`}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(actionTitle)}.</td></tr>`}
+        ${rows.length ? rows.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.staff_name || '-')}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td><span class="badge ${l.status==='Active'?'badge-success':'badge-warning'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">${actionTitle==='PROPOSAL REVISE' ? `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f2','${esc(l.loan_no)}',true)" title="Print Proposal (Format 2)"><i class="fa-solid fa-print"></i> Proposal</button> ` : `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f4','${esc(l.loan_no)}',true)" title="Print Disbursement Pack (Format 4)"><i class="fa-solid fa-print"></i> Disb. Docs</button> `}${l.status==='Pending Approval' ? `<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Disburse</button>` : `<button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')">Passbook</button>`}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(actionTitle)}.</td></tr>`}
       </tbody></table></div></div>`;
   }
 
@@ -5531,20 +5918,69 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   function openEditMemberModal(id) {
     const m = DB.members.find(x => x.id === id);
     if (!m) return;
+    const ext = getMemberExtra(m.member_code || m.full_name);
+    const curGender = ext.gender || "Female";
     openModal("Edit Client — " + m.full_name, `<div class="form-grid">
       <div class="form-group"><label>Member Code</label><input id="em_code" class="input" value="${esc(m.member_code)}"></div>
       <div class="form-group"><label>Full Name *</label><input id="em_name" class="input" value="${esc(m.full_name)}"></div>
+      <div class="form-group"><label>Gender</label><select id="em_gender" class="input" onchange="toggleMaykaFields('em_gender','em_mayka_box')"><option value="Female" ${curGender==='Female'?'selected':''}>Female</option><option value="Male" ${curGender==='Male'?'selected':''}>Male</option><option value="Other" ${curGender==='Other'?'selected':''}>Other</option></select></div>
       <div class="form-group"><label>Father / Husband Name</label><input id="em_guard" class="input" value="${esc(m.guardian_name||'')}"></div>
-      <div class="form-group"><label>Phone</label><input id="em_phone" class="input" value="${esc(m.phone||'')}"></div>
-      <div class="form-group"><label>Aadhaar No</label><input id="em_aadh" class="input" value="${esc(m.aadhaar_no||'')}"></div>
-      <div class="form-group"><label>PAN No</label><input id="em_pan" class="input" value="${esc(m.pan_no||'')}"></div>
+      <div class="form-group"><label>Mobile Number (10 Digits)</label><input id="em_phone" class="input" maxlength="10" inputmode="numeric" value="${esc(m.phone||'')}" oninput="sanitizeDigits(this,10)"></div>
+      <div class="form-group"><label>Aadhaar No (12 Digits)</label><input id="em_aadh" class="input" maxlength="12" inputmode="numeric" value="${esc(m.aadhaar_no||'')}" oninput="sanitizeDigits(this,12)"></div>
+      <div class="form-group"><label>PAN No</label><input id="em_pan" class="input" maxlength="10" value="${esc(m.pan_no||'')}"></div>
       <div class="form-group"><label>Branch</label><select id="em_br" class="input">${branchOptions(m.branch_name)}</select></div>
       <div class="form-group"><label>Center</label><select id="em_ctr" class="input">${centerOptions(m.center_name)}</select></div>
       <div class="form-group"><label>Group Name</label><input id="em_grp" class="input" value="${esc(m.group_name||'')}"></div>
       <div class="form-group"><label>Bank A/C &amp; IFSC</label><input id="em_bank" class="input" value="${esc(m.bank_account||'')}"></div>
       <div class="form-group"><label>Status</label><select id="em_stat" class="input">${['active','sourcing','suspended'].map(st=>`<option ${m.status===st?'selected':''}>${st}</option>`).join('')}</select></div>
-      <div class="form-group"><label>Address</label><input id="em_addr" class="input" value="${esc(m.address||'')}"></div>
-    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="updateRow('members',${id},{member_code:document.getElementById('em_code').value.trim(),full_name:document.getElementById('em_name').value.trim(),guardian_name:document.getElementById('em_guard').value.trim(),phone:document.getElementById('em_phone').value.trim(),aadhaar_no:document.getElementById('em_aadh').value.trim(),pan_no:document.getElementById('em_pan').value.trim(),branch_name:document.getElementById('em_br').value,center_name:document.getElementById('em_ctr').value,group_name:document.getElementById('em_grp').value.trim(),bank_account:document.getElementById('em_bank').value.trim(),status:document.getElementById('em_stat').value,address:document.getElementById('em_addr').value.trim()}).then(ok=>ok&&closeModal())">Update Client</button>`);
+      <div class="form-group full"><label>Address</label><input id="em_addr" class="input" value="${esc(m.address||'')}"></div>
+    </div>
+    <div id="em_mayka_box" class="${curGender==='Female'?'':'hidden'}" style="margin-top:12px;background:#FDF2F8;border:1.5px solid #FBCFE8;border-radius:10px;padding:12px;">
+      <div style="font-size:12px;font-weight:800;color:#9D174D;margin-bottom:8px;text-transform:uppercase;"><i class="fa-solid fa-house-user"></i> Mayke ka Vivran (Female Client)</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Mayka Pita ka Naam</label><input id="em_mayka_father" class="input" value="${esc(ext.mayka_father_name||'')}"></div>
+        <div class="form-group"><label>Mayka Mata ka Naam</label><input id="em_mayka_mother" class="input" value="${esc(ext.mayka_mother_name||'')}"></div>
+        <div class="form-group"><label>Mata-Pita ka Mobile (10 Digits)</label><input id="em_mayka_phone" class="input" maxlength="10" inputmode="numeric" value="${esc(ext.mayka_parent_phone||'')}" oninput="sanitizeDigits(this,10)"></div>
+        <div class="form-group"><label>Mayke ka Pata</label><input id="em_mayka_addr" class="input" value="${esc(ext.mayka_address||'')}"></div>
+      </div>
+    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditMember(${id})">Update Client</button>`);
+  }
+
+  async function saveEditMember(id) {
+    const code = document.getElementById("em_code").value.trim();
+    const phone = document.getElementById("em_phone").value.trim();
+    const aadhaar = document.getElementById("em_aadh").value.trim();
+    const gender = document.getElementById("em_gender")?.value || "Female";
+    const maykaPhone = (document.getElementById("em_mayka_phone")?.value || "").trim();
+
+    if (!validateMobile10(phone, "Client Mobile Number", false)) return;
+    if (!validateAadhaar12(aadhaar, "Aadhaar Number", false)) return;
+    if (gender === "Female" && !validateMobile10(maykaPhone, "Mayka Mata-Pita Mobile Number", false)) return;
+
+    const ok = await updateRow("members", id, {
+      member_code: code,
+      full_name: document.getElementById("em_name").value.trim(),
+      guardian_name: document.getElementById("em_guard").value.trim(),
+      phone,
+      aadhaar_no: aadhaar,
+      pan_no: document.getElementById("em_pan").value.trim().toUpperCase(),
+      branch_name: document.getElementById("em_br").value,
+      center_name: document.getElementById("em_ctr").value,
+      group_name: document.getElementById("em_grp").value.trim(),
+      bank_account: document.getElementById("em_bank").value.trim(),
+      status: document.getElementById("em_stat").value,
+      address: document.getElementById("em_addr").value.trim()
+    });
+    if (ok) {
+      saveMemberExtra(code, {
+        gender,
+        mayka_father_name: gender === "Female" ? (document.getElementById("em_mayka_father")?.value || "").trim() : "",
+        mayka_mother_name: gender === "Female" ? (document.getElementById("em_mayka_mother")?.value || "").trim() : "",
+        mayka_parent_phone: gender === "Female" ? maykaPhone : "",
+        mayka_address: gender === "Female" ? (document.getElementById("em_mayka_addr")?.value || "").trim() : ""
+      });
+      closeModal();
+    }
   }
 
   // EDIT STAFF MODAL
@@ -5555,7 +5991,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       <div class="form-group"><label>Full Name *</label><input id="es_name" class="input" value="${esc(s.full_name)}"></div>
       <div class="form-group"><label>Role</label><select id="es_role" class="input">${['Field Officer','Branch Manager','Accountant','S.O / Advisor','Viewer / Auditor','Admin'].map(r=>`<option ${s.role===r?'selected':''}>${r}</option>`).join('')}</select></div>
       <div class="form-group"><label>Email</label><input id="es_email" class="input" value="${esc(s.email||'')}"></div>
-      <div class="form-group"><label>Phone</label><input id="es_phone" class="input" value="${esc(s.phone||'')}"></div>
+      <div class="form-group"><label>Phone</label><input id="es_phone" class="input" maxlength="10" inputmode="numeric" value="${esc(s.phone||'')}" oninput="sanitizeDigits(this,10)"></div>
       <div class="form-group"><label>Branch</label><select id="es_br" class="input">${branchOptions(s.branch_name)}</select></div>
       <div class="form-group"><label>Monthly Salary (₹)</label><input type="number" id="es_sal" class="input" value="${s.salary||0}"></div>
       <div class="form-group"><label>Status</label><select id="es_stat" class="input"><option value="active" ${s.status==='active'?'selected':''}>active</option><option value="inactive" ${s.status==='inactive'?'selected':''}>inactive</option></select></div>
@@ -5654,7 +6090,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     openModal("Daily Client-Wise Collection Sheet — " + selCenter, `${selector}
       <div id="collectionPrintArea" style="background:#fff;padding:14px;border:1.5px solid var(--primary);border-radius:8px;">
         <div style="text-align:center;border-bottom:2px solid var(--primary);padding-bottom:8px;margin-bottom:10px;">
-          <h2 style="color:var(--primary);font-size:18px;">AVS PRAGATI MICRO CREDIT</h2>
+          <h2 style="color:var(--primary);font-size:18px;">${esc(getCompanyName())}</h2>
           <div style="font-size:12px;font-weight:800;">DAILY CLIENT-WISE COLLECTION SHEET</div>
           <div style="font-size:11.5px;color:#475569;margin-top:3px;">
             Date: <b>${todayISO()}</b> | Center: <b>${esc(selCenter)}</b> | Branch: <b>${esc(centerObj?.branch_name || 'ALL')}</b> | Field Officer: <b>${esc(centerObj?.field_officer || 'ALL')}</b>
@@ -5685,7 +6121,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     openModal("Daily Center Summary Collection Sheet", `
       <div id="collectionPrintArea" style="background:#fff;padding:14px;border:1.5px solid var(--primary);border-radius:8px;">
         <div style="text-align:center;border-bottom:2px solid var(--primary);padding-bottom:8px;margin-bottom:10px;">
-          <h2 style="color:var(--primary);font-size:18px;">AVS PRAGATI MICRO CREDIT</h2>
+          <h2 style="color:var(--primary);font-size:18px;">${esc(getCompanyName())}</h2>
           <div style="font-size:12px;font-weight:800;">DAILY CENTER-WISE COLLECTION SUMMARY SHEET</div>
           <div style="font-size:11.5px;color:#475569;">Date: <b>${todayISO()}</b></div>
         </div>
@@ -5704,6 +6140,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   function openEditCgtModal(id) {
     const r = DB.cgt_grt.find(x => x.id === id);
     if (!r) return;
+    const curGps = getCgtGps(r);
     openModal("Edit CGT / GRT Entry — " + r.member_name, `<div class="form-grid">
       <div class="form-group"><label>Stage</label><select id="ecgt_type" class="input"><option value="CGT" ${r.record_type==='CGT'?'selected':''}>CGT</option><option value="GRT" ${r.record_type==='GRT'?'selected':''}>GRT</option></select></div>
       <div class="form-group"><label>Member</label><select id="ecgt_mem" class="input">${memberOptions(r.member_name)}</select></div>
@@ -5714,7 +6151,43 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       <div class="form-group"><label>Score (%)</label><input type="number" id="ecgt_scr" class="input" value="${r.score||95}"></div>
       <div class="form-group"><label>Status</label><select id="ecgt_st" class="input"><option ${r.status==='Passed'?'selected':''}>Passed</option><option ${r.status==='Pending'?'selected':''}>Pending</option><option ${r.status==='Failed'?'selected':''}>Failed</option></select></div>
       <div class="form-group full"><label>Remarks</label><input id="ecgt_rem" class="input" value="${esc(r.remarks||'')}"></div>
-    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="updateRow('cgt_grt',${id},{record_type:document.getElementById('ecgt_type').value,member_name:document.getElementById('ecgt_mem').value,group_name:document.getElementById('ecgt_grp').value.trim(),center_name:document.getElementById('ecgt_ctr').value,trainer_name:document.getElementById('ecgt_trn').value,training_days:Number(document.getElementById('ecgt_days').value||3),score:Number(document.getElementById('ecgt_scr').value||95),status:document.getElementById('ecgt_st').value,remarks:document.getElementById('ecgt_rem').value.trim()}).then(ok=>ok&&closeModal())">Update Entry</button>`);
+      <div class="form-group full">
+        <label>Live GPS Location</label>
+        <div style="display:flex;gap:6px;">
+          <input id="ecgt_gps" class="input" value="${esc(curGps)}" placeholder="Click Capture Live GPS" readonly>
+          <button type="button" class="btn btn-success btn-sm" style="white-space:nowrap;" onclick="captureCgtGPS('ecgt_gps')"><i class="fa-solid fa-location-crosshairs"></i> Capture Live GPS</button>
+        </div>
+      </div>
+    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditCgt(${id})">Update Entry</button>`);
+  }
+
+  async function saveEditCgt(id) {
+    if (!hasActionPerm("can_edit")) return toast("Permission Denied: Edit access required.", "error");
+    const gps = (document.getElementById("ecgt_gps")?.value || "").trim();
+    const base = {
+      record_type: document.getElementById("ecgt_type").value,
+      member_name: document.getElementById("ecgt_mem").value,
+      group_name: document.getElementById("ecgt_grp").value.trim(),
+      center_name: document.getElementById("ecgt_ctr").value,
+      trainer_name: document.getElementById("ecgt_trn").value,
+      training_days: Number(document.getElementById("ecgt_days").value || 3),
+      score: Number(document.getElementById("ecgt_scr").value || 95),
+      status: document.getElementById("ecgt_st").value,
+      remarks: document.getElementById("ecgt_rem").value.trim()
+    };
+    const full = gps ? { ...base, gps_location: gps } : base;
+    let res = await sb.from("cgt_grt").update(full).eq("id", id);
+    if (res.error && /(gps_location|column)/i.test(res.error.message || "")) {
+      res = await sb.from("cgt_grt").update(base).eq("id", id);
+    }
+    if (res.error) return toast("Update failed: " + res.error.message, "error");
+    if (gps) {
+      saveCgtGpsStore("id_" + id, gps);
+      saveCgtGpsStore(`${base.record_type}_${base.member_name}_${base.center_name}`, gps);
+    }
+    toast("CGT/GRT entry updated!", "success");
+    closeModal();
+    await refreshAllData();
   }
 
   function renderClientDailyLedger(root) {
@@ -6106,7 +6579,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
       <div id="loanChartPrintArea" style="background:#fff;border:1.5px solid #0078D4;border-radius:8px;padding:12px;">
         <div style="text-align:center;border-bottom:2px solid #0078D4;padding-bottom:8px;margin-bottom:10px;">
-          <h3 style="color:#003B7A;font-size:16px;">AVS PRAGATI MICRO CREDIT — LOAN REPAYMENT CHART</h3>
+          <h3 style="color:#003B7A;font-size:16px;">${esc(getCompanyName())} — LOAN REPAYMENT CHART</h3>
           <div style="font-size:11.5px;color:#475569;">Product: <b>${esc(p.product_code)} — ${esc(p.product_name)}</b> | Frequency: <b>${esc(pf.label)}</b> | Rate: <b>${rate}% p.a.</b></div>
         </div>
         <div class="kpi-row">
@@ -6443,7 +6916,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
     openModal("CENTER CDS — " + c.center_name, `
       <div id="collectionPrintArea" style="background:#fff;padding:16px;border:1.5px solid #1E293B;color:#0F172A;">
-        <h2 style="text-align:center;font-size:20px;font-weight:800;letter-spacing:0.5px;margin-bottom:12px;">AVS PRAGATI MICRO CREDIT</h2>
+        <h2 style="text-align:center;font-size:20px;font-weight:800;letter-spacing:0.5px;margin-bottom:12px;">${esc(getCompanyName())}</h2>
         <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px;border:1px solid #334155;">
           <tr style="background:#F8FAFC;font-weight:800;font-size:13px;">
             <td colspan="2" style="padding:7px 10px;border:1px solid #334155;text-align:center;">${esc(c.center_name)}</td>
@@ -9514,7 +9987,12 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     return { ageScore, eduScore, famScore, earnScore, houseScore, incScore, expScore, purpScore, total, hasAll };
   }
 
-  function openEnrollmentFormModal(memberId = null, formatMode = "all", loanNoParam = "") {
+  function openEnrollmentFormModal(memberId = null, formatMode = "all", loanNoParam = "", lockFormat = false) {
+    const cp = getCompanyProfile();
+    const compName = cp.name || "AVS PRAGATI MICRO CREDIT";
+    const compShort = cp.short_code || "AVS";
+    const compRegd = cp.regd_no || "U85320UP2014NPL065984";
+    const compSub = cp.doc_subtitle || `Regd. No.: ${compRegd} | ${cp.head_office || ""}`;
     if (!canAccessModule("enrollment") && !canAccessModule("loans")) {
       return toast("Access Denied: Enrollment or Loan module permission required.", "error");
     }
@@ -9532,6 +10010,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     window._pkgMemberId = m.id || null;
     window._pkgFormatMode = formatMode || "all";
     window._pkgLoanNo = loan.loan_no || "";
+    window._pkgLockFormat = Boolean(lockFormat);
 
     const ext = getMemberExtra(m.member_code || m.full_name);
     const ctrObj = DB.centers.find(c => c.center_name === (m.center_name || loan.center_name)) || {};
@@ -9622,13 +10101,19 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const jlgList = [m, ...jlgPeers];
     while (jlgList.length < 5) jlgList.push({});
 
+    const fmtTitles = {
+      1: "Format 1: Enrollment & Application Form",
+      2: "Format 2: Loan Proposal & Credit Appraisal Note",
+      3: "Format 3: Loan Approval Note & Acceptance Letter",
+      4: "Format 4: Disbursement Approval, DPN & Execution Pack"
+    };
     const makeHeader = (rightHtml) => `
       <div class="avs-doc-hdr">
         <div class="avs-doc-brand">
-          <div class="avs-monogram">AVS</div>
+          <div class="avs-monogram">${esc(compShort)}</div>
           <div>
-            <div class="avs-org-name">AVS PRAGATI MICRO CREDIT</div>
-            <div class="avs-org-sub">Regd. No.: U85320UP2014NPL065984 | Naini, Allahabad (Prayagraj), U.P.</div>
+            <div class="avs-org-name">${esc(compName)}</div>
+            <div class="avs-org-sub">${esc(compSub)}</div>
           </div>
         </div>
         <div class="avs-hdr-meta">${rightHtml}</div>
@@ -9636,8 +10121,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
     const makeFooter = (fmtNumIdx) => `
       <div class="avs-doc-footer">
-        <span>AVS Pragati Micro Credit | Regd. No. U85320UP2014NPL065984 | Branch: ${esc(branchName)}</span>
-        <span>Format ${fmtNumIdx}: Enrollment &amp; Application Form</span>
+        <span>${esc(compName)}${compRegd ? ' | Regd. No. ' + esc(compRegd) : ''} | Branch: ${esc(branchName)}</span>
+        <span>${esc(fmtTitles[fmtNumIdx] || ('Format ' + fmtNumIdx))}</span>
       </div>`;
 
     // ---------------- FORMAT 1: ENROLLMENT & MICRO-LOAN APPLICATION FORM ----------------
@@ -9671,7 +10156,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <td rowspan="5" class="avs-photo-cell">
                 ${m.photo_data
                   ? `<img src="${m.photo_data}" style="width:94px;height:112px;object-fit:cover;border:1px solid #0F2942;border-radius:3px;">`
-                  : `Affix<br>Recent<br>Passport Size<br>Photograph<br><span style="font-size:8.5px;">(Sign Across)</span>`}
+                  : `Affix Recent<br><b>Combo Photo</b><br>(Client &amp; Husband)<br><span style="font-size:8.5px;">(Sign Across)</span>`}
               </td>
             </tr>
             <tr>
@@ -9725,6 +10210,26 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             </tr>
           </tbody>
         </table>
+
+
+        ${((ext.gender || "Female").toLowerCase() === "female" || ext.mayka_father_name || ext.mayka_mother_name || ext.mayka_parent_phone || ext.mayka_address) ? `
+        <div class="avs-sec-title">B2. MAYKA VIVRAN (PARENTAL HOME DETAILS — FEMALE APPLICANT)</div>
+        <table class="avs-tbl">
+          <tbody>
+            <tr>
+              <td class="avs-lbl" style="width:20%;">Father's Name (Pita)</td>
+              <td class="avs-val" style="width:30%;">${esc(ext.mayka_father_name || '')}</td>
+              <td class="avs-lbl" style="width:20%;">Mother's Name (Mata)</td>
+              <td class="avs-val" style="width:30%;">${esc(ext.mayka_mother_name || '')}</td>
+            </tr>
+            <tr>
+              <td class="avs-lbl">Parent Mobile No.</td>
+              <td class="avs-val">${esc(ext.mayka_parent_phone || '')}</td>
+              <td class="avs-lbl">Mayka Full Address</td>
+              <td class="avs-val">${esc(ext.mayka_address || '')}</td>
+            </tr>
+          </tbody>
+        </table>` : ''}
 
         <div class="avs-sec-title">C. KYC, NOMINEE &amp; BANK ACCOUNT DETAILS</div>
         <table class="avs-tbl">
@@ -9781,10 +10286,10 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         <div class="avs-sec-title">E. BORROWER DECLARATIONS &amp; UNDERTAKINGS</div>
         <ol style="font-size:9.5px;color:#1E293B;padding-left:16px;line-height:1.48;margin-bottom:8px;">
           <li>I declare that my total indebtedness does not exceed regulatory norms, I have not availed loans from more than two MFIs/institutions, and I am not a defaulter to any Bank or Financial Institution.</li>
-          <li>I authorize AVS Pragati Micro Credit to verify my business activities, family borrowing details, and KYC records, and to share relevant credit information with any Credit Information Bureau (CIBIL/CRIF/Equifax/Experian).</li>
-          <li>The loan amount will be utilized strictly for the stated income-generating purpose within one month of disbursement, and any asset created out of the loan shall remain hypothecated to AVS Pragati Micro Credit until full repayment.</li>
+          <li>I authorize ${esc(compName)} to verify my business activities, family borrowing details, and KYC records, and to share relevant credit information with any Credit Information Bureau (CIBIL/CRIF/Equifax/Experian).</li>
+          <li>The loan amount will be utilized strictly for the stated income-generating purpose within one month of disbursement, and any asset created out of the loan shall remain hypothecated to ${esc(compName)} until full repayment.</li>
           <li>I agree that any overdue amount with accrued interest may be recovered jointly or severally from me/us as per extant laws and regulations governing micro-credit recoveries.</li>
-          <li>Upon sanction, I request AVS Pragati Micro Credit to credit the net disbursed loan amount directly to my bank account specified in Section C above.</li>
+          <li>Upon sanction, I request ${esc(compName)} to credit the net disbursed loan amount directly to my bank account specified in Section C above.</li>
         </ol>
 
         <div class="avs-sign-grid">
@@ -9944,7 +10449,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
         <p style="font-size:10px;line-height:1.5;margin-bottom:10px;color:#1E293B;">
           Dear Sir/Madam, with reference to your enrollment and loan application dated <b>${esc(refDate)}</b>, we are pleased to inform you
-          that AVS Pragati Micro Credit has approved and sanctioned your micro-loan facility subject to the following terms and conditions:
+          that ${esc(compName)} has approved and sanctioned your micro-loan facility subject to the following terms and conditions:
         </p>
 
         <div class="avs-sec-title">A. SANCTIONED LOAN TERMS &amp; CONDITIONS</div>
@@ -9978,7 +10483,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         </table>
 
         <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-left:3.5px solid #B91C1C;padding:8px 10px;font-size:9.5px;color:#334155;line-height:1.48;margin:10px 0;">
-          <b>Default &amp; Reporting Notice:</b> In case the borrower fails to pay dues within the stipulated time or the account becomes Non-Performing as per applicable norms, AVS Pragati Micro Credit reserves the right to report default details to Credit Information Bureaus (CIBIL/CRIF/Equifax/Experian) and appropriate statutory authorities, and to initiate recovery proceedings as per law. Terms and conditions remain subject to revision at the sole discretion of AVS Pragati Micro Credit.
+          <b>Default &amp; Reporting Notice:</b> In case the borrower fails to pay dues within the stipulated time or the account becomes Non-Performing as per applicable norms, ${esc(compName)} reserves the right to report default details to Credit Information Bureaus (CIBIL/CRIF/Equifax/Experian) and appropriate statutory authorities, and to initiate recovery proceedings as per law. Terms and conditions remain subject to revision at the sole discretion of ${esc(compName)}.
         </div>
 
         <div class="avs-sec-title">B. BORROWER ACCEPTANCE &amp; SANCTION SIGN-OFF</div>
@@ -10044,7 +10549,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             </div>
             <div>
               <b>ON DEMAND,</b> I/We, <b>${esc(applicantName || '____________')}</b> ${relativeName ? `(S/o / W/o ${esc(relativeName)})` : ''},
-              promise to pay <b>AVS Pragati Micro Credit, ${esc(branchName)} Branch</b>, or Order, the sum of
+              promise to pay <b>${esc(compName)}, ${esc(branchName)} Branch</b>, or Order, the sum of
               <b>Rs.</b> <span class="avs-blank-line">${loanAmt ? fmtNum(loanAmt) : ''}</span>
               (Rupees <span class="avs-blank-line" style="min-width:170px;">${esc(loanWords)}</span> only),
               together with interest thereon at <span class="avs-blank-line" style="min-width:40px;">${roi || ''}</span>% per annum compounded monthly/fixed for the value received.
@@ -10063,7 +10568,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         <p style="font-size:9.5px;color:#1E293B;margin-bottom:6px;line-height:1.48;">
           We, the members of Joint Liability Group (JLG) <b>${esc(m.group_name || '____________')}</b>, Center No. <b>${esc(centerNo)}</b>,
           Village <b>${esc(village || '____________')}</b>, unconditionally and irrevocably guarantee jointly and severally the repayment of the total loan amount of
-          Rs. <span class="avs-blank-line">${loanAmt ? fmtNum(loanAmt) : ''}</span> along with accrued interest granted by AVS Pragati Micro Credit.
+          Rs. <span class="avs-blank-line">${loanAmt ? fmtNum(loanAmt) : ''}</span> along with accrued interest granted by ${esc(compName)}.
         </p>
         <table class="avs-tbl">
           <thead>
@@ -10094,7 +10599,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         <div class="avs-sign-grid">
           <div><div class="avs-sign-line">Witness / Declarant</div><div class="avs-sign-sub">Name &amp; Address</div></div>
           <div><div class="avs-sign-line">Accounts / Disbursement Officer</div><div class="avs-sign-sub">Fund Release Authorized</div></div>
-          <div><div class="avs-sign-line">Branch Manager</div><div class="avs-sign-sub">AVS Pragati Micro Credit</div></div>
+          <div><div class="avs-sign-line">Branch Manager</div><div class="avs-sign-sub">${esc(compName)}</div></div>
         </div>
 
         ${makeFooter(4)}
@@ -10111,19 +10616,21 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       <div class="no-print" style="background:#F0F9FF;border:1px solid var(--primary-border);border-radius:9px;padding:10px 12px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <div style="flex:1.2;min-width:210px;">
           <label style="font-size:11px;font-weight:800;color:#003B7A;display:block;margin-bottom:3px;">Select Client</label>
-          <select class="input" onchange="openEnrollmentFormModal(Number(this.value), window._pkgFormatMode)">
+          <select class="input" onchange="openEnrollmentFormModal(Number(this.value), window._pkgFormatMode, '', window._pkgLockFormat)">
             ${DB.members.length ? DB.members.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${esc(x.member_code)} — ${esc(x.full_name)} (${esc(x.branch_name || '')})</option>`).join("") : `<option value="">-- Blank Sample Form --</option>`}
           </select>
         </div>
         <div style="flex:1;min-width:200px;">
           <label style="font-size:11px;font-weight:800;color:#003B7A;display:block;margin-bottom:3px;">Document Format</label>
-          <select class="input" onchange="openEnrollmentFormModal(window._pkgMemberId, this.value, window._pkgLoanNo)">
-            <option value="all" ${formatMode==='all'?'selected':''}>All 4 Formats (Complete Loan Package)</option>
-            <option value="f1" ${formatMode==='f1'?'selected':''}>Format 1: Enrollment &amp; Application Form</option>
-            <option value="f2" ${formatMode==='f2'?'selected':''}>Format 2: Loan Proposal &amp; Credit Appraisal</option>
-            <option value="f3" ${formatMode==='f3'?'selected':''}>Format 3: Loan Approval &amp; Acceptance Letter</option>
-            <option value="f4" ${formatMode==='f4'?'selected':''}>Format 4: Disbursement, DPN &amp; Execution Pack</option>
-          </select>
+          ${lockFormat
+            ? `<div class="input bm-readonly" style="font-weight:800;color:#003B7A !important;">${formatMode==='f1'?'Format 1: Enrollment & Application Form':formatMode==='f2'?'Format 2: Loan Proposal & Credit Appraisal':formatMode==='f3'?'Format 3: Loan Approval & Acceptance Letter':'Format 4: Disbursement, DPN & Execution Pack'}</div>`
+            : `<select class="input" onchange="openEnrollmentFormModal(window._pkgMemberId, this.value, window._pkgLoanNo, false)">
+                <option value="all" ${formatMode==='all'?'selected':''}>All 4 Formats (Complete Loan Package)</option>
+                <option value="f1" ${formatMode==='f1'?'selected':''}>Format 1: Enrollment &amp; Application Form</option>
+                <option value="f2" ${formatMode==='f2'?'selected':''}>Format 2: Loan Proposal &amp; Credit Appraisal</option>
+                <option value="f3" ${formatMode==='f3'?'selected':''}>Format 3: Loan Approval &amp; Acceptance Letter</option>
+                <option value="f4" ${formatMode==='f4'?'selected':''}>Format 4: Disbursement, DPN &amp; Execution Pack</option>
+              </select>`}
         </div>
         <div style="display:flex;gap:6px;align-items:flex-end;padding-top:15px;">
           <button class="btn btn-outline btn-sm" onclick="document.getElementById('pkgQuickEditPanel').classList.toggle('hidden')"><i class="fa-solid fa-pen-to-square"></i> Fill / Edit Form Details</button>
@@ -10165,17 +10672,22 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
           <div class="form-group"><label>Nominee Name</label><input id="pq_nname" class="input" value="${esc(ext.nominee_name || insRec.nominee_name || '')}"></div>
           <div class="form-group"><label>Nominee Relation</label><input id="pq_nrel" class="input" value="${esc(ext.nominee_relation || '')}" placeholder="Father / Husband"></div>
-          <div class="form-group"><label>Nominee Mobile</label><input id="pq_nmob" class="input" value="${esc(ext.nominee_mobile || '')}"></div>
+          <div class="form-group"><label>Nominee Mobile</label><input id="pq_nmob" class="input" maxlength="10" inputmode="numeric" value="${esc(ext.nominee_mobile || '')}" oninput="sanitizeDigits(this,10)"></div>
           <div class="form-group"><label>Loan Purpose Type</label><select id="pq_ptype" class="input"><option value="">--</option><option ${ext.purpose_type==='Year-round Income'?'selected':''}>Year-round Income</option><option ${ext.purpose_type==='Seasonal'?'selected':''}>Seasonal</option><option ${ext.purpose_type==='Debt Repay'?'selected':''}>Debt Repay</option><option ${ext.purpose_type==='Consumption'?'selected':''}>Consumption</option></select></div>
 
           <div class="form-group"><label>Bank Name</label><input id="pq_bname" class="input" value="${esc(bankName)}" placeholder="SBI"></div>
           <div class="form-group"><label>Bank Branch</label><input id="pq_bbr" class="input" value="${esc(bankBranch)}" placeholder="VIJAYPUR"></div>
           <div class="form-group"><label>IFSC Code</label><input id="pq_ifsc" class="input" value="${esc(ifscCode)}" placeholder="SBIN0000001"></div>
           <div class="form-group"><label>Bank Account No.</label><input id="pq_acc" class="input" value="${esc(rawAccNo)}" placeholder="Account No"></div>
+
+          <div class="form-group"><label>Mayka Pita ka Naam</label><input id="pq_mfather" class="input" value="${esc(ext.mayka_father_name || '')}" placeholder="Female client father"></div>
+          <div class="form-group"><label>Mayka Mata ka Naam</label><input id="pq_mmother" class="input" value="${esc(ext.mayka_mother_name || '')}" placeholder="Female client mother"></div>
+          <div class="form-group"><label>Mayka Parent Mobile (10)</label><input id="pq_mphone" class="input" maxlength="10" inputmode="numeric" value="${esc(ext.mayka_parent_phone || '')}" oninput="sanitizeDigits(this,10)" placeholder="10 digits"></div>
+          <div class="form-group"><label>Mayke ka Pata</label><input id="pq_maddr" class="input" value="${esc(ext.mayka_address || '')}" placeholder="Parental address"></div>
         </div>
       </div>`;
 
-    openModal("AVS Pragati Micro Credit — Loan Documentation Package", `${toolbar}
+    openModal(`${compName} — ${formatMode==="f1"?"Enrollment Form (Format 1)":formatMode==="f2"?"Loan Proposal (Format 2)":formatMode==="f3"?"Loan Approval Letter (Format 3)":formatMode==="f4"?"Disbursement & DPN Pack (Format 4)":"Complete 4-Format Loan Documentation Package"}`, `${toolbar}
       <div id="enrollmentFormPrintArea" style="background:#E2E8F0;padding:14px;border-radius:8px;">
         ${renderedPages}
       </div>`,
@@ -10186,6 +10698,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
   function savePkgQuickEdit(code) {
     if (!code) return toast("Select an enrolled client first.", "error");
+    if (!validateMobile10(document.getElementById("pq_nmob")?.value, "Nominee Mobile Number", false)) return;
+    if (!validateMobile10(document.getElementById("pq_mphone")?.value, "Mayka Parent Mobile Number", false)) return;
     saveMemberExtra(code, {
       dob: document.getElementById("pq_dob")?.value || "",
       gender: document.getElementById("pq_gen")?.value || "",
@@ -10215,10 +10729,14 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       bank_name: document.getElementById("pq_bname")?.value.trim() || "",
       bank_branch: document.getElementById("pq_bbr")?.value.trim() || "",
       ifsc_code: document.getElementById("pq_ifsc")?.value.trim().toUpperCase() || "",
-      acc_number: document.getElementById("pq_acc")?.value.trim() || ""
+      acc_number: document.getElementById("pq_acc")?.value.trim() || "",
+      mayka_father_name: document.getElementById("pq_mfather")?.value.trim() || "",
+      mayka_mother_name: document.getElementById("pq_mmother")?.value.trim() || "",
+      mayka_parent_phone: document.getElementById("pq_mphone")?.value.trim() || "",
+      mayka_address: document.getElementById("pq_maddr")?.value.trim() || ""
     });
     toast("Enrollment & Credit Appraisal details saved!", "success");
-    openEnrollmentFormModal(window._pkgMemberId, window._pkgFormatMode, window._pkgLoanNo);
+    openEnrollmentFormModal(window._pkgMemberId, window._pkgFormatMode, window._pkgLoanNo, window._pkgLockFormat);
   }
 
   function captureEnrollmentGPS(code) {
