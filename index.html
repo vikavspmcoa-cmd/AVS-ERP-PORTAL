@@ -103,14 +103,50 @@
     /* RIGHT MAIN AREA */
     .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-    /* BRAND TOP STRIP (Microsoft Edge Flowing Gradient) */
+    /* BRAND TOP STRIP (Microsoft Edge Flowing Gradient + Live Festive Header Animation) */
     .brand-bar {
+      position: relative; overflow: hidden;
       background: var(--edge-gradient);
       color: #fff; padding: 9px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
       box-shadow: 0 2px 10px rgba(0, 90, 158, 0.18);
     }
-    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px; }
-    .brand-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-title { position: relative; z-index: 2; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px; }
+    .brand-actions { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #headerFestiveLayer {
+      position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; display: none;
+    }
+    .hdr-fest-lights {
+      position: absolute; top: 0; left: 0; right: 0; height: 9px;
+      display: flex; justify-content: space-around; align-items: flex-start; padding: 0 6px;
+    }
+    .hdr-bulb {
+      width: 7px; height: 7px; border-radius: 50%; margin-top: 2px;
+      animation: hdrTwinkle 1.6s ease-in-out infinite alternate;
+    }
+    .hdr-fest-float {
+      position: absolute; bottom: -14px; opacity: 0; user-select: none;
+      animation: hdrFloatUp linear infinite;
+    }
+    .fest-pill-glow {
+      background: rgba(255, 255, 255, 0.24) !important;
+      border: 1px solid rgba(255, 255, 255, 0.6) !important;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+      animation: hdrPillPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes hdrTwinkle {
+      0% { opacity: 0.35; transform: scale(0.8); filter: brightness(0.9); }
+      100% { opacity: 1; transform: scale(1.22); filter: brightness(1.4); }
+    }
+    @keyframes hdrFloatUp {
+      0%   { transform: translateY(8px) translateX(0) rotate(0deg) scale(0.75); opacity: 0; }
+      18%  { opacity: 0.85; }
+      82%  { opacity: 0.78; }
+      100% { transform: translateY(-58px) translateX(18px) rotate(22deg) scale(1.05); opacity: 0; }
+    }
+    @keyframes hdrPillPulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(255, 255, 255, 0.28); }
+      50%      { box-shadow: 0 0 18px rgba(253, 224, 71, 0.65); }
+    }
     .pill-live {
       background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.38);
       padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
@@ -596,7 +632,8 @@
     <!-- RIGHT WORKSPACE COLUMN -->
     <div class="main-col">
       <!-- TOP BRAND BAR -->
-      <header class="brand-bar">
+      <header class="brand-bar" id="mainBrandHeader">
+        <div id="headerFestiveLayer" aria-hidden="true"></div>
         <div class="brand-title">
           <i class="fa-solid fa-landmark"></i> AVS PRAGATI MICRO CREDIT
         </div>
@@ -2918,6 +2955,16 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderCollReport(root, title) {
+    if (title === "Branch Collection") return renderBranchCollectionReport(root);
+    if (title === "Centers Collection") return renderCenterCollectionsReport(root);
+    if (title === "Centers & Date Collection") return renderCenterDateCollectionsReport(root);
+    if (title === "Client Collection") return renderClientsCollectionsReport(root);
+    if (title === "Staff Center Collection") return renderStaffCenterCollectionsReport(root);
+    if (title === "DateWise Staff Collection") return renderStaffDateCollectionsReport(root);
+    if (title === "Staff Collection Entry by") return renderStaffLedgerEntryReport(root);
+    if (title === "Future Collection Center") return renderFutureCollectionCenterReport(root);
+    if (title === "Future Collection Branch") return renderFutureCollectionBranchReport(root);
+    if (title === "Future Settlement") return renderFutureSettlementReport(root);
     const tot = DB.collections.reduce((s, c) => s + Number(c.amount_paid||0), 0);
     root.innerHTML = `<div class="kpi-row"><div class="kpi-mini"><small>Collection Report</small><div style="font-size:15px;">${esc(title)}</div></div><div class="kpi-mini"><small>Total Receipts</small><div>${DB.collections.length}</div></div><div class="kpi-mini"><small>Total Collected</small><div style="color:var(--success);">${fmtINR(tot)}</div></div></div>
       <div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-chart-column"></i> ${esc(title)}</div><div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('collections_report',DB.collections)">Export CSV</button><button class="btn btn-primary btn-sm" onclick="openCollectionModal()">+ Collect EMI</button></div></div>
@@ -7285,20 +7332,59 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     if (_festOverlayTimer) { clearTimeout(_festOverlayTimer); _festOverlayTimer = null; }
   }
 
+  function renderHeaderFestiveAnimation(fest) {
+    const layer = document.getElementById("headerFestiveLayer");
+    const pill = document.getElementById("festivalHeaderPill");
+    if (!layer) return;
+    if (!fest) {
+      layer.innerHTML = "";
+      layer.style.display = "none";
+      if (pill) pill.classList.remove("fest-pill-glow");
+      return;
+    }
+
+    const bulbColors = fest.bulbColors || ["#FDE047", "#3FD36E", "#FF6B6B", "#38BDF8", "#F472B6"];
+    let lightsHtml = `<div class="hdr-fest-lights">`;
+    for (let i = 0; i < 24; i++) {
+      const c = bulbColors[i % bulbColors.length];
+      const delay = ((i % 5) * 0.28).toFixed(2);
+      lightsHtml += `<span class="hdr-bulb" style="background:${c};box-shadow:0 0 8px ${c};animation-delay:${delay}s;"></span>`;
+    }
+    lightsHtml += `</div>`;
+
+    let floatsHtml = "";
+    const parts = fest.particles || [fest.emoji, "✨"];
+    for (let i = 0; i < 14; i++) {
+      const sym = parts[i % parts.length];
+      const leftPct = (3 + i * 7.1 + (i % 3) * 1.4).toFixed(1);
+      const dur = (3.4 + (i % 4) * 0.85).toFixed(2);
+      const delay = ((i % 6) * 0.65).toFixed(2);
+      const sz = 12 + (i % 4) * 3;
+      floatsHtml += `<span class="hdr-fest-float" style="left:${leftPct}%;font-size:${sz}px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
+    }
+
+    layer.innerHTML = lightsHtml + floatsHtml;
+    layer.style.display = "block";
+    if (pill) pill.classList.add("fest-pill-glow");
+  }
+
   function initFestivalCelebration(forceReplay = false) {
-    // Each festival activates `daysBefore` days prior and disappears automatically
-    // strictly after `daysAfter` (2 days after the holiday, i.e., day +3 is clean).
+    // Festive animation in the header activates strictly from 2 days BEFORE
+    // the festival until 2 days AFTER the festival ([-2, +2] days).
+    const DAYS_BEFORE = 2;
     const DAYS_AFTER = 2;
     const festivals = [
-      { month: 12, day: 25, daysBefore: 12, name: "Merry Christmas!", sub: "क्रिसमस की हार्दिक शुभकामनाएँ — AVS Pragati Micro Credit", emoji: "🎄", particles: ["❄️", "🎄", "🎅", "⭐", "🎁"], banner: "linear-gradient(90deg, #003B7A, #0078D4, #1AD2D7, #3FD36E)" },
-      { month: 1,  day: 1,  daysBefore: 3,  name: "Happy New Year!", sub: "नव वर्ष की हार्दिक शुभकामनाएँ", emoji: "🎊", particles: ["🎉", "✨", "🎈", "🌟"], banner: "linear-gradient(90deg, #0078D4, #1AD2D7, #3FD36E)" },
-      { month: 1,  day: 14, daysBefore: 10, name: "मकर संक्रांति की शुभकामनाएँ!", sub: "Happy Makar Sankranti", emoji: "🪁", particles: ["🪁", "☀️", "✨"], banner: "linear-gradient(90deg, #0078D4, #F59E0B, #3FD36E)" },
-      { month: 1,  day: 26, daysBefore: 10, name: "गणतंत्र दिवस की शुभकामनाएँ!", sub: "Happy Republic Day 🇮🇳", emoji: "🇮🇳", particles: ["🧡", "🤍", "💚", "🇮🇳"], banner: "linear-gradient(90deg, #FF9933 33%, #FFFFFF 33% 66%, #138808 66%)" },
-      { month: 3,  day: 4,  daysBefore: 12, name: "होली की हार्दिक शुभकामनाएँ!", sub: "Happy Holi! रंगों का त्यौहार", emoji: "🎨", particles: ["🔴", "🟡", "🟢", "🔵", "🟣", "🌸"], banner: "linear-gradient(90deg, #ff0080, #00B4D8, #3FD36E, #8a2be2)" },
-      { month: 8,  day: 15, daysBefore: 10, name: "स्वतंत्रता दिवस की शुभकामनाएँ!", sub: "Happy Independence Day 🇮🇳", emoji: "🇮🇳", particles: ["🧡", "🤍", "💚", "🇮🇳"], banner: "linear-gradient(90deg, #FF9933 33%, #FFFFFF 33% 66%, #138808 66%)" },
-      { month: 8,  day: 28, daysBefore: 10, name: "रक्षाबंधन की शुभकामनाएँ!", sub: "Happy Raksha Bandhan", emoji: "🧵", particles: ["✨", "🌸", "💛"], banner: "linear-gradient(90deg, #0078D4, #EC4899, #3FD36E)" },
-      { month: 10, day: 20, daysBefore: 10, name: "दशहरा की शुभकामनाएँ!", sub: "Happy Dussehra", emoji: "🏹", particles: ["🏹", "🔥", "✨", "🌼"], banner: "linear-gradient(90deg, #003B7A, #F59E0B, #3FD36E)" },
-      { month: 11, day: 8,  daysBefore: 12, name: "शुभ दीपावली!", sub: "Happy Diwali! प्रकाश का पर्व", emoji: "🪔", particles: ["🪔", "✨", "🎆", "🎇"], banner: "linear-gradient(90deg, #003B7A, #F59E0B, #1AD2D7)" }
+      { month: 12, day: 25, name: "Merry Christmas!", sub: "क्रिसमस की हार्दिक शुभकामनाएँ — AVS Pragati Micro Credit", emoji: "🎄", particles: ["❄️", "🎄", "🎅", "⭐", "🎁"], bulbColors: ["#EF4444", "#22C55E", "#FDE047", "#FFFFFF", "#38BDF8"], banner: "linear-gradient(90deg, #DC2626, #16A34A, #F59E0B, #38BDF8)" },
+      { month: 1,  day: 1,  name: "Happy New Year!", sub: "नव वर्ष की हार्दिक शुभकामनाएँ", emoji: "🎊", particles: ["🎉", "✨", "🎈", "🌟", "🎊"], bulbColors: ["#FDE047", "#38BDF8", "#3FD36E", "#F472B6", "#FFFFFF"], banner: "linear-gradient(90deg, #0078D4, #1AD2D7, #3FD36E, #FDE047)" },
+      { month: 1,  day: 14, name: "मकर संक्रांति की शुभकामनाएँ!", sub: "Happy Makar Sankranti", emoji: "🪁", particles: ["🪁", "☀️", "✨", "🌾"], bulbColors: ["#F59E0B", "#FDE047", "#38BDF8", "#FB7185"], banner: "linear-gradient(90deg, #0078D4, #F59E0B, #3FD36E)" },
+      { month: 1,  day: 26, name: "गणतंत्र दिवस की शुभकामनाएँ!", sub: "Happy Republic Day 🇮🇳", emoji: "🇮🇳", particles: ["🧡", "🤍", "💚", "🇮🇳", "✨"], bulbColors: ["#FF9933", "#FFFFFF", "#138808"], banner: "linear-gradient(90deg, #FF9933 33%, #FFFFFF 33% 66%, #138808 66%)" },
+      { month: 3,  day: 4,  name: "होली की हार्दिक शुभकामनाएँ!", sub: "Happy Holi! रंगों का त्यौहार", emoji: "🎨", particles: ["🔴", "🟡", "🟢", "🔵", "🟣", "🌸"], bulbColors: ["#FF0080", "#FDE047", "#3FD36E", "#38BDF8", "#A855F7"], banner: "linear-gradient(90deg, #ff0080, #00B4D8, #3FD36E, #8a2be2)" },
+      { month: 3,  day: 27, name: "राम नवमी की शुभकामनाएँ!", sub: "Happy Ram Navami", emoji: "🪔", particles: ["🪔", "🏹", "🌺", "✨"], bulbColors: ["#F97316", "#FDE047", "#FFFFFF", "#FB923C"], banner: "linear-gradient(90deg, #EA580C, #F59E0B, #FDE047)" },
+      { month: 8,  day: 15, name: "स्वतंत्रता दिवस की शुभकामनाएँ!", sub: "Happy Independence Day 🇮🇳", emoji: "🇮🇳", particles: ["🧡", "🤍", "💚", "🇮🇳", "✨"], bulbColors: ["#FF9933", "#FFFFFF", "#138808"], banner: "linear-gradient(90deg, #FF9933 33%, #FFFFFF 33% 66%, #138808 66%)" },
+      { month: 8,  day: 28, name: "रक्षाबंधन की शुभकामनाएँ!", sub: "Happy Raksha Bandhan", emoji: "🧵", particles: ["✨", "🌸", "💛", "🎁"], bulbColors: ["#EC4899", "#FDE047", "#38BDF8", "#F97316"], banner: "linear-gradient(90deg, #0078D4, #EC4899, #3FD36E)" },
+      { month: 9,  day: 4,  name: "जन्माष्टमी की शुभकामनाएँ!", sub: "Happy Janmashtami", emoji: "🦚", particles: ["🦚", "🪈", "✨", "🌼"], bulbColors: ["#38BDF8", "#FDE047", "#22C55E", "#A855F7"], banner: "linear-gradient(90deg, #003B7A, #00B4D8, #FDE047)" },
+      { month: 10, day: 20, name: "दशहरा की शुभकामनाएँ!", sub: "Happy Dussehra", emoji: "🏹", particles: ["🏹", "🔥", "✨", "🌼"], bulbColors: ["#F97316", "#FDE047", "#EF4444", "#FFFFFF"], banner: "linear-gradient(90deg, #003B7A, #F59E0B, #3FD36E)" },
+      { month: 11, day: 8,  name: "शुभ दीपावली!", sub: "Happy Diwali! प्रकाश का पर्व", emoji: "🪔", particles: ["🪔", "✨", "🎆", "🎇", "🌟"], bulbColors: ["#F59E0B", "#FDE047", "#FB7185", "#38BDF8"], banner: "linear-gradient(90deg, #003B7A, #F59E0B, #1AD2D7)" }
     ];
 
     const today = new Date();
@@ -7312,8 +7398,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       for (const checkYear of [yr - 1, yr, yr + 1]) {
         const festDate = new Date(checkYear, fest.month - 1, fest.day);
         const diffDays = Math.round((festDate - today) / (1000 * 60 * 60 * 24));
-        // Active from `daysBefore` days before holiday up to `DAYS_AFTER` (2 days) after holiday
-        if (diffDays <= fest.daysBefore && diffDays >= -DAYS_AFTER) {
+        // Strictly active from 2 days before (diffDays <= 2) until 2 days after (diffDays >= -2)
+        if (diffDays <= DAYS_BEFORE && diffDays >= -DAYS_AFTER) {
           if (Math.abs(diffDays) < Math.abs(bestDiff)) {
             bestDiff = diffDays;
             activeFest = fest;
@@ -7329,9 +7415,12 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     if (!activeFest) {
       if (bannerEl) bannerEl.style.display = "none";
       if (pillEl) pillEl.classList.add("hidden");
+      renderHeaderFestiveAnimation(null);
       return;
     }
 
+    // Activate continuous header festive animation & top strip
+    renderHeaderFestiveAnimation(activeFest);
     if (bannerEl) {
       bannerEl.style.background = activeFest.banner;
       bannerEl.style.display = "block";
@@ -7350,7 +7439,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     document.getElementById("festival-title").textContent = activeFest.name;
 
     let statusNote = "";
-    if (bestDiff > 0) statusNote = ` (Starts in ${bestDiff} day${bestDiff > 1 ? 's' : ''})`;
+    if (bestDiff > 0) statusNote = ` (${bestDiff} day${bestDiff > 1 ? 's' : ''} to go)`;
     else if (bestDiff < 0) statusNote = " (Festive Celebration)";
     document.getElementById("festival-sub").textContent = activeFest.sub + statusNote;
 
@@ -10476,6 +10565,1399 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
     closeModal();
     await refreshAllData();
+  }
+
+
+  // =========================================================================
+  // 26. COLLECTIONS MENU REPORTS (SCREENSHOTS 69, 70, 71, 72, 73, 74, 75, 76, 77, 78)
+  // =========================================================================
+  function getCollSplit(c) {
+    const loan = DB.loans.find(l => l.loan_no === c.loan_no) || {};
+    const amt = Number(c.amount_paid || 0);
+    const prTotal = Number(loan.principal_amount || 0);
+    const payTotal = Number(loan.total_payable || prTotal || 1);
+    const ratio = prTotal > 0 ? Math.min(1, prTotal / Math.max(1, payTotal)) : 0.82;
+    const prCol = Math.round(amt * ratio);
+    const intCol = Math.max(0, amt - prCol);
+    const emiDue = Number(loan.emi_amount || amt);
+    const prDue = Math.round(emiDue * ratio);
+    const intDue = Math.max(0, emiDue - prDue);
+    const staffName = c.collected_by || loan.staff_name || "STAFF";
+    return { loan, amt, prCol, intCol, emiDue, prDue, intDue, staffName, ratio };
+  }
+
+  function fmtDecIN(n) {
+    return Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // --- 26A. BRANCH COLLECTION (Screenshot 69) ---
+  function renderBranchCollectionReport(root) {
+    const yr = new Date().getFullYear();
+    const startDt = new Date(yr, Math.max(0, new Date().getMonth() - 3), 1).toISOString().split("T")[0];
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">BRANCH COLLECTION</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('branch_collection', getBranchCollectionRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:780px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="bcol_br" class="input" onchange="filterBranchCollectionReport()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="bcol_from" class="input" value="${startDt}" onchange="filterBranchCollectionReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="bcol_to" class="input" value="${todayISO()}" onchange="filterBranchCollectionReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterBranchCollectionReport()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="bcol_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterBranchCollectionReport();
+  }
+
+  function getBranchCollectionRows() {
+    const br = document.getElementById("bcol_br")?.value || "ALL";
+    const fromDt = document.getElementById("bcol_from")?.value || "";
+    const toDt = document.getElementById("bcol_to")?.value || "";
+    const map = new Map();
+
+    DB.collections.forEach(c => {
+      const dt = (c.collection_date || todayISO()).split("T")[0];
+      if (br !== "ALL" && c.branch_name !== br) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const bObj = DB.branches.find(b => b.branch_name === c.branch_name) || {};
+      const key = `${c.branch_name || 'MAIN'}||${dt}`;
+      const sp = getCollSplit(c);
+
+      if (!map.has(key)) {
+        map.set(key, {
+          branch_id: bObj.branch_code || "BR-01",
+          branch_name: c.branch_name || "MAIN",
+          date: dt,
+          clients: new Set(),
+          prn_due: 0, int_due: 0, total_due: 0,
+          prn_coltd: 0, int_coltd: 0, other: 0, total_coltd: 0
+        });
+      }
+      const r = map.get(key);
+      r.clients.add(c.loan_no || c.member_name);
+      r.prn_due += sp.prDue; r.int_due += sp.intDue; r.total_due += sp.emiDue;
+      r.prn_coltd += sp.prCol; r.int_coltd += sp.intCol; r.total_coltd += sp.amt;
+    });
+
+    return Array.from(map.values())
+      .map(r => ({ ...r, num_clients: r.clients.size, clients: undefined }))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.branch_name.localeCompare(b.branch_name));
+  }
+
+  function filterBranchCollectionReport() {
+    const rows = getBranchCollectionRows();
+    const wrap = document.getElementById("bcol_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>BRANCH ID</th><th>BRANCH NAME</th><th>DATE</th><th>NUM CLIENTS</th>
+            <th>PRN DUE</th><th>INT DUE</th><th>TOTAL DUE</th><th>PRN COLTD</th><th>INT COLTD</th>
+            <th>OTHER</th><th>TOTAL COLTD</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.branch_id)}</td>
+              <td><b>${esc(r.branch_name)}</b></td>
+              <td>${esc(r.date.split('-').reverse().join('/'))}</td>
+              <td>${r.num_clients}</td>
+              <td>${fmtNum(r.prn_due)}</td>
+              <td>${fmtNum(r.int_due)}</td>
+              <td><b>${fmtNum(r.total_due)}</b></td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:700;">${fmtNum(r.other)}</td>
+              <td><b>${fmtNum(r.total_coltd)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${sum('num_clients')}</td>
+            <td>${fmtDecIN(sum('prn_due'))}</td>
+            <td>${fmtDecIN(sum('int_due'))}</td>
+            <td>${fmtDecIN(sum('total_due'))}</td>
+            <td>${fmtDecIN(sum('prn_coltd'))}</td>
+            <td>${fmtDecIN(sum('int_coltd'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('other'))}</td>
+            <td>${fmtDecIN(sum('total_coltd'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 26B. CENTER COLLECTIONS (Screenshot 70) ---
+  function renderCenterCollectionsReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTER COLLECTIONS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('center_collections', getCenterCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.15fr 1fr 0.9fr 1.2fr;gap:10px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="ccol_br" class="input" onchange="onCenterCollBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center name</label>
+              <select id="ccol_ctr" class="input" onchange="filterCenterCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="ccol_stf" class="input" onchange="filterCenterCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="ccol_from" class="input" value="${yr}-01-01" onchange="filterCenterCollectionsReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:5px;">
+                <input type="date" id="ccol_to" class="input" value="${todayISO()}" onchange="filterCenterCollectionsReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterCenterCollectionsReport()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="ccol_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterCenterCollectionsReport();
+  }
+
+  function onCenterCollBranchChange() {
+    const br = document.getElementById("ccol_br")?.value || "ALL";
+    const ctrSel = document.getElementById("ccol_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterCenterCollectionsReport();
+  }
+
+  function getCenterCollectionsRows() {
+    const br = document.getElementById("ccol_br")?.value || "ALL";
+    const ctr = document.getElementById("ccol_ctr")?.value || "ALL";
+    const stf = document.getElementById("ccol_stf")?.value || "ALL";
+    const fromDt = document.getElementById("ccol_from")?.value || "";
+    const toDt = document.getElementById("ccol_to")?.value || "";
+    const map = new Map();
+
+    DB.collections.forEach(c => {
+      const dt = (c.collection_date || todayISO()).split("T")[0];
+      const sp = getCollSplit(c);
+      if (br !== "ALL" && c.branch_name !== br) return;
+      if (ctr !== "ALL" && c.center_name !== ctr) return;
+      if (stf !== "ALL" && sp.staffName !== stf) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const cObj = DB.centers.find(x => x.center_name === c.center_name) || {};
+      const key = c.center_name || "DEFAULT";
+      const isPreClose = (c.remarks || "").toLowerCase().includes("settlement") || (sp.loan.status === "Pre-Closed");
+
+      if (!map.has(key)) {
+        const activeLc = DB.loans.filter(l => l.center_name === key && (l.status === "Active" || l.status === "NPA")).length;
+        map.set(key, {
+          center_id: cObj.center_code || "CTR",
+          center_name: key,
+          num_lc: activeLc || 1,
+          prn_due: 0, int_due: 0, t_due: 0,
+          prn_coltd: 0, int_coltd: 0, other: 0, t_coltd: 0,
+          pre_closer: 0, num_clsr: 0
+        });
+      }
+      const r = map.get(key);
+      r.prn_due += sp.prDue; r.int_due += sp.intDue; r.t_due += sp.emiDue;
+      r.prn_coltd += sp.prCol; r.int_coltd += sp.intCol; r.t_coltd += sp.amt;
+      if (isPreClose) { r.pre_closer += sp.amt; r.num_clsr += 1; }
+    });
+    return Array.from(map.values()).sort((a, b) => a.center_name.localeCompare(b.center_name));
+  }
+
+  function filterCenterCollectionsReport() {
+    const rows = getCenterCollectionsRows();
+    const wrap = document.getElementById("ccol_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>CENTER ID</th><th>CENTER NAME</th><th>NUM.LC</th><th>PRN DUE</th>
+            <th>INT DUE</th><th>T.DUE</th><th>PRN COLTD</th><th>INT COLTD</th><th>OTHER</th>
+            <th>T.COLTD</th><th>PRE-CLOSER</th><th>NUM.CLSR</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.center_id)}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${r.num_lc}</td>
+              <td>${fmtNum(r.prn_due)}</td>
+              <td>${fmtNum(r.int_due)}</td>
+              <td><b>${fmtNum(r.t_due)}</b></td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td>${fmtNum(r.other)}</td>
+              <td><b>${fmtNum(r.t_coltd)}</b></td>
+              <td>${fmtNum(r.pre_closer)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${r.num_clsr}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="2"></td>
+            <td>Total</td>
+            <td>${sum('num_lc')}</td>
+            <td>${fmtDecIN(sum('prn_due'))}</td>
+            <td>${fmtDecIN(sum('int_due'))}</td>
+            <td>${fmtDecIN(sum('t_due'))}</td>
+            <td>${fmtDecIN(sum('prn_coltd'))}</td>
+            <td>${fmtDecIN(sum('int_coltd'))}</td>
+            <td>${fmtDecIN(sum('other'))}</td>
+            <td>${fmtDecIN(sum('t_coltd'))}</td>
+            <td>${fmtDecIN(sum('pre_closer'))}</td>
+            <td>${sum('num_clsr')}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 26C. CENTER & DATE COLLECTIONS (Screenshots 71 & 72) ---
+  function renderCenterDateCollectionsReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTER &amp; DATE COLLECTIONS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('center_date_collections', getCenterDateCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.15fr 1fr 0.9fr 1.2fr;gap:10px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="cdcol_br" class="input" onchange="onCenterDateCollBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center name</label>
+              <select id="cdcol_ctr" class="input" onchange="filterCenterDateCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="cdcol_stf" class="input" onchange="filterCenterDateCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="cdcol_from" class="input" value="${yr}-01-01" onchange="filterCenterDateCollectionsReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:5px;">
+                <input type="date" id="cdcol_to" class="input" value="${todayISO()}" onchange="filterCenterDateCollectionsReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterCenterDateCollectionsReport()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="cdcol_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterCenterDateCollectionsReport();
+  }
+
+  function onCenterDateCollBranchChange() {
+    const br = document.getElementById("cdcol_br")?.value || "ALL";
+    const ctrSel = document.getElementById("cdcol_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterCenterDateCollectionsReport();
+  }
+
+  function getCenterDateCollectionsRows() {
+    const br = document.getElementById("cdcol_br")?.value || "ALL";
+    const ctr = document.getElementById("cdcol_ctr")?.value || "ALL";
+    const stf = document.getElementById("cdcol_stf")?.value || "ALL";
+    const fromDt = document.getElementById("cdcol_from")?.value || "";
+    const toDt = document.getElementById("cdcol_to")?.value || "";
+    const map = new Map();
+
+    DB.collections.forEach(c => {
+      const dt = (c.collection_date || todayISO()).split("T")[0];
+      const sp = getCollSplit(c);
+      if (br !== "ALL" && c.branch_name !== br) return;
+      if (ctr !== "ALL" && c.center_name !== ctr) return;
+      if (stf !== "ALL" && sp.staffName !== stf) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const cObj = DB.centers.find(x => x.center_name === c.center_name) || {};
+      const key = `${c.center_name || 'DEFAULT'}||${dt}`;
+
+      if (!map.has(key)) {
+        map.set(key, {
+          date: dt,
+          center_id: cObj.center_code || "CTR",
+          center_name: c.center_name || "DEFAULT",
+          clients: new Set(),
+          prn_due: 0, int_due: 0, t_due: 0,
+          prn_coltd: 0, int_coltd: 0, other: 0, t_coltd: 0
+        });
+      }
+      const r = map.get(key);
+      r.clients.add(c.loan_no || c.member_name);
+      r.prn_due += sp.prDue; r.int_due += sp.intDue; r.t_due += sp.emiDue;
+      r.prn_coltd += sp.prCol; r.int_coltd += sp.intCol; r.t_coltd += sp.amt;
+    });
+
+    return Array.from(map.values())
+      .map(r => ({ ...r, num_clients: r.clients.size, clients: undefined }))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.center_name.localeCompare(b.center_name));
+  }
+
+  function filterCenterDateCollectionsReport() {
+    const rows = getCenterDateCollectionsRows();
+    const wrap = document.getElementById("cdcol_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>DATE</th><th>CENTER ID</th><th>CENTER NAME</th><th>NUM CLIENTS</th>
+            <th>PRN DUE</th><th>INT DUE</th><th>T.DUE</th><th>PRN COLTD</th><th>INT COLTD</th>
+            <th>OTHER</th><th>T.COLTD</th><th>:</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.date.split('-').reverse().join('/'))}</td>
+              <td>${esc(r.center_id)}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${r.num_clients}</td>
+              <td>${fmtNum(r.prn_due)}</td>
+              <td>${fmtNum(r.int_due)}</td>
+              <td><b>${fmtNum(r.t_due)}</b></td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td>${fmtNum(r.other)}</td>
+              <td><b>${fmtNum(r.t_coltd)}</b></td>
+              <td><button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="openCenterCdsPrintModal('${esc(r.center_name)}')">CDS</button></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td>${sum('num_clients')}</td>
+            <td>${fmtDecIN(sum('prn_due'))}</td>
+            <td>${fmtDecIN(sum('int_due'))}</td>
+            <td>${fmtDecIN(sum('t_due'))}</td>
+            <td>${fmtDecIN(sum('prn_coltd'))}</td>
+            <td>${fmtDecIN(sum('int_coltd'))}</td>
+            <td>${fmtDecIN(sum('other'))}</td>
+            <td>${fmtDecIN(sum('t_coltd'))}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 26D. CLIENTS COLLECTIONS (Screenshot 73) ---
+  function renderClientsCollectionsReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">CLIENTS COLLECTIONS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('clients_collections', getClientsCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr 0.9fr 0.9fr 1.25fr;gap:9px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="clcol_br" class="input" onchange="onClientsCollBranchChange()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="clcol_stf" class="input" onchange="filterClientsCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center Name</label>
+              <select id="clcol_ctr" class="input" onchange="filterClientsCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="clcol_from" class="input" value="${yr}-01-01" onchange="filterClientsCollectionsReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <input type="date" id="clcol_to" class="input" value="${todayISO()}" onchange="filterClientsCollectionsReport()" />
+            </div>
+            <div class="form-group">
+              <label>Name</label>
+              <div style="display:flex;gap:5px;">
+                <input id="clcol_name" class="input" placeholder="Search Name" onkeydown="if(event.key==='Enter') filterClientsCollectionsReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterClientsCollectionsReport()">OK</button>
+              </div>
+            </div>
+          </div>
+          <div id="clcol_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterClientsCollectionsReport();
+  }
+
+  function onClientsCollBranchChange() {
+    const br = document.getElementById("clcol_br")?.value || "ALL";
+    const ctrSel = document.getElementById("clcol_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterClientsCollectionsReport();
+  }
+
+  function getClientsCollectionsRows() {
+    const br = document.getElementById("clcol_br")?.value || "ALL";
+    const stf = document.getElementById("clcol_stf")?.value || "ALL";
+    const ctr = document.getElementById("clcol_ctr")?.value || "ALL";
+    const fromDt = document.getElementById("clcol_from")?.value || "";
+    const toDt = document.getElementById("clcol_to")?.value || "";
+    const q = (document.getElementById("clcol_name")?.value || "").trim().toLowerCase();
+
+    // Pre-compute EMI sequence number per loan sorted chronologically
+    const sortedAll = [...DB.collections].sort((a, b) => (a.collection_date || "").localeCompare(b.collection_date || "") || (a.id - b.id));
+    const emiSeqMap = new Map();
+    const loanCounter = {};
+    sortedAll.forEach(c => {
+      loanCounter[c.loan_no] = (loanCounter[c.loan_no] || 0) + 1;
+      emiSeqMap.set(c.id, loanCounter[c.loan_no]);
+    });
+
+    return sortedAll.filter(c => {
+      const dt = (c.collection_date || todayISO()).split("T")[0];
+      const sp = getCollSplit(c);
+      if (br !== "ALL" && c.branch_name !== br) return false;
+      if (stf !== "ALL" && sp.staffName !== stf) return false;
+      if (ctr !== "ALL" && c.center_name !== ctr) return false;
+      if (fromDt && dt < fromDt) return false;
+      if (toDt && dt > toDt) return false;
+      if (q && !(c.member_name + " " + (c.loan_no || "")).toLowerCase().includes(q)) return false;
+      return true;
+    }).map(c => {
+      const sp = getCollSplit(c);
+      return {
+        date: (c.collection_date || todayISO()).split("T")[0],
+        c_name: c.center_name || "-",
+        loan_id: c.loan_no,
+        client_name: c.member_name,
+        prn_due: sp.prDue,
+        int_due: sp.intDue,
+        t_due: sp.emiDue,
+        prn_coltd: sp.prCol,
+        int_coltd: sp.intCol,
+        other: 0,
+        total: sp.amt,
+        emi_no: emiSeqMap.get(c.id) || 1
+      };
+    });
+  }
+
+  function filterClientsCollectionsReport() {
+    const rows = getClientsCollectionsRows();
+    const wrap = document.getElementById("clcol_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>DATE</th><th>C.NAME</th><th>LOAN ID</th><th>CLIENT NAME</th>
+            <th>PRN DUE</th><th>INT DUE</th><th>T.DUE</th><th>PRN COLTD</th><th>INT COLTD</th>
+            <th>OTHER</th><th>TOTAL</th><th>EMI NO</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.date.split('-').reverse().join('/'))}</td>
+              <td><b>${esc(r.c_name)}</b></td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${fmtNum(r.prn_due)}</td>
+              <td>${fmtNum(r.int_due)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.t_due)}</td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td>${fmtNum(r.other)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.total)}</td>
+              <td>${r.emi_no}</td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="5" style="text-align:right;">Total</td>
+            <td>${fmtDecIN(sum('prn_due'))}</td>
+            <td>${fmtDecIN(sum('int_due'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('t_due'))}</td>
+            <td>${fmtDecIN(sum('prn_coltd'))}</td>
+            <td>${fmtDecIN(sum('int_coltd'))}</td>
+            <td>${fmtDecIN(sum('other'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('total'))}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 26E. STAFF COLLECTIONS / DATEWISE STAFF COLLECTION (Screenshot 74) ---
+  function renderStaffDateCollectionsReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">STAFF COLLECTIONS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('staff_datewise_collections', getStaffDateCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:920px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="sdcol_br" class="input" onchange="filterStaffDateCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="sdcol_stf" class="input" onchange="filterStaffDateCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="sdcol_from" class="input" value="${yr}-01-01" onchange="filterStaffDateCollectionsReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="sdcol_to" class="input" value="${todayISO()}" onchange="filterStaffDateCollectionsReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterStaffDateCollectionsReport()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="sdcol_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterStaffDateCollectionsReport();
+  }
+
+  function getStaffDateCollectionsRows() {
+    const br = document.getElementById("sdcol_br")?.value || "ALL";
+    const stf = document.getElementById("sdcol_stf")?.value || "ALL";
+    const fromDt = document.getElementById("sdcol_from")?.value || "";
+    const toDt = document.getElementById("sdcol_to")?.value || "";
+    const map = new Map();
+
+    DB.collections.forEach(c => {
+      const dt = (c.collection_date || todayISO()).split("T")[0];
+      const sp = getCollSplit(c);
+      if (br !== "ALL" && c.branch_name !== br) return;
+      if (stf !== "ALL" && sp.staffName !== stf) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const key = `${dt}||${sp.staffName}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          date: dt, staff_name: sp.staffName,
+          prn_due: 0, int_due: 0, total_due: 0,
+          prn_coltd: 0, int_coltd: 0, other: 0, total: 0
+        });
+      }
+      const r = map.get(key);
+      r.prn_due += sp.prDue; r.int_due += sp.intDue; r.total_due += sp.emiDue;
+      r.prn_coltd += sp.prCol; r.int_coltd += sp.intCol; r.total += sp.amt;
+    });
+    return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date) || a.staff_name.localeCompare(b.staff_name));
+  }
+
+  function filterStaffDateCollectionsReport() {
+    const rows = getStaffDateCollectionsRows();
+    const wrap = document.getElementById("sdcol_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>DATE</th><th>STAFF NAME</th><th>PRN DUE</th><th>INT DUE</th>
+            <th>TOTAL DUE</th><th>PRN COLTD</th><th>INT COLTD</th><th>OTHER</th><th>TOTAL</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.date.split('-').reverse().join('/'))}</td>
+              <td><b>${esc(r.staff_name)}</b></td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:700;">${fmtNum(r.prn_due)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:700;">${fmtNum(r.int_due)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.total_due)}</td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td>${fmtNum(r.other)}</td>
+              <td><b>${fmtNum(r.total)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="3" style="text-align:right;">Total</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('prn_due'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('int_due'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('total_due'))}</td>
+            <td>${fmtDecIN(sum('prn_coltd'))}</td>
+            <td>${fmtDecIN(sum('int_coltd'))}</td>
+            <td>${fmtDecIN(sum('other'))}</td>
+            <td>${fmtDecIN(sum('total'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 26F. STAFF CENTER COLLECTION ---
+  function renderStaffCenterCollectionsReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">STAFF CENTER COLLECTIONS</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('staff_center_collections', getStaffCenterCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:920px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="sccol_br" class="input" onchange="filterStaffCenterCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff Name</label>
+              <select id="sccol_stf" class="input" onchange="filterStaffCenterCollectionsReport()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="sccol_from" class="input" value="${yr}-01-01" onchange="filterStaffCenterCollectionsReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="sccol_to" class="input" value="${todayISO()}" onchange="filterStaffCenterCollectionsReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterStaffCenterCollectionsReport()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="sccol_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterStaffCenterCollectionsReport();
+  }
+
+  function getStaffCenterCollectionsRows() {
+    const br = document.getElementById("sccol_br")?.value || "ALL";
+    const stf = document.getElementById("sccol_stf")?.value || "ALL";
+    const fromDt = document.getElementById("sccol_from")?.value || "";
+    const toDt = document.getElementById("sccol_to")?.value || "";
+    const map = new Map();
+
+    DB.collections.forEach(c => {
+      const dt = (c.collection_date || todayISO()).split("T")[0];
+      const sp = getCollSplit(c);
+      if (br !== "ALL" && c.branch_name !== br) return;
+      if (stf !== "ALL" && sp.staffName !== stf) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const cObj = DB.centers.find(x => x.center_name === c.center_name) || {};
+      const key = `${sp.staffName}||${c.center_name || 'DEFAULT'}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          staff_name: sp.staffName, center_id: cObj.center_code || "CTR", center_name: c.center_name || "DEFAULT",
+          prn_due: 0, int_due: 0, total_due: 0, prn_coltd: 0, int_coltd: 0, other: 0, total: 0
+        });
+      }
+      const r = map.get(key);
+      r.prn_due += sp.prDue; r.int_due += sp.intDue; r.total_due += sp.emiDue;
+      r.prn_coltd += sp.prCol; r.int_coltd += sp.intCol; r.total += sp.amt;
+    });
+    return Array.from(map.values()).sort((a, b) => a.staff_name.localeCompare(b.staff_name) || a.center_name.localeCompare(b.center_name));
+  }
+
+  function filterStaffCenterCollectionsReport() {
+    const rows = getStaffCenterCollectionsRows();
+    const wrap = document.getElementById("sccol_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr><th>SRN</th><th>STAFF NAME</th><th>CENTER ID</th><th>CENTER NAME</th><th>PRN DUE</th><th>INT DUE</th><th>TOTAL DUE</th><th>PRN COLTD</th><th>INT COLTD</th><th>OTHER</th><th>TOTAL</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(r.staff_name)}</b></td>
+              <td>${esc(r.center_id)}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:700;">${fmtNum(r.prn_due)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:700;">${fmtNum(r.int_due)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.total_due)}</td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td>${fmtNum(r.other)}</td>
+              <td><b>${fmtNum(r.total)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('prn_due'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('int_due'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('total_due'))}</td>
+            <td>${fmtDecIN(sum('prn_coltd'))}</td>
+            <td>${fmtDecIN(sum('int_coltd'))}</td>
+            <td>${fmtDecIN(sum('other'))}</td>
+            <td>${fmtDecIN(sum('total'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 26G. STAFF COLLECTIONS LEDGER ENTRY (Screenshot 75) ---
+  function renderStaffLedgerEntryReport(root) {
+    const yr = new Date().getFullYear();
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">STAFF COLLECTIONS LEDGER ENTRY</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('staff_collections_ledger_entry', getStaffLedgerEntryRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:920px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="sle_br" class="input" onchange="filterStaffLedgerEntryReport()">
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Entry by</label>
+              <select id="sle_stf" class="input" onchange="filterStaffLedgerEntryReport()">
+                <option value="ALL">ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>From Date</label>
+              <input type="date" id="sle_from" class="input" value="${yr}-01-01" onchange="filterStaffLedgerEntryReport()" />
+            </div>
+            <div class="form-group">
+              <label>To Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="sle_to" class="input" value="${todayISO()}" onchange="filterStaffLedgerEntryReport()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterStaffLedgerEntryReport()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="sle_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterStaffLedgerEntryReport();
+  }
+
+  function getStaffLedgerEntryRows() {
+    const br = document.getElementById("sle_br")?.value || "ALL";
+    const stf = document.getElementById("sle_stf")?.value || "ALL";
+    const fromDt = document.getElementById("sle_from")?.value || "";
+    const toDt = document.getElementById("sle_to")?.value || "";
+    const map = new Map();
+
+    DB.collections.forEach(c => {
+      const dt = (c.collection_date || todayISO()).split("T")[0];
+      const sp = getCollSplit(c);
+      if (br !== "ALL" && c.branch_name !== br) return;
+      if (stf !== "ALL" && sp.staffName !== stf) return;
+      if (fromDt && dt < fromDt) return;
+      if (toDt && dt > toDt) return;
+
+      const sObj = DB.staff.find(s => s.full_name === sp.staffName) || {};
+      const entryCode = sObj.staff_code || (sObj.id ? "STF-" + sObj.id : "USR-01");
+      if (!map.has(sp.staffName)) {
+        map.set(sp.staffName, {
+          entry_by: entryCode,
+          staff_name: sp.staffName,
+          prn_coltd: 0, int_coltd: 0, other: 0, total: 0
+        });
+      }
+      const r = map.get(sp.staffName);
+      r.prn_coltd += sp.prCol; r.int_coltd += sp.intCol; r.total += sp.amt;
+    });
+    return Array.from(map.values()).sort((a, b) => b.total - a.total);
+  }
+
+  function filterStaffLedgerEntryReport() {
+    const rows = getStaffLedgerEntryRows();
+    const wrap = document.getElementById("sle_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr><th>SRN</th><th>ENTRY BY</th><th>STAFF NAME</th><th>PRN COLTD</th><th>INT COLTD</th><th>OTHER</th><th>TOTAL</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.entry_by)}</td>
+              <td><b>${esc(r.staff_name)}</b></td>
+              <td>${fmtNum(r.prn_coltd)}</td>
+              <td>${fmtNum(r.int_coltd)}</td>
+              <td>${fmtNum(r.other)}</td>
+              <td><b>${fmtNum(r.total)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td></td>
+            <td>Total</td>
+            <td></td>
+            <td>${fmtDecIN(sum('prn_coltd'))}</td>
+            <td>${fmtDecIN(sum('int_coltd'))}</td>
+            <td>${fmtDecIN(sum('other'))}</td>
+            <td>${fmtDecIN(sum('total'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- Shared Future Collection Projection Generator (Screenshots 76 & 77) ---
+  function computeFutureCollectionEvents(branchFilter, fromISO, toISO, filterToDateISO) {
+    const startDt = fromISO ? new Date(fromISO) : new Date(todayISO());
+    const endDt = toISO ? new Date(toISO) : new Date(startDt.getTime() + 90 * 86400000);
+    const capDt = filterToDateISO ? new Date(filterToDateISO) : endDt;
+    const effectiveEnd = capDt < endDt ? capDt : endDt;
+
+    const events = [];
+    const activeLoans = DB.loans.filter(l =>
+      (l.status === "Active" || l.status === "NPA") &&
+      (branchFilter === "ALL" || !branchFilter || l.branch_name === branchFilter)
+    );
+
+    activeLoans.forEach(l => {
+      const meta = getLoanRepaymentMeta(l);
+      if (meta.totOut <= 0) return;
+      const intervalDays = meta.weeks <= 30 ? 14 : 7;
+      const prRatio = Number(l.principal_amount || 0) / Math.max(1, Number(l.total_payable || l.principal_amount || 1));
+      const remainingInstallments = Math.max(1, Math.min(26, Math.ceil(meta.totOut / Math.max(1, meta.emi))));
+
+      let curDt = new Date(meta.lastPayISO);
+      let remBal = meta.totOut;
+
+      for (let i = 1; i <= remainingInstallments && remBal > 0; i++) {
+        curDt = new Date(curDt.getTime() + intervalDays * 86400000);
+        if (curDt > effectiveEnd) break;
+        if (curDt >= startDt) {
+          const dueTotal = Math.min(remBal, meta.emi);
+          const duePr = Math.round(dueTotal * prRatio);
+          const dueInt = Math.max(0, dueTotal - duePr);
+          events.push({
+            dateISO: curDt.toISOString().split("T")[0],
+            dayName: curDt.toLocaleDateString("en-US", { weekday: "long" }),
+            branch_name: l.branch_name || "MAIN",
+            center_name: l.center_name || "DEFAULT",
+            staff_name: l.staff_name || "-",
+            pr_due: duePr,
+            int_due: dueInt,
+            total_due: dueTotal
+          });
+        }
+        remBal -= meta.emi;
+      }
+    });
+    return events;
+  }
+
+  // --- 26H. FUTURE COLLECTION CENTER (Screenshot 76) ---
+  function renderFutureCollectionCenterReport(root) {
+    const startDt = todayISO();
+    const endObj = new Date();
+    endObj.setDate(endObj.getDate() + 60);
+    const endDt = endObj.toISOString().split("T")[0];
+
+    root.innerHTML = `
+      <div id="fcc_success_banner" class="hidden" style="background:#D1FAE5;border:1px solid #86EFAC;border-radius:6px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;color:#166534;font-size:12.5px;">
+        <span><i class="fa-solid fa-check" style="color:#16A34A;font-size:16px;margin-right:8px;"></i><b>success !</b> Note: SUCCESSFULLY COLLECTION IS CREATED.</span>
+        <button onclick="document.getElementById('fcc_success_banner').classList.add('hidden')" style="background:none;border:none;font-size:16px;color:#166534;cursor:pointer;">&times;</button>
+      </div>
+
+      <div class="box">
+        <div class="box-head" style="background:#374151;color:#fff;border-bottom:none;">
+          <div class="box-title" style="color:#fff;font-size:13.5px;"><i class="fa-solid fa-arrow-down" style="color:#fff;"></i> FUTURE COLLECTION</div>
+        </div>
+        <div class="box-body">
+          <div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+            <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:4px;">Center Wise Future Collection Terms.</div>
+            <div style="font-size:11.5px;color:#64748B;line-height:1.6;">
+              &mdash; From date always must be Last date of Initialization of Branch<br>
+              &mdash; Future Collection Report depend on Last Collection date of Clients, and for First EMI Loan Clients its depend on First EMI Date
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+            <div class="form-group" style="min-width:190px;">
+              <label>Branch</label>
+              <div style="display:flex;gap:4px;">
+                <select id="fcc_br" class="input" onchange="filterFutureCollectionCenter(false)">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="exportCSV('future_collection_center', getFutureCollectionCenterRows())" title="Export CSV"><i class="fa-solid fa-file-export"></i></button>
+              </div>
+            </div>
+            <div class="form-group" style="width:155px;">
+              <label>From</label>
+              <input type="date" id="fcc_from" class="input" value="${startDt}" />
+            </div>
+            <div class="form-group" style="width:230px;">
+              <label>To</label>
+              <div style="display:flex;gap:5px;">
+                <input type="date" id="fcc_to" class="input" value="${endDt}" />
+                <button class="btn" style="background:#B91C1C;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionCenter(true)">Generate</button>
+              </div>
+            </div>
+            <div class="form-group" style="width:235px;">
+              <label>filter</label>
+              <div style="display:flex;gap:5px;">
+                <input type="date" id="fcc_flt" class="input" title="Filter To Date" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionCenter(false)">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="fcc_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterFutureCollectionCenter(false);
+  }
+
+  function getFutureCollectionCenterRows() {
+    const br = document.getElementById("fcc_br")?.value || "ALL";
+    const fromDt = document.getElementById("fcc_from")?.value || todayISO();
+    const toDt = document.getElementById("fcc_to")?.value || "";
+    const fltDt = document.getElementById("fcc_flt")?.value || "";
+
+    const events = computeFutureCollectionEvents(br, fromDt, toDt, fltDt);
+    const map = new Map();
+
+    events.forEach(ev => {
+      const cObj = DB.centers.find(c => c.center_name === ev.center_name) || {};
+      const leader = DB.members.find(m => m.center_name === ev.center_name && m.phone);
+      const key = `${ev.dateISO}||${ev.center_name}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          collection_date: ev.dateISO,
+          day: cObj.meeting_day || ev.dayName,
+          time: cObj.meeting_time || "10:00 AM",
+          center_id: cObj.center_code || "CTR",
+          center_name: ev.center_name,
+          center_display: `${ev.center_name} [${leader?.phone || ''}]`,
+          staff_name: cObj.field_officer || ev.staff_name || "-",
+          principal_due: 0,
+          interest_due: 0,
+          total_due: 0
+        });
+      }
+      const r = map.get(key);
+      r.principal_due += ev.pr_due;
+      r.interest_due += ev.int_due;
+      r.total_due += ev.total_due;
+    });
+    return Array.from(map.values()).sort((a, b) => a.collection_date.localeCompare(b.collection_date) || a.center_name.localeCompare(b.center_name));
+  }
+
+  function filterFutureCollectionCenter(showBanner = false) {
+    const rows = getFutureCollectionCenterRows();
+    const banner = document.getElementById("fcc_success_banner");
+    if (banner && showBanner) banner.classList.remove("hidden");
+
+    const wrap = document.getElementById("fcc_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found — Click "Generate" with an active loan date range to view projected center collections.</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>:</th><th>COLLECTION</th><th>DAY</th><th>TIME</th><th>CENTER ID</th>
+            <th>CENTER NAME</th><th>STAFF NAME</th><th>PRINCIPAL DUE</th><th>INTEREST DUE</th><th>TOTAL DUE</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td><button class="btn btn-outline btn-sm" onclick="openCenterCdsPrintModal('${esc(r.center_name)}')">Action</button></td>
+              <td>${esc(r.collection_date.split('-').reverse().join('/'))}</td>
+              <td>${esc(r.day)}</td>
+              <td>${esc(r.time)}</td>
+              <td>${esc(r.center_id)}</td>
+              <td><b>${esc(r.center_display)}</b></td>
+              <td>${esc(r.staff_name)}</td>
+              <td>${fmtNum(r.principal_due)}</td>
+              <td>${fmtNum(r.interest_due)}</td>
+              <td><b>${fmtNum(r.total_due)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="7" style="text-align:right;">Total</td>
+            <td>${fmtDecIN(sum('principal_due'))}</td>
+            <td>${fmtDecIN(sum('interest_due'))}</td>
+            <td>${fmtDecIN(sum('total_due'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 26I. BRANCH FUTURE COLLECTION (Screenshot 77) ---
+  function renderFutureCollectionBranchReport(root) {
+    const startDt = todayISO();
+    const endObj = new Date();
+    endObj.setDate(endObj.getDate() + 60);
+    const endDt = endObj.toISOString().split("T")[0];
+
+    root.innerHTML = `
+      <div id="fcb_success_banner" class="hidden" style="background:#D1FAE5;border:1px solid #86EFAC;border-radius:6px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;color:#166534;font-size:12.5px;">
+        <span><i class="fa-solid fa-check" style="color:#16A34A;font-size:16px;margin-right:8px;"></i><b>success !</b> Note: SUCCESSFULLY COLLECTION IS CREATED.</span>
+        <button onclick="document.getElementById('fcb_success_banner').classList.add('hidden')" style="background:none;border:none;font-size:16px;color:#166534;cursor:pointer;">&times;</button>
+      </div>
+
+      <div class="box">
+        <div class="box-head" style="background:#374151;color:#fff;border-bottom:none;">
+          <div class="box-title" style="color:#fff;font-size:13.5px;"><i class="fa-solid fa-arrow-down" style="color:#fff;"></i> BRANCH FUTURE COLLECTION</div>
+        </div>
+        <div class="box-body">
+          <div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+            <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:4px;">Branch wise Future Collection Terms.</div>
+            <div style="font-size:11.5px;color:#64748B;line-height:1.6;">
+              &mdash; From date always must be Last date of Initialization of Branch<br>
+              &mdash; Future Collection Report depend on Last Collection date of Clients, and for First EMI Loan Clients its depend on First EMI Date
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+            <div class="form-group" style="min-width:190px;">
+              <label>Branch</label>
+              <div style="display:flex;gap:4px;">
+                <select id="fcb_br" class="input" onchange="filterFutureCollectionBranch(false)">
+                  <option value="ALL">ALL</option>
+                  ${branchOptions()}
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="exportCSV('branch_future_collection', getFutureCollectionBranchRows())" title="Export CSV"><i class="fa-solid fa-file-export"></i></button>
+              </div>
+            </div>
+            <div class="form-group" style="width:155px;">
+              <label>From</label>
+              <input type="date" id="fcb_from" class="input" value="${startDt}" />
+            </div>
+            <div class="form-group" style="width:230px;">
+              <label>To</label>
+              <div style="display:flex;gap:5px;">
+                <input type="date" id="fcb_to" class="input" value="${endDt}" />
+                <button class="btn" style="background:#B91C1C;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionBranch(true)">Generate</button>
+              </div>
+            </div>
+            <div class="form-group" style="width:235px;">
+              <label>filter</label>
+              <div style="display:flex;gap:5px;">
+                <input type="date" id="fcb_flt" class="input" title="Filter To Date" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionBranch(false)">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="fcb_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterFutureCollectionBranch(false);
+  }
+
+  function getFutureCollectionBranchRows() {
+    const br = document.getElementById("fcb_br")?.value || "ALL";
+    const fromDt = document.getElementById("fcb_from")?.value || todayISO();
+    const toDt = document.getElementById("fcb_to")?.value || "";
+    const fltDt = document.getElementById("fcb_flt")?.value || "";
+
+    const events = computeFutureCollectionEvents(br, fromDt, toDt, fltDt);
+    const map = new Map();
+
+    events.forEach(ev => {
+      const bObj = DB.branches.find(b => b.branch_name === ev.branch_name) || {};
+      const key = `${ev.branch_name}||${ev.dateISO}`;
+      if (!map.has(key)) {
+        map.set(key, {
+          branch_id: bObj.branch_code || "BR-01",
+          branch_name: ev.branch_name,
+          date: ev.dateISO,
+          principal_due: 0,
+          interest_due: 0,
+          total_due: 0
+        });
+      }
+      const r = map.get(key);
+      r.principal_due += ev.pr_due;
+      r.interest_due += ev.int_due;
+      r.total_due += ev.total_due;
+    });
+    return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date) || a.branch_name.localeCompare(b.branch_name));
+  }
+
+  function filterFutureCollectionBranch(showBanner = false) {
+    const rows = getFutureCollectionBranchRows();
+    const banner = document.getElementById("fcb_success_banner");
+    if (banner && showBanner) banner.classList.remove("hidden");
+
+    const wrap = document.getElementById("fcb_table_wrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found — Click "Generate" with an active loan date range to view projected branch collections.</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+        <thead>
+          <tr><th>BRANCH ID</th><th>BRANCH NAME</th><th>DATE</th><th>PRINCIPAL DUE</th><th>INTEREST DUE</th><th>TOTAL DUE</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td>${esc(r.branch_id)}</td>
+              <td><b>${esc(r.branch_name)}</b></td>
+              <td>${esc(r.date.split('-').reverse().join('/'))}</td>
+              <td>${fmtNum(r.principal_due)}</td>
+              <td>${fmtNum(r.interest_due)}</td>
+              <td><b>${fmtNum(r.total_due)}</b></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="3" style="text-align:right;">Total</td>
+            <td>${fmtDecIN(sum('principal_due'))}</td>
+            <td>${fmtDecIN(sum('interest_due'))}</td>
+            <td>${fmtDecIN(sum('total_due'))}</td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  // --- 26J. FUTURE SETTLEMENTS REPORT (Screenshot 78) ---
+  function renderFutureSettlementReport(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14.5px;font-weight:800;">FUTURE SETTLEMENTS REPORT</div>
+          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('future_settlements_report', getFutureSettlementRows())"><i class="fa-solid fa-download"></i> Download</button>
+        </div>
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:end;max-width:620px;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="fsr_br" class="input" onchange="onFutureSettleBranchChange()">
+                <option value="">--SELECT--</option>
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center Name</label>
+              <div style="display:flex;gap:6px;">
+                <select id="fsr_ctr" class="input" onchange="filterFutureSettlementReport()">
+                  <option value="ALL">-- SELECT--</option>
+                  ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+                </select>
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterFutureSettlementReport()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="fsr_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterFutureSettlementReport();
+  }
+
+  function onFutureSettleBranchChange() {
+    const br = document.getElementById("fsr_br")?.value || "";
+    const ctrSel = document.getElementById("fsr_ctr");
+    if (ctrSel) {
+      const ctrs = DB.centers.filter(c => !br || br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">-- SELECT--</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+    }
+    filterFutureSettlementReport();
+  }
+
+  function getFutureSettlementRows() {
+    const br = document.getElementById("fsr_br")?.value || "";
+    const ctr = document.getElementById("fsr_ctr")?.value || "ALL";
+    if (!br) return [];
+
+    return DB.loans.filter(l => {
+      if (l.status !== "Active" && l.status !== "NPA") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      if (ctr && ctr !== "ALL" && l.center_name !== ctr) return false;
+      return true;
+    }).map(l => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const meta = getLoanRepaymentMeta(l);
+      return {
+        id: l.id,
+        branch: l.branch_name || "-",
+        center_name: l.center_name || "-",
+        loan_id: l.loan_no,
+        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        mobile: m.phone || "-",
+        loan_amt: Number(l.principal_amount || 0),
+        disb_date: meta.disbISO,
+        paid_emis: `${meta.cEmi}/${meta.weeks}`,
+        prn_outs: meta.pOut,
+        int_outs: meta.intOut,
+        settlement_amt: meta.totOut
+      };
+    });
+  }
+
+  function filterFutureSettlementReport() {
+    const br = document.getElementById("fsr_br")?.value || "";
+    const wrap = document.getElementById("fsr_table_wrap");
+    if (!br) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Select a Branch Name (or ALL) and click Find to view projected settlement amounts.</div>`;
+      return;
+    }
+    const rows = getFutureSettlementRows();
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>SRN</th><th>BRANCH</th><th>CENTER NAME</th><th>LOAN ID</th><th>CLIENT NAME</th>
+            <th>MOBILE</th><th>LOAN AMT</th><th>DISB DATE</th><th>PAID/DUR</th><th>PRN OUTS</th>
+            <th>INT OUTS</th><th>SETTLEMENT AMT</th><th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.branch)}</td>
+              <td><b>${esc(r.center_name)}</b></td>
+              <td><a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">${esc(r.loan_id)}</a></td>
+              <td><b>${esc(r.client_name)}</b></td>
+              <td>${esc(r.mobile)}</td>
+              <td>${fmtNum(r.loan_amt)}</td>
+              <td>${esc(r.disb_date.split('-').reverse().join('/'))}</td>
+              <td>${esc(r.paid_emis)}</td>
+              <td>${fmtNum(r.prn_outs)}</td>
+              <td>${fmtNum(r.int_outs)}</td>
+              <td style="background:#00B4D8;color:#0F233A;font-weight:800;">${fmtNum(r.settlement_amt)}</td>
+              <td><button class="btn btn-primary btn-sm" onclick="openSettleLoanModal(${r.id})">Settle</button></td>
+            </tr>`).join("")}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="6" style="text-align:right;">Total</td>
+            <td>${fmtDecIN(sum('loan_amt'))}</td>
+            <td colspan="2"></td>
+            <td>${fmtDecIN(sum('prn_outs'))}</td>
+            <td>${fmtDecIN(sum('int_outs'))}</td>
+            <td style="background:#0099C6;color:#fff;">${fmtDecIN(sum('settlement_amt'))}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>`;
   }
 
 </script>
