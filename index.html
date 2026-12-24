@@ -103,7 +103,7 @@
     /* RIGHT MAIN AREA */
     .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-    /* BRAND TOP STRIP (Microsoft Edge Flowing Gradient + Live Festive Header Animation) */
+    /* BRAND TOP STRIP (Microsoft Edge Flowing Gradient) */
     .brand-bar {
       position: relative; overflow: hidden;
       background: var(--edge-gradient);
@@ -112,41 +112,6 @@
     }
     .brand-title { position: relative; z-index: 2; font-size: 16px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px; }
     .brand-actions { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    #headerFestiveLayer {
-      position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; display: none;
-    }
-    .hdr-fest-lights {
-      position: absolute; top: 0; left: 0; right: 0; height: 9px;
-      display: flex; justify-content: space-around; align-items: flex-start; padding: 0 6px;
-    }
-    .hdr-bulb {
-      width: 7px; height: 7px; border-radius: 50%; margin-top: 2px;
-      animation: hdrTwinkle 1.6s ease-in-out infinite alternate;
-    }
-    .hdr-fest-float {
-      position: absolute; bottom: -14px; opacity: 0; user-select: none;
-      animation: hdrFloatUp linear infinite;
-    }
-    .fest-pill-glow {
-      background: rgba(255, 255, 255, 0.24) !important;
-      border: 1px solid rgba(255, 255, 255, 0.6) !important;
-      box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
-      animation: hdrPillPulse 2.4s ease-in-out infinite;
-    }
-    @keyframes hdrTwinkle {
-      0% { opacity: 0.35; transform: scale(0.8); filter: brightness(0.9); }
-      100% { opacity: 1; transform: scale(1.22); filter: brightness(1.4); }
-    }
-    @keyframes hdrFloatUp {
-      0%   { transform: translateY(8px) translateX(0) rotate(0deg) scale(0.75); opacity: 0; }
-      18%  { opacity: 0.85; }
-      82%  { opacity: 0.78; }
-      100% { transform: translateY(-58px) translateX(18px) rotate(22deg) scale(1.05); opacity: 0; }
-    }
-    @keyframes hdrPillPulse {
-      0%, 100% { box-shadow: 0 0 8px rgba(255, 255, 255, 0.28); }
-      50%      { box-shadow: 0 0 18px rgba(253, 224, 71, 0.65); }
-    }
     .pill-live {
       background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.38);
       padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
@@ -314,39 +279,6 @@
     .doc-preview-box { border: 1px dashed var(--primary-border); background: #F4FAFF; border-radius: 8px; padding: 8px; margin-top: 6px; font-size: 11.5px; }
     .doc-preview-img { max-width: 100%; max-height: 110px; border-radius: 6px; margin-top: 5px; display: block; border: 1px solid var(--border); }
 
-    /* ================= FESTIVAL CELEBRATION MODULE (5-SEC ANIMATION) ================= */
-    #festival-top-banner {
-      position: fixed; top: 0; left: 0; width: 100%; height: 5px;
-      z-index: 9998; pointer-events: none; display: none;
-    }
-    #festival-overlay {
-      position: fixed; inset: 0; background: rgba(6, 22, 46, 0.72);
-      backdrop-filter: blur(5px); z-index: 9999; display: none;
-      justify-content: center; align-items: center; flex-direction: column;
-      color: #fff; text-align: center; animation: festFadeIn 0.45s ease-out;
-    }
-    #festival-card {
-      background: linear-gradient(135deg, rgba(0, 59, 122, 0.92), rgba(0, 120, 212, 0.88), rgba(0, 180, 216, 0.85));
-      border: 1.5px solid rgba(255, 255, 255, 0.35);
-      padding: 30px 44px; border-radius: 22px; max-width: 92vw; width: 460px;
-      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
-      transform: scale(0.9); animation: festPopUp 0.45s forwards; position: relative;
-    }
-    #festival-emoji { font-size: 62px; margin-bottom: 10px; animation: festBounce 1.4s infinite; }
-    #festival-title { font-size: 28px; font-weight: 800; margin: 0 0 8px 0; text-shadow: 0 2px 10px rgba(0,0,0,0.25); }
-    #festival-sub { font-size: 14.5px; opacity: 0.95; margin: 0 0 14px 0; }
-    #festival-progress-track { width: 100%; height: 5px; background: rgba(255,255,255,0.25); border-radius: 999px; overflow: hidden; }
-    #festival-progress-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #3FD36E, #1AD2D7, #FDE047); }
-    .fest-particle {
-      position: fixed; top: -35px; z-index: 9997; pointer-events: none; user-select: none;
-      animation: festFall linear forwards;
-    }
-    @keyframes festFall { to { transform: translateY(106vh) rotate(360deg); opacity: 0.15; } }
-    @keyframes festFadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes festPopUp { to { transform: scale(1); } }
-    @keyframes festBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-    @keyframes festShrink { from { width: 100%; } to { width: 0%; } }
-
     /* ================= AVS 4-FORMAT LOAN DOCUMENTATION PACKAGE (EXACT PDF FORMAT) ================= */
     .avs-doc-page {
       background: #FFFFFF; color: #1E293B; max-width: 794px; margin: 0 auto 22px auto;
@@ -429,6 +361,41 @@
       .modal { max-height: none !important; overflow: visible !important; box-shadow: none !important; max-width: 100% !important; }
       .modal-head, .modal-foot, .no-print { display: none !important; }
     }
+  
+    /* ================= BRANCHES MASTER (2-COLUMN FULL FORM) ================= */
+    .bm-layout { display: grid; grid-template-columns: 1.38fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 1080px) { .bm-layout { grid-template-columns: 1fr; } }
+    .bm-req { color: #DC2626; font-weight: 800; }
+    .bm-sec-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 18px 0 12px 0; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, #F8FAFC 0%, #FFFFFF 100%);
+    }
+    .bm-sec-left { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 800; color: #0B3B75; text-transform: uppercase; letter-spacing: 0.3px; }
+    .bm-ribbon {
+      width: 26px; height: 30px; background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%);
+      color: #fff; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; border-radius: 3px 3px 0 0; position: relative; flex-shrink: 0;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+    }
+    .bm-note-box {
+      background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 5px;
+      padding: 10px 12px; font-family: Consolas, 'Courier New', monospace;
+      font-size: 11.5px; color: #1E293B; overflow-x: auto; white-space: nowrap;
+      line-height: 1.8; margin-bottom: 12px;
+    }
+    .bm-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 14px; }
+    .bm-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 11px 12px; }
+    .bm-grid-4 { display: grid; grid-template-columns: 1fr 0.9fr 1.05fr 0.9fr; gap: 10px; }
+    .bm-grid-notif { display: grid; grid-template-columns: 1.85fr 1fr; gap: 12px; }
+    @media (max-width: 720px) {
+      .bm-grid-2, .bm-grid-3, .bm-grid-4, .bm-grid-notif { grid-template-columns: 1fr; }
+    }
+    .bm-readonly { background: #F1F5F9 !important; color: #475569 !important; cursor: not-allowed; }
+    .bm-table-bordered th { background: linear-gradient(180deg, #DCEEFF 0%, #C6E2FF 100%) !important; color: #0F233A !important; border: 1px solid #93C5FD; font-size: 11px; }
+    .bm-table-bordered td { border: 1px solid #FCA5A5; font-size: 12px; padding: 7px 9px; }
+    .bm-table-bordered tr.bm-active-row td { background: #EBF6FF !important; }
+
   </style>
 </head>
 <body>
@@ -633,12 +600,10 @@
     <div class="main-col">
       <!-- TOP BRAND BAR -->
       <header class="brand-bar" id="mainBrandHeader">
-        <div id="headerFestiveLayer" aria-hidden="true"></div>
         <div class="brand-title">
           <i class="fa-solid fa-landmark"></i> AVS PRAGATI MICRO CREDIT
         </div>
         <div class="brand-actions">
-          <button id="festivalHeaderPill" class="pill-live hidden" style="cursor:pointer;color:#fff;" onclick="initFestivalCelebration(true)" title="Replay Festival Celebration"><span id="festivalPillText">🎄 Merry Christmas</span></button>
           <span class="pill-live"><span class="dot-live" id="syncDot"></span><span id="syncText">LIVE SYNC</span></span>
           <button class="top-action-btn" onclick="refreshAllData()"><i class="fa-solid fa-rotate"></i> Sync</button>
           <button class="top-action-btn" data-admin-only="1" onclick="openView('user_access')" title="Manage Staff Roles & Permissions"><i class="fa-solid fa-user-shield"></i> Access Control</button>
@@ -868,18 +833,6 @@
 
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <!-- FESTIVAL CELEBRATION OVERLAY & TOP BANNER -->
-  <div id="festival-top-banner"></div>
-  <div id="festival-overlay" onclick="hideFestivalOverlay()">
-    <div id="festival-card" onclick="event.stopPropagation()">
-      <button onclick="hideFestivalOverlay()" style="position:absolute;top:12px;right:14px;background:rgba(255,255,255,0.2);border:none;color:#fff;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:16px;">&times;</button>
-      <div id="festival-emoji">🎄</div>
-      <h1 id="festival-title">Merry Christmas!</h1>
-      <p id="festival-sub">Warm wishes from AVS PRAGATI MICRO CREDIT</p>
-      <div id="festival-progress-track"><div id="festival-progress-bar"></div></div>
-    </div>
-  </div>
-
 <script>
   // =========================================================================
   // 1. SUPABASE CONFIG (PASTE YOUR ANON KEY HERE SO ALL DEVICES AUTO-CONNECT)
@@ -986,7 +939,6 @@
     if (!sessionStorage.getItem("avs_logged_in")) return;
     applyRolePermissionsUI();
     openView(getDefaultAllowedView());
-    initFestivalCelebration(false);
   }
   async function logoutERP() {
     if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
@@ -1472,13 +1424,510 @@
   // =========================================================================
   // 5. BRANCHES & CENTERS & CENTER REPORTS
   // =========================================================================
-  function renderBranches(root) {
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-code-branch"></i> Branches (${DB.branches.length})</div>
-      <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('branches',DB.branches)">Export CSV</button><button class="btn btn-primary btn-sm" onclick="openBranchModal()">+ Add Branch</button></div></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Branch Name</th><th>Manager</th><th>Phone</th><th>City / State</th><th>Address</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${DB.branches.length ? DB.branches.map(b => `<tr><td><b>${esc(b.branch_code)}</b></td><td>${esc(b.branch_name)}</td><td>${esc(b.manager_name)}</td><td>${esc(b.phone)}</td><td>${esc(b.city)}, ${esc(b.state)}</td><td>${esc(b.address)}</td><td><span class="badge badge-success">${esc(b.status)}</span></td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="openEditBranchModal(${b.id})" title="Edit Branch"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteRow('branches',${b.id})" title="Delete Branch"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No branches added yet. Click "+ Add Branch".</td></tr>`}
-      </tbody></table></div></div>`;
+  const INDIAN_STATES_LIST = [
+    "Andaman and Nicobar", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar",
+    "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi",
+    "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand",
+    "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra",
+    "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab",
+    "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh",
+    "Uttarakhand", "West Bengal"
+  ];
+
+  function getBranchExtStore() {
+    try { return JSON.parse(localStorage.getItem("avs_branch_ext_v1") || "{}"); }
+    catch (e) { return {}; }
   }
+  function saveBranchExtStore(code, data) {
+    if (!code) return;
+    const store = getBranchExtStore();
+    store[String(code).trim()] = { ...(store[String(code).trim()] || {}), ...data };
+    localStorage.setItem("avs_branch_ext_v1", JSON.stringify(store));
+  }
+  function getBranchExt(branchObj) {
+    if (!branchObj) return {};
+    const store = getBranchExtStore();
+    const localExt = store[String(branchObj.branch_code || "").trim()] || {};
+    let cloudExt = {};
+    if (branchObj.settings) {
+      try { cloudExt = typeof branchObj.settings === "string" ? JSON.parse(branchObj.settings) : branchObj.settings; }
+      catch (e) { cloudExt = {}; }
+    }
+    return { ...localExt, ...cloudExt };
+  }
+  function getNextBranchCode() {
+    let maxNum = 0;
+    DB.branches.forEach(b => {
+      const m = String(b.branch_code || "").match(/(\d+)$/);
+      if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+    });
+    return "01:" + String(maxNum + 1).padStart(2, "0");
+  }
+
+  function renderBranches(root) {
+    const editingId = window._bmEditingId || null;
+    const editObj = editingId ? DB.branches.find(b => b.id === editingId) : null;
+    const ext = editObj ? getBranchExt(editObj) : {};
+    const isEdit = Boolean(editObj);
+
+    const curCode = isEdit ? (editObj.branch_code || "") : "";
+    const curName = isEdit ? (editObj.branch_name || "") : "";
+    const curAddr = isEdit ? (editObj.address || "") : "";
+    const curBmId = isEdit ? (editObj.manager_name || "") : "";
+    const curGps = ext.gps_location || "";
+    const curState = isEdit ? (editObj.state || "Uttar Pradesh") : "Uttar Pradesh";
+    const curGst = ext.gst_no || "";
+    const curPayout = ext.payout_month_year || "";
+    const curSetup = ext.setup_date || (isEdit ? (editObj.created_at || todayISO()).split("T")[0] : "");
+    const curBackDt = ext.back_date_allowed || "YES";
+    const curRunDt = ext.running_date || todayISO();
+    const curDissDt = ext.dissolved_date || "";
+
+    const curMultiLoan = ext.multi_loan_allowed || "YES";
+    const curSpml = ext.spml_allowed || "YES";
+    const curProdIds = ext.loan_product_ids_allowed || "";
+
+    const curBankAc = ext.bank_account || "";
+    const curCashAc = ext.cash_account || "";
+    const curBrAc = ext.branch_account || "";
+    const curChargeAuto = ext.loan_charge_auto || "YES";
+    const curCashBal = ext.cash_balance !== undefined && ext.cash_balance !== "" ? ext.cash_balance : "";
+    const curClosingEn = ext.closing_enable || "YES";
+
+    const curRepMail = ext.reporting_mail || "";
+    const curAadhaarVer = ext.aadhar_verify || "YES";
+    const curRepPhone = ext.reporting_phone_sms || (isEdit ? (editObj.phone || "") : "");
+    const curMobVer = ext.mobile_verify || "YES";
+
+    const stateOpts = INDIAN_STATES_LIST.map(st =>
+      `<option value="${esc(st)}" ${st.toLowerCase() === String(curState).toLowerCase() ? "selected" : ""}>${esc(st)}</option>`
+    ).join("");
+
+    const staffDatalist = DB.staff.map(s =>
+      `<option value="${esc(s.staff_code ? s.staff_code + ' - ' + s.full_name : s.full_name)}"></option>`
+    ).join("");
+
+    root.innerHTML = `
+      <div class="bm-layout">
+        <!-- LEFT COLUMN: FULL BRANCHES MASTER FORM -->
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title" style="font-size:13.5px;">
+              <i class="fa-solid fa-code-branch"></i> BRANCH INFORMATION
+              ${isEdit ? `<span class="badge badge-warning" style="margin-left:8px;">UPDATE MODE: ${esc(curCode)}</span>` : `<span class="badge badge-success" style="margin-left:8px;">CREATE MODE</span>`}
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-outline btn-sm" onclick="exportCSV('branches_master', DB.branches)"><i class="fa-solid fa-download"></i> Export</button>
+              <button class="btn btn-primary btn-sm" onclick="resetBranchMasterForm()" title="New Branch Form"><i class="fa-solid fa-plus"></i> New</button>
+            </div>
+          </div>
+
+          <div class="box-body">
+            <!-- SECTION 1: BRANCH INFORMATION -->
+            <div class="bm-grid-2">
+              <div class="form-group">
+                <label>Branch ID</label>
+                <input id="bm_id" class="input ${isEdit ? 'bm-readonly' : ''}" value="${esc(curCode)}" placeholder="Enter Like ${getNextBranchCode()} ,Not Editable" ${isEdit ? 'readonly' : ''} />
+              </div>
+              <div class="form-group">
+                <label>Branch Name <span class="bm-req">*</span></label>
+                <input id="bm_name" class="input" value="${esc(curName)}" placeholder="Branch name" />
+              </div>
+
+              <div class="form-group">
+                <label>Address <span class="bm-req">*</span></label>
+                <input id="bm_addr" class="input" value="${esc(curAddr)}" placeholder="Branch Address" />
+              </div>
+              <div class="form-group">
+                <label>BM ID <span class="bm-req">*</span></label>
+                <input id="bm_bmid" list="bm_staff_list" class="input" value="${esc(curBmId)}" placeholder="BM ID" />
+                <datalist id="bm_staff_list">${staffDatalist}</datalist>
+              </div>
+
+              <div class="form-group">
+                <label>GPS Location <span class="bm-req">*</span></label>
+                <div style="display:flex;gap:5px;">
+                  <input id="bm_gps" class="input" value="${esc(curGps)}" placeholder="GPS Location" />
+                  <button type="button" class="btn btn-outline btn-sm" onclick="captureBranchGPS()" title="Fetch Current GPS"><i class="fa-solid fa-location-crosshairs"></i></button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>State Code <span class="bm-req">*</span></label>
+                <select id="bm_state" class="input">${stateOpts}</select>
+              </div>
+
+              <div class="form-group">
+                <label>Branch GST NO</label>
+                <input id="bm_gst" class="input" value="${esc(curGst)}" placeholder="Branch GST No" />
+              </div>
+              <div class="form-group">
+                <label>Payout Month &amp; Year</label>
+                <input id="bm_payout" class="input" value="${esc(curPayout)}" placeholder="MM/YYYY" />
+              </div>
+
+              <div class="form-group">
+                <label>Setup Date <span class="bm-req">*</span></label>
+                <input type="date" id="bm_setup_dt" class="input" value="${esc(curSetup)}" />
+              </div>
+              <div class="form-group">
+                <label>Back Date Allowed <span class="bm-req">*</span></label>
+                <select id="bm_back_dt" class="input">
+                  <option value="YES" ${curBackDt === 'YES' ? 'selected' : ''}>YES</option>
+                  <option value="NO" ${curBackDt === 'NO' ? 'selected' : ''}>NO</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Running Date <span class="bm-req">*</span></label>
+                <input type="date" id="bm_run_dt" class="input" value="${esc(curRunDt)}" />
+              </div>
+              <div class="form-group">
+                <label>Dissolved Date</label>
+                <input type="date" id="bm_diss_dt" class="input" value="${esc(curDissDt)}" />
+              </div>
+            </div>
+
+            <!-- SECTION 2: LOAN & PRODUCT SETTINGS -->
+            <div class="bm-sec-bar">
+              <div class="bm-sec-left">
+                <span class="bm-ribbon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <span>LOAN &amp; PRODUCT SETTINGS</span>
+              </div>
+            </div>
+            <div class="bm-note-box">
+              1-Multi Loan : Select 'Yes' if You want one Client to multiple loan<br>
+              2-Product ID : Enter Product No in 2 digit Like 21,22 for select product
+            </div>
+            <div class="bm-grid-3">
+              <div class="form-group">
+                <label>Multi Loan Allowed <span class="bm-req">*</span></label>
+                <select id="bm_multi_loan" class="input">
+                  <option value="YES" ${curMultiLoan === 'YES' ? 'selected' : ''}>YES</option>
+                  <option value="NO" ${curMultiLoan === 'NO' ? 'selected' : ''}>NO</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>SPML Allowed <span class="bm-req">*</span></label>
+                <select id="bm_spml" class="input">
+                  <option value="YES" ${curSpml === 'YES' ? 'selected' : ''}>YES</option>
+                  <option value="NO" ${curSpml === 'NO' ? 'selected' : ''}>NO</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Loan Product ID. Allowed</label>
+                <input id="bm_prod_ids" class="input" value="${esc(curProdIds)}" placeholder="Enter Product No in 2 digit" />
+              </div>
+            </div>
+
+            <!-- SECTION 3: ACCOUNTING SETTINGS -->
+            <div class="bm-sec-bar">
+              <div class="bm-sec-left">
+                <span class="bm-ribbon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <span>ACCOUNTING SETTINGS</span>
+              </div>
+              <button type="button" class="btn btn-sm" style="background:#B91C1C;color:#fff;" onclick="updateBranchAccountingOnly()">A/c Settings Update</button>
+            </div>
+            <div class="bm-grid-2" style="margin-bottom:10px;">
+              <div class="form-group">
+                <label>Bank Account <span class="bm-req">*</span></label>
+                <input id="bm_bank_ac" class="input" value="${esc(curBankAc)}" placeholder="Bank Code" />
+              </div>
+              <div class="form-group">
+                <label>Cash Account <span class="bm-req">*</span></label>
+                <input id="bm_cash_ac" class="input" value="${esc(curCashAc)}" placeholder="Cash Code" />
+              </div>
+            </div>
+            <div class="bm-grid-4">
+              <div class="form-group">
+                <label>Branch Account <span class="bm-req">*</span></label>
+                <input id="bm_br_ac" class="input" value="${esc(curBrAc)}" placeholder="Branch Code" />
+              </div>
+              <div class="form-group">
+                <label>Loan Charge Auto<span class="bm-req">*</span></label>
+                <select id="bm_charge_auto" class="input">
+                  <option value="YES" ${curChargeAuto === 'YES' ? 'selected' : ''}>YES</option>
+                  <option value="NO" ${curChargeAuto === 'NO' ? 'selected' : ''}>NO</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Cash Balance <span class="bm-req">*</span></label>
+                <input type="number" id="bm_cash_bal" class="input" value="${esc(curCashBal)}" placeholder="Current Cash Op." />
+              </div>
+              <div class="form-group">
+                <label>Closing Enable<span class="bm-req">*</span></label>
+                <select id="bm_closing_en" class="input">
+                  <option value="YES" ${curClosingEn === 'YES' ? 'selected' : ''}>YES</option>
+                  <option value="NO" ${curClosingEn === 'NO' ? 'selected' : ''}>NO</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- SECTION 4: NOTIFICATION SETTINGS -->
+            <div class="bm-sec-bar">
+              <div class="bm-sec-left">
+                <span class="bm-ribbon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <span>NOTIFICATION SETTINGS</span>
+              </div>
+            </div>
+            <div class="bm-grid-notif" style="margin-bottom:10px;">
+              <div class="form-group">
+                <label>Reporting Mail <span class="bm-req">*</span></label>
+                <input id="bm_rep_mail" class="input" value="${esc(curRepMail)}" placeholder="Enter Reporting Mail;mail2" />
+              </div>
+              <div class="form-group">
+                <label>Aadhaar Verify<span class="bm-req">*</span></label>
+                <select id="bm_aadhaar_ver" class="input">
+                  <option value="YES" ${curAadhaarVer === 'YES' ? 'selected' : ''}>YES</option>
+                  <option value="NO" ${curAadhaarVer === 'NO' ? 'selected' : ''}>NO</option>
+                </select>
+              </div>
+            </div>
+            <div class="bm-grid-notif" style="margin-bottom:14px;">
+              <div class="form-group">
+                <label>Reporting Phone SMS <span class="bm-req">*</span></label>
+                <input id="bm_rep_phone" class="input" value="${esc(curRepPhone)}" placeholder="Enter Reporting Mobile,Mobile2" />
+              </div>
+              <div class="form-group">
+                <label>Mobile Verify<span class="bm-req">*</span></label>
+                <select id="bm_mob_ver" class="input">
+                  <option value="YES" ${curMobVer === 'YES' ? 'selected' : ''}>YES</option>
+                  <option value="NO" ${curMobVer === 'NO' ? 'selected' : ''}>NO</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="font-size:12px;color:#475569;margin:14px 0 12px;">
+              Note: Update Mode use for Client Server sync.
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border);">
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-success" onclick="saveBranchMaster()">
+                  <i class="fa-solid ${isEdit ? 'fa-floppy-disk' : 'fa-plus'}"></i> ${isEdit ? 'Update' : 'Create'}
+                </button>
+                ${isEdit ? `<button type="button" class="btn btn-outline" onclick="resetBranchMasterForm()">Cancel Edit</button>` : ''}
+                ${isEdit ? `<button type="button" class="btn btn-danger" onclick="deleteBranchMaster(${editObj.id})"><i class="fa-solid fa-trash"></i> Delete</button>` : ''}
+              </div>
+              <button type="button" class="btn" style="background:#B91C1C;color:#fff;" onclick="clearBranchMasterLog()">Clear Log File</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: SEARCH & LIVE BRANCH DIRECTORY TABLE -->
+        <div class="box">
+          <div class="box-body">
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:12px;">
+              <input id="bm_search" class="input" placeholder="Search by Name..." onkeydown="if(event.key==='Enter') filterBranchesMasterTable()" oninput="filterBranchesMasterTable()" />
+              <button class="btn" style="background:#2563EB;color:#fff;padding:8px 15px;" onclick="filterBranchesMasterTable()">Find</button>
+              <button class="btn btn-outline" style="color:#0078D4;font-weight:900;font-size:15px;padding:6px 11px;" onclick="resetBranchMasterForm()" title="Create New Branch">+</button>
+            </div>
+            <div id="bm_table_wrap" class="table-wrap"></div>
+          </div>
+        </div>
+      </div>`;
+
+    filterBranchesMasterTable();
+  }
+
+  function filterBranchesMasterTable() {
+    const q = (document.getElementById("bm_search")?.value || "").trim().toLowerCase();
+    const editingId = window._bmEditingId || null;
+    const rows = DB.branches.filter(b =>
+      !q || `${b.branch_code || ""} ${b.branch_name || ""} ${b.address || ""}`.toLowerCase().includes(q)
+    );
+    const wrap = document.getElementById("bm_table_wrap");
+    if (!wrap) return;
+
+    wrap.innerHTML = `
+      <table class="data-table bm-table-bordered">
+        <thead>
+          <tr>
+            <th style="width:36px;"></th>
+            <th>BRANCHID</th>
+            <th>BRANCH NAME</th>
+            <th>RUNNING DATE</th>
+            <th>CLOSING ENABLED</th>
+            <th>OB.BALANCE</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.length ? rows.map(b => {
+            const ext = getBranchExt(b);
+            const runDt = (ext.running_date || (b.created_at || todayISO()).split("T")[0]).split("-").reverse().join("/");
+            const closeEn = ext.closing_enable || (b.status === "active" ? "YES" : "NO");
+            const obBal = ext.cash_balance !== undefined && ext.cash_balance !== "" ? ext.cash_balance : 0;
+            return `<tr class="${b.id === editingId ? 'bm-active-row' : ''}">
+              <td style="text-align:center;">
+                <button class="btn btn-outline btn-sm" style="padding:3px 6px;border-color:#93C5FD;color:#0078D4;" onclick="loadBranchIntoForm(${b.id})" title="Edit Branch">
+                  <i class="fa-solid fa-pen"></i>
+                </button>
+              </td>
+              <td><b>${esc(b.branch_code)}</b></td>
+              <td><b>${esc(b.branch_name)}</b></td>
+              <td>${esc(runDt)}</td>
+              <td>${esc(closeEn)}</td>
+              <td><b>${fmtNum(obBal)}</b></td>
+            </tr>`;
+          }).join("") : `<tr><td colspan="6" class="empty-state">No branches found. Fill the form on the left and click Create.</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
+  function loadBranchIntoForm(id) {
+    window._bmEditingId = id;
+    renderBranches(document.getElementById("mainView"));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetBranchMasterForm() {
+    window._bmEditingId = null;
+    renderBranches(document.getElementById("mainView"));
+  }
+
+  function captureBranchGPS() {
+    if (!navigator.geolocation) return toast("Geolocation not supported by this browser.", "error");
+    toast("Fetching live GPS coordinates...", "info");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const el = document.getElementById("bm_gps");
+        if (el) el.value = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+        toast("GPS location captured!", "success");
+      },
+      (err) => toast("GPS error: " + err.message, "error"),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  function collectBranchMasterForm() {
+    const branch_code = (document.getElementById("bm_id")?.value || "").trim() || getNextBranchCode();
+    const branch_name = (document.getElementById("bm_name")?.value || "").trim();
+    const address = (document.getElementById("bm_addr")?.value || "").trim();
+    const manager_name = (document.getElementById("bm_bmid")?.value || "").trim();
+    const gps_location = (document.getElementById("bm_gps")?.value || "").trim();
+    const state = document.getElementById("bm_state")?.value || "Uttar Pradesh";
+    const gst_no = (document.getElementById("bm_gst")?.value || "").trim();
+    const payout_month_year = (document.getElementById("bm_payout")?.value || "").trim();
+    const setup_date = document.getElementById("bm_setup_dt")?.value || todayISO();
+    const back_date_allowed = document.getElementById("bm_back_dt")?.value || "YES";
+    const running_date = document.getElementById("bm_run_dt")?.value || todayISO();
+    const dissolved_date = document.getElementById("bm_diss_dt")?.value || "";
+
+    const multi_loan_allowed = document.getElementById("bm_multi_loan")?.value || "YES";
+    const spml_allowed = document.getElementById("bm_spml")?.value || "YES";
+    const loan_product_ids_allowed = (document.getElementById("bm_prod_ids")?.value || "").trim();
+
+    const bank_account = (document.getElementById("bm_bank_ac")?.value || "").trim();
+    const cash_account = (document.getElementById("bm_cash_ac")?.value || "").trim();
+    const branch_account = (document.getElementById("bm_br_ac")?.value || "").trim();
+    const loan_charge_auto = document.getElementById("bm_charge_auto")?.value || "YES";
+    const cash_balance = Number(document.getElementById("bm_cash_bal")?.value || 0);
+    const closing_enable = document.getElementById("bm_closing_en")?.value || "YES";
+
+    const reporting_mail = (document.getElementById("bm_rep_mail")?.value || "").trim();
+    const aadhar_verify = document.getElementById("bm_aadhaar_ver")?.value || "YES";
+    const reporting_phone_sms = (document.getElementById("bm_rep_phone")?.value || "").trim();
+    const mobile_verify = document.getElementById("bm_mob_ver")?.value || "YES";
+
+    return {
+      core: {
+        branch_code,
+        branch_name,
+        manager_name,
+        phone: reporting_phone_sms.split(/[;,]/)[0]?.trim() || "",
+        city: address.split(",")[0]?.trim() || "",
+        state,
+        address,
+        status: dissolved_date ? "inactive" : "active"
+      },
+      ext: {
+        gps_location, gst_no, payout_month_year, setup_date, back_date_allowed,
+        running_date, dissolved_date, multi_loan_allowed, spml_allowed,
+        loan_product_ids_allowed, bank_account, cash_account, branch_account,
+        loan_charge_auto, cash_balance, closing_enable, reporting_mail,
+        aadhar_verify, reporting_phone_sms, mobile_verify,
+        updated_at: new Date().toISOString()
+      }
+    };
+  }
+
+  async function saveBranchMaster() {
+    const editingId = window._bmEditingId || null;
+    const isEdit = Boolean(editingId);
+    if (isEdit && !hasActionPerm("can_edit")) {
+      return toast("Permission Denied: Your Admin has disabled Edit / Update access.", "error");
+    }
+    if (!isEdit && !hasActionPerm("can_create")) {
+      return toast("Permission Denied: Your Admin has disabled Create / Add access.", "error");
+    }
+
+    const { core, ext } = collectBranchMasterForm();
+    if (!core.branch_name || !core.address) {
+      return toast("Branch Name and Address are required.", "error");
+    }
+
+    saveBranchExtStore(core.branch_code, ext);
+
+    const fullPayload = { ...core, settings: ext };
+    let res;
+    if (isEdit) {
+      res = await sb.from("branches").update(fullPayload).eq("id", editingId);
+      if (res.error && (res.error.message || "").toLowerCase().includes("settings")) {
+        res = await sb.from("branches").update(core).eq("id", editingId);
+      }
+    } else {
+      res = await sb.from("branches").insert([fullPayload]).select();
+      if (res.error && (res.error.message || "").toLowerCase().includes("settings")) {
+        res = await sb.from("branches").insert([core]).select();
+      }
+    }
+
+    if (res.error) return toast("Branch save failed: " + res.error.message, "error");
+    toast(isEdit ? `Branch "${core.branch_name}" updated!` : `Branch "${core.branch_name}" created!`, "success");
+    window._bmEditingId = null;
+    await refreshAllData();
+  }
+
+  async function updateBranchAccountingOnly() {
+    const editingId = window._bmEditingId || null;
+    if (!editingId) return toast("Select a branch from the right table (click pencil icon) to update its A/c Settings.", "info");
+    if (!hasActionPerm("can_edit")) return toast("Permission Denied: Edit access required.", "error");
+
+    const b = DB.branches.find(x => x.id === editingId);
+    if (!b) return;
+    const prevExt = getBranchExt(b);
+    const acPatch = {
+      bank_account: (document.getElementById("bm_bank_ac")?.value || "").trim(),
+      cash_account: (document.getElementById("bm_cash_ac")?.value || "").trim(),
+      branch_account: (document.getElementById("bm_br_ac")?.value || "").trim(),
+      loan_charge_auto: document.getElementById("bm_charge_auto")?.value || "YES",
+      cash_balance: Number(document.getElementById("bm_cash_bal")?.value || 0),
+      closing_enable: document.getElementById("bm_closing_en")?.value || "YES",
+      ac_updated_at: new Date().toISOString()
+    };
+    const mergedExt = { ...prevExt, ...acPatch };
+    saveBranchExtStore(b.branch_code, mergedExt);
+
+    const { error } = await sb.from("branches").update({ settings: mergedExt }).eq("id", editingId);
+    if (error && !(error.message || "").toLowerCase().includes("settings")) {
+      return toast("A/c Settings update failed: " + error.message, "error");
+    }
+    toast(`Accounting Settings updated for ${b.branch_name}!`, "success");
+    await refreshAllData();
+  }
+
+  function clearBranchMasterLog() {
+    if (!confirm("Clear local Branch Master sync log cache and reset form?")) return;
+    localStorage.removeItem("avs_branch_sync_log");
+    window._bmEditingId = null;
+    toast("Branch sync log cleared!", "info");
+    renderBranches(document.getElementById("mainView"));
+  }
+
+  async function deleteBranchMaster(id) {
+    await deleteRow("branches", id);
+    window._bmEditingId = null;
+  }
+
   function openBranchModal() {
     openModal("Add New Branch", `<div class="form-grid">
       <div class="form-group"><label>Branch Code *</label><input id="f_bcode" class="input" value="${genCode('BR')}"></div>
@@ -7326,168 +7775,6 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         </tbody>
       </table>`;
   }
-
-  // =========================================================================
-  // 21. 5-SECOND AUTO FESTIVAL CELEBRATION (STARTS BEFORE & ENDS 2 DAYS AFTER)
-  // =========================================================================
-  let _festOverlayTimer = null;
-  let _festParticleInterval = null;
-
-  function hideFestivalOverlay() {
-    const ov = document.getElementById("festival-overlay");
-    if (ov) ov.style.display = "none";
-    if (_festOverlayTimer) { clearTimeout(_festOverlayTimer); _festOverlayTimer = null; }
-  }
-
-  function renderHeaderFestiveAnimation(fest) {
-    const layer = document.getElementById("headerFestiveLayer");
-    const pill = document.getElementById("festivalHeaderPill");
-    if (!layer) return;
-    if (!fest) {
-      layer.innerHTML = "";
-      layer.style.display = "none";
-      if (pill) pill.classList.remove("fest-pill-glow");
-      return;
-    }
-
-    const bulbColors = fest.bulbColors || ["#FDE047", "#3FD36E", "#FF6B6B", "#38BDF8", "#F472B6"];
-    let lightsHtml = `<div class="hdr-fest-lights">`;
-    for (let i = 0; i < 24; i++) {
-      const c = bulbColors[i % bulbColors.length];
-      const delay = ((i % 5) * 0.28).toFixed(2);
-      lightsHtml += `<span class="hdr-bulb" style="background:${c};box-shadow:0 0 8px ${c};animation-delay:${delay}s;"></span>`;
-    }
-    lightsHtml += `</div>`;
-
-    let floatsHtml = "";
-    const parts = fest.particles || [fest.emoji, "✨"];
-    for (let i = 0; i < 14; i++) {
-      const sym = parts[i % parts.length];
-      const leftPct = (3 + i * 7.1 + (i % 3) * 1.4).toFixed(1);
-      const dur = (3.4 + (i % 4) * 0.85).toFixed(2);
-      const delay = ((i % 6) * 0.65).toFixed(2);
-      const sz = 12 + (i % 4) * 3;
-      floatsHtml += `<span class="hdr-fest-float" style="left:${leftPct}%;font-size:${sz}px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
-    }
-
-    layer.innerHTML = lightsHtml + floatsHtml;
-    layer.style.display = "block";
-    if (pill) pill.classList.add("fest-pill-glow");
-  }
-
-  function initFestivalCelebration(forceReplay = false) {
-    // Festive animation in the header activates strictly from 2 days BEFORE
-    // the festival until 2 days AFTER the festival ([-2, +2] days).
-    const DAYS_BEFORE = 2;
-    const DAYS_AFTER = 2;
-    const festivals = [
-      { month: 12, day: 25, name: "Merry Christmas!", sub: "क्रिसमस की हार्दिक शुभकामनाएँ — AVS Pragati Micro Credit", emoji: "🎄", particles: ["❄️", "🎄", "🎅", "⭐", "🎁"], bulbColors: ["#EF4444", "#22C55E", "#FDE047", "#FFFFFF", "#38BDF8"], banner: "linear-gradient(90deg, #DC2626, #16A34A, #F59E0B, #38BDF8)" },
-      { month: 1,  day: 1,  name: "Happy New Year!", sub: "नव वर्ष की हार्दिक शुभकामनाएँ", emoji: "🎊", particles: ["🎉", "✨", "🎈", "🌟", "🎊"], bulbColors: ["#FDE047", "#38BDF8", "#3FD36E", "#F472B6", "#FFFFFF"], banner: "linear-gradient(90deg, #0078D4, #1AD2D7, #3FD36E, #FDE047)" },
-      { month: 1,  day: 14, name: "मकर संक्रांति की शुभकामनाएँ!", sub: "Happy Makar Sankranti", emoji: "🪁", particles: ["🪁", "☀️", "✨", "🌾"], bulbColors: ["#F59E0B", "#FDE047", "#38BDF8", "#FB7185"], banner: "linear-gradient(90deg, #0078D4, #F59E0B, #3FD36E)" },
-      { month: 1,  day: 26, name: "गणतंत्र दिवस की शुभकामनाएँ!", sub: "Happy Republic Day 🇮🇳", emoji: "🇮🇳", particles: ["🧡", "🤍", "💚", "🇮🇳", "✨"], bulbColors: ["#FF9933", "#FFFFFF", "#138808"], banner: "linear-gradient(90deg, #FF9933 33%, #FFFFFF 33% 66%, #138808 66%)" },
-      { month: 3,  day: 4,  name: "होली की हार्दिक शुभकामनाएँ!", sub: "Happy Holi! रंगों का त्यौहार", emoji: "🎨", particles: ["🔴", "🟡", "🟢", "🔵", "🟣", "🌸"], bulbColors: ["#FF0080", "#FDE047", "#3FD36E", "#38BDF8", "#A855F7"], banner: "linear-gradient(90deg, #ff0080, #00B4D8, #3FD36E, #8a2be2)" },
-      { month: 3,  day: 27, name: "राम नवमी की शुभकामनाएँ!", sub: "Happy Ram Navami", emoji: "🪔", particles: ["🪔", "🏹", "🌺", "✨"], bulbColors: ["#F97316", "#FDE047", "#FFFFFF", "#FB923C"], banner: "linear-gradient(90deg, #EA580C, #F59E0B, #FDE047)" },
-      { month: 8,  day: 15, name: "स्वतंत्रता दिवस की शुभकामनाएँ!", sub: "Happy Independence Day 🇮🇳", emoji: "🇮🇳", particles: ["🧡", "🤍", "💚", "🇮🇳", "✨"], bulbColors: ["#FF9933", "#FFFFFF", "#138808"], banner: "linear-gradient(90deg, #FF9933 33%, #FFFFFF 33% 66%, #138808 66%)" },
-      { month: 8,  day: 28, name: "रक्षाबंधन की शुभकामनाएँ!", sub: "Happy Raksha Bandhan", emoji: "🧵", particles: ["✨", "🌸", "💛", "🎁"], bulbColors: ["#EC4899", "#FDE047", "#38BDF8", "#F97316"], banner: "linear-gradient(90deg, #0078D4, #EC4899, #3FD36E)" },
-      { month: 9,  day: 4,  name: "जन्माष्टमी की शुभकामनाएँ!", sub: "Happy Janmashtami", emoji: "🦚", particles: ["🦚", "🪈", "✨", "🌼"], bulbColors: ["#38BDF8", "#FDE047", "#22C55E", "#A855F7"], banner: "linear-gradient(90deg, #003B7A, #00B4D8, #FDE047)" },
-      { month: 10, day: 20, name: "दशहरा की शुभकामनाएँ!", sub: "Happy Dussehra", emoji: "🏹", particles: ["🏹", "🔥", "✨", "🌼"], bulbColors: ["#F97316", "#FDE047", "#EF4444", "#FFFFFF"], banner: "linear-gradient(90deg, #003B7A, #F59E0B, #3FD36E)" },
-      { month: 11, day: 8,  name: "शुभ दीपावली!", sub: "Happy Diwali! प्रकाश का पर्व", emoji: "🪔", particles: ["🪔", "✨", "🎆", "🎇", "🌟"], bulbColors: ["#F59E0B", "#FDE047", "#FB7185", "#38BDF8"], banner: "linear-gradient(90deg, #003B7A, #F59E0B, #1AD2D7)" }
-    ];
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const yr = today.getFullYear();
-
-    let activeFest = null;
-    let bestDiff = Infinity;
-
-    for (const fest of festivals) {
-      for (const checkYear of [yr - 1, yr, yr + 1]) {
-        const festDate = new Date(checkYear, fest.month - 1, fest.day);
-        const diffDays = Math.round((festDate - today) / (1000 * 60 * 60 * 24));
-        // Strictly active from 2 days before (diffDays <= 2) until 2 days after (diffDays >= -2)
-        if (diffDays <= DAYS_BEFORE && diffDays >= -DAYS_AFTER) {
-          if (Math.abs(diffDays) < Math.abs(bestDiff)) {
-            bestDiff = diffDays;
-            activeFest = fest;
-          }
-        }
-      }
-    }
-
-    const bannerEl = document.getElementById("festival-top-banner");
-    const pillEl = document.getElementById("festivalHeaderPill");
-    const pillText = document.getElementById("festivalPillText");
-
-    if (!activeFest) {
-      if (bannerEl) bannerEl.style.display = "none";
-      if (pillEl) pillEl.classList.add("hidden");
-      renderHeaderFestiveAnimation(null);
-      return;
-    }
-
-    // Activate continuous header festive animation & top strip
-    renderHeaderFestiveAnimation(activeFest);
-    if (bannerEl) {
-      bannerEl.style.background = activeFest.banner;
-      bannerEl.style.display = "block";
-    }
-    if (pillEl && pillText) {
-      pillText.textContent = `${activeFest.emoji} ${activeFest.name}`;
-      pillEl.classList.remove("hidden");
-    }
-
-    const sessionKey = `avs_fest_anim_${activeFest.month}_${activeFest.day}_${todayISO()}`;
-    if (!forceReplay && sessionStorage.getItem(sessionKey)) return;
-
-    const overlay = document.getElementById("festival-overlay");
-    const bar = document.getElementById("festival-progress-bar");
-    document.getElementById("festival-emoji").textContent = activeFest.emoji;
-    document.getElementById("festival-title").textContent = activeFest.name;
-
-    let statusNote = "";
-    if (bestDiff > 0) statusNote = ` (${bestDiff} day${bestDiff > 1 ? 's' : ''} to go)`;
-    else if (bestDiff < 0) statusNote = " (Festive Celebration)";
-    document.getElementById("festival-sub").textContent = activeFest.sub + statusNote;
-
-    if (bar) {
-      bar.style.animation = "none";
-      void bar.offsetWidth;
-      bar.style.animation = "festShrink 5s linear forwards";
-    }
-
-    overlay.style.display = "flex";
-    sessionStorage.setItem(sessionKey, "1");
-
-    if (_festOverlayTimer) clearTimeout(_festOverlayTimer);
-    _festOverlayTimer = setTimeout(() => {
-      hideFestivalOverlay();
-    }, 5000);
-
-    // Spawn festive falling particles for 5 seconds
-    if (_festParticleInterval) clearInterval(_festParticleInterval);
-    let pCount = 0;
-    _festParticleInterval = setInterval(() => {
-      const el = document.createElement("div");
-      el.className = "fest-particle";
-      el.textContent = activeFest.particles[Math.floor(Math.random() * activeFest.particles.length)];
-      el.style.left = Math.random() * 98 + "vw";
-      el.style.fontSize = (Math.random() * 16 + 16) + "px";
-      el.style.animationDuration = (Math.random() * 2.5 + 2.8) + "s";
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 5500);
-      pCount++;
-      if (pCount >= 28) {
-        clearInterval(_festParticleInterval);
-        _festParticleInterval = null;
-      }
-    }, 170);
-  }
-
-  // Trigger subtle banner & 5-sec animation on initial load too
-  window.addEventListener("DOMContentLoaded", () => {
-    setTimeout(() => initFestivalCelebration(false), 400);
-  });
 
 
   // =========================================================================
