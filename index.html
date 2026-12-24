@@ -458,6 +458,41 @@
     @media (max-width: 980px) { .sld-disb-grid { grid-template-columns: 1fr; } }
     .sld-other-card { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 13px; }
 
+  
+    /* ================= PROPOSAL REVISE, NEFT, LOAN SWITCHING & ACCOUNTS SUITE ================= */
+    .pr-dark-bar {
+      background: #6E6E6E; color: #FFFFFF; font-size: 12.5px; font-weight: 700;
+      padding: 7px 11px; letter-spacing: 0.2px;
+    }
+    .pr-tbl { width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid #CBD5E1; background: #fff; }
+    .pr-tbl td { border: 1px solid #CBD5E1; padding: 7px 10px; vertical-align: middle; }
+    .pr-tbl td.pr-k { width: 34%; color: #334155; font-weight: 600; background: #FAFCFF; }
+    .pr-tbl td.pr-v { color: #0F233A; font-weight: 700; background: #FFFFFF; }
+    .acc-split-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .acc-split-grid { grid-template-columns: 1fr; } }
+    .vch-gateway-card {
+      max-width: 680px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 8px;
+      overflow: hidden; box-shadow: var(--shadow);
+    }
+    .vch-gateway-head {
+      padding: 11px 16px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .vch-row { display: grid; grid-template-columns: 155px 1fr; gap: 12px; align-items: center; margin-bottom: 11px; }
+    @media (max-width: 600px) { .vch-row { grid-template-columns: 1fr; gap: 5px; } }
+    .vch-row label { font-size: 12.5px; font-weight: 700; color: #1E293B; }
+    .vch-amt-grp { display: flex; align-items: stretch; }
+    .vch-amt-grp span {
+      background: #F1F5F9; border: 1px solid var(--border); border-right: none; border-radius: 7px 0 0 7px;
+      padding: 8px 12px; font-weight: 800; color: #334155; display: inline-flex; align-items: center;
+    }
+    .vch-amt-grp input { border-radius: 0 7px 7px 0; }
+    .vch-hint-badge {
+      background: #991B1B; color: #fff; font-size: 10.5px; font-weight: 800;
+      padding: 2px 7px; border-radius: 3px; margin-right: 6px;
+    }
+    .vch-code-chip { background: #FEF2F2; color: #B91C1C; padding: 1px 5px; border-radius: 3px; font-family: Consolas, monospace; font-size: 11.5px; }
+
   </style>
 </head>
 <body>
@@ -552,10 +587,14 @@
           <span class="sb-left"><i class="fa-solid fa-bullhorn"></i><span class="sb-text">ACCOUNTS</span></span><span class="sb-plus">+</span>
         </button>
         <div class="sb-sub" id="sb_accounts" data-perm-mod="accounts">
+          <button onclick="openView('account_head')">ACCOUNT HEAD</button>
+          <button onclick="openView('accounts_master')">ACCOUNTS MASTER</button>
+          <button onclick="openView('voucher_entry')">VOUCHER ENTRY</button>
+          <button onclick="openView('multi_voucher_entry')">MULTI VOUCHER ENTRY</button>
+          <button onclick="openView('voucher_editor')">VOUCHER EDITOR</button>
           <button onclick="openView('client_daily_ledger')">CLIENT DAILY LEDGER</button>
-          <button onclick="openView('accounts')">Day Book / Ledger</button>
-          <button onclick="openView('accounts')">Income &amp; Expense Vouchers</button>
-          <button onclick="openView('banking')">Company Bank A/c</button>
+          <button onclick="openView('accounts')">DAY BOOK / LEDGER</button>
+          <button onclick="openView('banking')">COMPANY BANK A/C</button>
         </div>
 
         <button class="sb-item" data-perm-mod="loans" onclick="toggleSb('sb_gloan')">
@@ -841,8 +880,13 @@
         <div class="tn-item" data-perm-mod="accounts">
           <button class="tn-btn"><i class="fa-solid fa-calculator"></i> ACCOUNT'S ▾</button>
           <div class="tn-drop">
+            <button class="tn-link" onclick="openView('account_head')">&gt; Account Head</button>
+            <button class="tn-link" onclick="openView('accounts_master')">&gt; Accounts Master</button>
+            <button class="tn-link" onclick="openView('voucher_entry')">&gt; Voucher Entry</button>
+            <button class="tn-link" onclick="openView('multi_voucher_entry')">&gt; Multi Voucher Entry</button>
+            <button class="tn-link" onclick="openView('voucher_editor')">&gt; Voucher Editor</button>
+            <div class="tn-div"></div>
             <button class="tn-link" onclick="openView('accounts')">&gt; Day Book / General Ledger</button>
-            <button class="tn-link" onclick="openView('accounts')">&gt; Income &amp; Expense Vouchers</button>
             <button class="tn-link" onclick="openView('advance_report', 'Branch Day Business')">&gt; Branch Cash Summary</button>
           </div>
         </div>
@@ -1463,6 +1507,11 @@
       case "staff": return renderStaff(root);
       case "advances": return renderAdvances(root);
       case "accounts": return renderAccounts(root);
+      case "account_head": return renderAccountHead(root);
+      case "accounts_master": return renderAccountsMaster(root);
+      case "voucher_entry": return renderVoucherEntry(root);
+      case "multi_voucher_entry": return renderMultiVoucherEntry(root);
+      case "voucher_editor": return renderVoucherEditor(root);
       case "banking": return renderBanking(root);
       case "banking_report": return renderBankingReport(root, currentSub);
       case "daily_activity": return renderDailyActivity(root, currentSub);
@@ -3881,19 +3930,22 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   function filterNewLoanProposals() {
     const br = document.getElementById("nlp_br")?.value || "ALL";
     const q = (document.getElementById("nlp_q")?.value || "").trim().toLowerCase();
+    const isAdmin = isCurrentUserAdmin();
+    // Sirf Pending Approval (new / unapproved) loan proposals hi dikhenge
     const rows = DB.loans.filter(l =>
+      l.status === "Pending Approval" &&
       (br === "ALL" || l.branch_name === br) &&
       (!q || `${l.loan_no || ""} ${l.member_name || ""} ${l.center_name || ""}`.toLowerCase().includes(q))
     );
     const wrap = document.getElementById("nlp_table_wrap");
     if (!wrap) return;
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">No pending loan proposals found</div>`;
       return;
     }
     wrap.innerHTML = `
       <table class="data-table">
-        <thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Loan Product &amp; Cycle</th><th>Principal</th><th>EMI</th><th>Payable</th><th>Paid</th><th>Status</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Loan Product &amp; Cycle</th><th>Principal</th><th>EMI</th><th>Payable</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>
           ${rows.map(l => {
             const lf = getLoanFrequency(l);
@@ -3906,14 +3958,12 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
               <td><b>${fmtINR(l.principal_amount)}</b></td>
               <td>${fmtINR(l.emi_amount)}</td>
               <td>${fmtINR(l.total_payable)}</td>
-              <td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td>
-              <td><span class="badge ${l.status==='Active'?'badge-success':l.status==='Pending Approval'?'badge-warning':'badge-danger'}">${esc(l.status)}</span></td>
+              <td><span class="badge badge-warning">${esc(l.status)}</span></td>
               <td style="white-space:nowrap;">
                 <button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')" title="Passbook &amp; Loan Chart"><i class="fa-solid fa-print"></i></button>
                 <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'f2', '${esc(l.loan_no)}', true)" title="Print Loan Proposal (Format 2)"><i class="fa-solid fa-file-pdf"></i></button>
-                <button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit Loan"><i class="fa-solid fa-pen"></i></button>
-                ${l.status==='Pending Approval'?`<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>`:''}
-                <button class="btn btn-danger btn-sm" onclick="deleteRow('loans',${l.id})" title="Delete Loan"><i class="fa-solid fa-trash"></i></button>
+                ${isAdmin ? `<button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit Loan (Admin Only)"><i class="fa-solid fa-pen"></i></button>` : ''}
+                ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="deleteRow('loans',${l.id})" title="Delete Loan (Admin Only)"><i class="fa-solid fa-trash"></i></button>` : ''}
               </td>
             </tr>`;
           }).join("")}
@@ -4529,6 +4579,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
               <td>${fmtINR(l.emi_amount)}</td>
               <td style="white-space:nowrap;">
                 <button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null, 'f3', '${esc(l.loan_no)}', true)" title="Print Approval Letter (Format 3)"><i class="fa-solid fa-print"></i> Approval Form</button>
+                ${isCurrentUserAdmin() ? `<button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit Loan (Admin Only)"><i class="fa-solid fa-pen"></i></button>` : ''}
                 <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>
                 <button class="btn btn-danger btn-sm" onclick="updateRow('loans',${l.id},{status:'Rejected'})">Reject</button>
               </td>
@@ -6055,6 +6106,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
   function renderGroupLoanAction(root, actionTitle) {
     if (actionTitle === "SPEED LOAN DISBURSE") return renderSpeedLoanDisburse(root);
+    if (actionTitle === "PROPOSAL REVISE") return renderProposalRevise(root);
+    if (actionTitle === "BANK NEFT REQUEST") return renderBankNeftRequest(root);
+    if (actionTitle === "LOAN SWITCHING") return renderLoanSwitching(root);
     let rows = DB.loans;
     if (actionTitle === "PROPOSAL REVISE") rows = DB.loans.filter(l => l.status === "Pending Approval");
     if (actionTitle === "BANK NEFT REQUEST" || actionTitle === "BANK DISBURSEMENT" || actionTitle === "CASH DISBURSEMENT" || actionTitle === "SPEED LOAN DISBURSE") {
@@ -6063,7 +6117,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-hand-holding-dollar"></i> GROUP LOAN — ${esc(actionTitle)} (${rows.length})</div>
       <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('${esc(actionTitle)}', DB.loans)">Export Sheet</button><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan Proposal</button></div></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Staff</th><th>Amount</th><th>EMI</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${rows.length ? rows.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.staff_name || '-')}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td><span class="badge ${l.status==='Active'?'badge-success':'badge-warning'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">${actionTitle==='PROPOSAL REVISE' ? `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f2','${esc(l.loan_no)}',true)" title="Print Proposal (Format 2)"><i class="fa-solid fa-print"></i> Proposal</button> ` : `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f4','${esc(l.loan_no)}',true)" title="Print Disbursement Pack (Format 4)"><i class="fa-solid fa-print"></i> Disb. Docs</button> `}${l.status==='Pending Approval' ? `<button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Disburse</button>` : `<button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')">Passbook</button>`}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(actionTitle)}.</td></tr>`}
+        ${rows.length ? rows.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.staff_name || '-')}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td><span class="badge ${l.status==='Active'?'badge-success':'badge-warning'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">${actionTitle==='PROPOSAL REVISE' ? `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f2','${esc(l.loan_no)}',true)" title="Print Proposal (Format 2)"><i class="fa-solid fa-print"></i> Proposal</button> ` : `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f4','${esc(l.loan_no)}',true)" title="Print Disbursement Pack (Format 4)"><i class="fa-solid fa-print"></i> Disb. Docs</button> `}${actionTitle==='PROPOSAL REVISE' ? (isCurrentUserAdmin() ? `<button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit (Admin Only)"><i class="fa-solid fa-pen"></i> Edit</button>` : '') : (l.status==='Pending Approval' ? `<span class="badge badge-warning">Pending Approval</span>` : `<button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')">Passbook</button>`)}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(actionTitle)}.</td></tr>`}
       </tbody></table></div></div>`;
   }
 
@@ -6226,6 +6280,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
   // EDIT LOAN MODAL
   function openEditLoanModal(id) {
+    if (!isCurrentUserAdmin()) {
+      return toast("Access Denied: Ek baar loan proposal / approval ho jane ke baad sirf Admin hi edit kar sakta hai.", "error");
+    }
     const l = DB.loans.find(x => x.id === id);
     if (!l) return;
     const curFreq = getLoanFrequency(l).key;
@@ -6245,7 +6302,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveEditLoan(${id})">Update Loan</button>`);
   }
   async function saveEditLoan(id) {
-    if (!hasActionPerm("can_edit")) return toast("Permission Denied: Edit access required.", "error");
+    if (!isCurrentUserAdmin()) {
+      return toast("Access Denied: Ek baar loan proposal / approval ho jane ke baad sirf Admin hi edit kar sakta hai.", "error");
+    }
     const l = DB.loans.find(x => x.id === id);
     if (!l) return;
     const amt = Number(document.getElementById("el_amt").value || 0);
@@ -11698,6 +11757,11 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     staff: "hr",
     advances: "hr",
     accounts: "accounts",
+    account_head: "accounts",
+    accounts_master: "accounts",
+    voucher_entry: "accounts",
+    multi_voucher_entry: "accounts",
+    voucher_editor: "accounts",
     banking: "banking",
     banking_report: "banking",
     daily_activity: "collections",
@@ -15724,6 +15788,1321 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     saveMeetingShiftsList(list);
     toast("Meeting shift removed.", "info");
     renderMeetingShift(document.getElementById("mainView"));
+  }
+
+
+  // =========================================================================
+  // 31. GROUP LOAN — PROPOSAL REVISE (SCREENSHOTS 104 & 105)
+  // =========================================================================
+  function renderProposalRevise(root) {
+    const selBr = window._prBr || "";
+    const selCtr = window._prCtr || "";
+    const selMemId = window._prMemId || "";
+    const selLoanId = window._prLoanId || "";
+
+    const ctrs = DB.centers.filter(c => !selBr || c.branch_name === selBr);
+    const mems = DB.members.filter(m => (!selBr || m.branch_name === selBr) && (!selCtr || m.center_name === selCtr));
+    const mem = selMemId ? DB.members.find(m => String(m.id) === String(selMemId)) : null;
+    const memLoans = mem ? DB.loans.filter(l => l.member_name === mem.full_name) : [];
+    const loan = (selLoanId && memLoans.find(l => String(l.id) === String(selLoanId))) || memLoans[0] || null;
+    const ext = loan ? getLoanExt(loan) : {};
+    const prodObj = loan ? DB.loan_products.find(p => p.product_name === getLoanProductDisplay(loan) || p.product_code === ext.product_code) : null;
+
+    const fullLabel = mem ? `${mem.full_name}${mem.guardian_name ? ' W/O ' + mem.guardian_name : ''}` : "";
+    const isApproved = loan && loan.status !== "Pending Approval" && loan.status !== "Rejected";
+    const isDisbursed = loan && (loan.status === "Active" || loan.status === "Closed" || loan.status === "Pre-Closed" || loan.status === "NPA");
+    const activeProds = DB.loan_products.filter(p => (p.status || "active").toLowerCase() === "active");
+    const compShort = getCompanyProfile().short_code || "AVS";
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-file-pen"></i> PROPOSAL REVISE</div>
+          <span class="badge badge-orange">Funder &amp; Product Revision</span>
+        </div>
+        <div class="box-body">
+          <!-- 3 CASCADING DROPDOWNS -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:14px;margin-bottom:16px;">
+            <div class="form-group">
+              <label>Branches</label>
+              <select id="pr_br" class="input" onchange="window._prBr=this.value;window._prCtr='';window._prMemId='';window._prLoanId='';renderProposalRevise(document.getElementById('mainView'));">
+                <option value="">--SELECT BRANCH--</option>
+                ${DB.branches.map(b => `<option value="${esc(b.branch_name)}" ${b.branch_name===selBr?'selected':''}>${esc(b.branch_code ? b.branch_code + '-' + b.branch_name : b.branch_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers</label>
+              <select id="pr_ctr" class="input" onchange="window._prCtr=this.value;window._prMemId='';window._prLoanId='';renderProposalRevise(document.getElementById('mainView'));">
+                <option value="">--SELECT CENTER--</option>
+                ${ctrs.map(c => `<option value="${esc(c.center_name)}" ${c.center_name===selCtr?'selected':''}>${esc(c.center_code ? c.center_code + ' - ' + c.center_name : c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Client ID</label>
+              <select id="pr_cli" class="input" onchange="window._prMemId=this.value;window._prLoanId='';renderProposalRevise(document.getElementById('mainView'));">
+                <option value="">--SELECT CLIENT--</option>
+                ${mems.map((m, i) => `<option value="${m.id}" ${String(m.id)===String(selMemId)?'selected':''}>${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div style="font-size:13.5px;font-weight:700;color:#1E293B;margin-bottom:8px;">Proposal Information</div>
+
+          <div style="max-width:740px;">
+            <table class="pr-tbl">
+              <tbody>
+                <tr>
+                  <td class="pr-k">Proposal List</td>
+                  <td class="pr-v">
+                    <select id="pr_loan_sel" class="input" onchange="window._prLoanId=this.value;renderProposalRevise(document.getElementById('mainView'));">
+                      ${memLoans.length ? memLoans.map(l => {
+                        const dt = (l.disbursement_date || l.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
+                        return `<option value="${l.id}" ${loan && l.id===loan.id?'selected':''}>${esc(l.loan_no)} : ${fmtNum(l.principal_amount)} : ${esc(dt)} (${esc(l.status)})</option>`;
+                      }).join("") : `<option value="">-- No proposals for selected client --</option>`}
+                    </select>
+                  </td>
+                </tr>
+
+                <tr><td colspan="2" style="padding:0;"><div class="pr-dark-bar">Client Info</div></td></tr>
+                <tr><td class="pr-k">Full Name</td><td class="pr-v">${esc(fullLabel || '-')}</td></tr>
+                <tr><td class="pr-k">ID</td><td class="pr-v">${esc(loan?.loan_no || mem?.member_code || '-')}</td></tr>
+                <tr><td class="pr-k">Client ID</td><td class="pr-v">${esc(mem?.member_code || '-')}</td></tr>
+                <tr><td class="pr-k">Address</td><td class="pr-v">${esc(mem?.address || '-')}</td></tr>
+                <tr><td class="pr-k">Phone</td><td class="pr-v">${esc(mem?.phone || '-')}</td></tr>
+
+                <tr><td colspan="2" style="padding:0;"><div class="pr-dark-bar">Proposal Info</div></td></tr>
+                <tr><td class="pr-k">Product Name</td><td class="pr-v">${loan ? esc(getLoanProductDisplay(loan)) : '-'}</td></tr>
+                <tr><td class="pr-k">Product ID</td><td class="pr-v">${esc(prodObj?.product_code || ext.product_code || '-')}</td></tr>
+                <tr><td class="pr-k">Requested Amount</td><td class="pr-v">${loan ? fmtNum(loan.principal_amount) : '-'}</td></tr>
+                <tr><td class="pr-k">Loan Approved</td><td class="pr-v">${loan ? (isApproved ? fmtNum(loan.principal_amount) : '0') : '-'}</td></tr>
+                <tr><td class="pr-k">Loan Disbursed</td><td class="pr-v">${loan ? (isDisbursed ? fmtNum(loan.principal_amount) : '0') : '-'}</td></tr>
+
+                <tr><td colspan="2" style="padding:0;"><div class="pr-dark-bar">Funder Info (Editable)</div></td></tr>
+                <tr><td class="pr-k">Funder Group No</td><td><input id="pr_fgrp" class="input" value="${esc(ext.funder_group_no || mem?.group_name || '')}" placeholder="Enter Funder Group No" /></td></tr>
+                <tr><td class="pr-k">Funder Token</td><td><input id="pr_ftok" class="input" value="${esc(ext.funder_token || '')}" placeholder="Enter Funder Token" /></td></tr>
+                <tr><td class="pr-k">Funder Loan id</td><td><input id="pr_flid" class="input" value="${esc(ext.funder_loan_id || '')}" placeholder="Enter Funder Loan ID" /></td></tr>
+                <tr>
+                  <td class="pr-k">Funder Name</td>
+                  <td>
+                    <select id="pr_fname" class="input">
+                      <option value="">--SELECT--</option>
+                      <option value="${esc(compShort)} : SELF" ${ext.funder===compShort+' : SELF'?'selected':''}>${esc(compShort)} : SELF</option>
+                      ${DB.funding_agencies.map(f => `<option value="${esc(f.agency_name)}" ${ext.funder===f.agency_name?'selected':''}>${esc(f.agency_name)}</option>`).join("")}
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="pr-k">Funder Tranch</td>
+                  <td>
+                    <select id="pr_ftranch" class="input">
+                      <option value="${esc(compShort)} : SELF">${esc(compShort)} : SELF</option>
+                      ${DB.funding_agencies.map(f => `<option value="${esc(f.tranche_code || f.agency_name)}" ${ext.funder_tranche===(f.tranche_code||f.agency_name)?'selected':''}>${esc(f.tranche_code || f.agency_name)} — ${esc(f.agency_name)}</option>`).join("")}
+                    </select>
+                  </td>
+                </tr>
+
+                <tr><td colspan="2" style="padding:0;"><div class="pr-dark-bar">Product Info (Editable)</div></td></tr>
+                <tr>
+                  <td class="pr-k">New Product</td>
+                  <td>
+                    <select id="pr_new_prod" class="input" onchange="onPrNewProductChange()">
+                      <option value="">--SELECT--</option>
+                      ${activeProds.map(p => `<option value="${p.id}">${esc(p.product_code)} — ${esc(p.product_name)} (${esc(getProductFrequency(p).short)})</option>`).join("")}
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="pr-k">Loan Amount</td>
+                  <td>
+                    <select id="pr_new_amt" class="input">
+                      <option value="">--SELECT--</option>
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="pr-k">New SequenceID</td>
+                  <td>
+                    <select id="pr_seq" class="input">
+                      ${Array.from({length:10}, (_,i)=>String(i+1).padStart(2,'0')).map(s => `<option value="${s}" ${(ext.sequence_id||'01')===s?'selected':''}>${s}</option>`).join("")}
+                    </select>
+                  </td>
+                </tr>
+
+                <tr><td colspan="2" style="padding:0;"><div class="pr-dark-bar">Option</div></td></tr>
+                <tr>
+                  <td colspan="2" style="padding:10px;">
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                      <select id="pr_option" class="input" style="max-width:290px;">
+                        <option value="update_funder">Update Loan Funder</option>
+                        <option value="update_product">Update Loan Product &amp; Amount</option>
+                        <option value="update_all">Update Funder + Product &amp; Amount</option>
+                        <option value="revise_pending">Revise Status to Pending Approval</option>
+                      </select>
+                      <button type="button" class="btn btn-primary" onclick="executeProposalRevise(${loan ? loan.id : 'null'})">OK</button>
+                      ${loan ? `<button type="button" class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f2','${esc(loan.loan_no)}',true)"><i class="fa-solid fa-print"></i> Print Proposal</button>` : ''}
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function onPrNewProductChange() {
+    const pid = document.getElementById("pr_new_prod")?.value || "";
+    const amtSel = document.getElementById("pr_new_amt");
+    if (!amtSel) return;
+    const p = DB.loan_products.find(x => String(x.id) === String(pid));
+    if (!p) { amtSel.innerHTML = `<option value="">--SELECT--</option>`; return; }
+    const pf = getProductFrequency(p);
+    const slabs = getLoanChartAmountsForProduct(p);
+    amtSel.innerHTML = `<option value="">--SELECT--</option>` + slabs.map(a => {
+      const ch = calculateLoanChart(a, Number(p.interest_rate || 24), Number(p.tenure_weeks || pf.defaultEmis), pf.key, todayISO(), p.processing_fee || 1.5);
+      return `<option value="${a}">${fmtINR(a)} (EMI: ${fmtINR(ch.emi)} × ${ch.count})</option>`;
+    }).join("");
+  }
+
+  async function executeProposalRevise(loanId) {
+    if (!loanId) return toast("Pehle Branch, Center, Client aur Proposal select karein.", "error");
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Proposal Revise / Loan Edit sirf Admin kar sakta hai.", "error");
+    const loan = DB.loans.find(l => l.id === loanId);
+    if (!loan) return toast("Loan proposal not found.", "error");
+
+    const opt = document.getElementById("pr_option")?.value || "update_funder";
+    const fgrp = (document.getElementById("pr_fgrp")?.value || "").trim();
+    const ftok = (document.getElementById("pr_ftok")?.value || "").trim();
+    const flid = (document.getElementById("pr_flid")?.value || "").trim();
+    const fname = document.getElementById("pr_fname")?.value || "";
+    const ftranch = document.getElementById("pr_ftranch")?.value || "";
+    const seqId = document.getElementById("pr_seq")?.value || "01";
+
+    const extPatch = {
+      funder_group_no: fgrp,
+      funder_token: ftok,
+      funder_loan_id: flid,
+      funder: fname || ftranch,
+      funder_tranche: ftranch,
+      sequence_id: seqId
+    };
+
+    if (opt === "update_funder") {
+      saveLoanExt(loan.loan_no, extPatch);
+      toast(`Loan Funder info updated for ${loan.loan_no}!`, "success");
+      renderProposalRevise(document.getElementById("mainView"));
+      return;
+    }
+
+    if (opt === "revise_pending") {
+      saveLoanExt(loan.loan_no, extPatch);
+      await updateRow("loans", loan.id, { status: "Pending Approval" });
+      return;
+    }
+
+    const pid = document.getElementById("pr_new_prod")?.value || "";
+    const newAmt = Number(document.getElementById("pr_new_amt")?.value || 0);
+    const p = DB.loan_products.find(x => String(x.id) === String(pid));
+    if (!p || newAmt <= 0) return toast("Product Info me New Product aur Loan Amount select karein.", "error");
+
+    const pf = getProductFrequency(p);
+    const emis = Math.max(1, Number(p.tenure_weeks || pf.defaultEmis));
+    const rate = Number(p.interest_rate || 24);
+    const ch = calculateLoanChart(newAmt, rate, emis, pf.key, loan.disbursement_date || todayISO(), p.processing_fee || 1.5);
+
+    saveLoanExt(loan.loan_no, {
+      ...extPatch,
+      product_code: p.product_code,
+      product_name: p.product_name,
+      repayment_frequency: pf.key,
+      frequency_days: pf.days
+    });
+
+    const baseUpd = {
+      loan_type: p.loan_type || loan.loan_type,
+      principal_amount: newAmt,
+      interest_rate: rate,
+      tenure_weeks: emis,
+      emi_amount: ch.emi,
+      total_payable: ch.totalPayable
+    };
+    let res = await sb.from("loans").update({ ...baseUpd, product_name: p.product_name, repayment_frequency: pf.key, frequency_days: pf.days }).eq("id", loan.id);
+    if (res.error && /(product_name|repayment_frequency|frequency_days|column)/i.test(res.error.message || "")) {
+      res = await sb.from("loans").update(baseUpd).eq("id", loan.id);
+    }
+    if (res.error) return toast("Revise failed: " + res.error.message, "error");
+    toast(`Proposal ${loan.loan_no} revised to ${p.product_name} (${fmtINR(newAmt)})!`, "success");
+    await refreshAllData();
+  }
+
+  // =========================================================================
+  // 32. GROUP LOAN — BANK LOAN NEFT REQUEST (SCREENSHOT 106)
+  // =========================================================================
+  function getNeftReqStore() {
+    try { return JSON.parse(localStorage.getItem("avs_neft_req_v1") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveNeftReq(loanNo, patch) {
+    if (!loanNo) return;
+    const s = getNeftReqStore();
+    s[loanNo] = { ...(s[loanNo] || {}), ...patch };
+    localStorage.setItem("avs_neft_req_v1", JSON.stringify(s));
+  }
+
+  function renderBankNeftRequest(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="erp-blue-banner">
+          <span style="text-transform:none;font-size:16px;">Bank Loan NEFT Request</span>
+          <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="exportCSV('bank_neft_request', getFilteredNeftLoans())"><i class="fa-solid fa-download"></i> Export NEFT Sheet</button>
+        </div>
+        <div class="box-body">
+          <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+            <div class="form-group" style="min-width:210px;">
+              <label>Branch Name</label>
+              <select id="neft_br" class="input" onchange="filterBankNeftRequest()">
+                <option value="ALL">ALL BRANCHES</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group" style="min-width:300px;flex:1;max-width:420px;">
+              <label>Search name <span style="background:#B91C1C;color:#fff;font-size:10px;padding:1px 6px;border-radius:3px;margin-left:4px;">Find</span></label>
+              <div style="display:flex;gap:6px;">
+                <input id="neft_q" class="input" placeholder="Search by Name/ID" onkeydown="if(event.key==='Enter') filterBankNeftRequest()" oninput="filterBankNeftRequest()" />
+                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 18px;" onclick="filterBankNeftRequest()">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="neft_table_wrap" class="table-wrap"></div>
+        </div>
+      </div>`;
+    filterBankNeftRequest();
+  }
+
+  function getFilteredNeftLoans() {
+    const br = document.getElementById("neft_br")?.value || "ALL";
+    const q = (document.getElementById("neft_q")?.value || "").trim().toLowerCase();
+    return DB.loans.filter(l => {
+      if (l.status === "Rejected" || l.status === "Closed" || l.status === "Pre-Closed") return false;
+      if (br !== "ALL" && l.branch_name !== br) return false;
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      if (q && !`${m.member_code || ""} ${l.loan_no || ""} ${l.member_name || ""} ${l.center_name || ""}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function filterBankNeftRequest() {
+    const rows = getFilteredNeftLoans();
+    const store = getNeftReqStore();
+    const wrap = document.getElementById("neft_table_wrap");
+    if (!wrap) return;
+    wrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #94A3B8;font-size:12px;">
+        <thead>
+          <tr style="background:#DCEEFF;">
+            <th>CLIENT ID</th><th>RDATE</th><th>APPROVAL</th><th>APPLICANT NAME</th><th>CENTER NAME</th>
+            <th>LOAN</th><th>PLB</th><th>NEFT_REQ</th><th>NEFT.DATE</th><th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.length ? rows.map(l => {
+            const m = DB.members.find(x => x.full_name === l.member_name) || {};
+            const req = store[l.loan_no] || {};
+            const rdate = (l.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
+            const isApp = l.status === "Active" || l.status === "NPA";
+            const plb = Math.max(0, Number(l.principal_amount || 0) - Number(l.total_paid || 0));
+            return `<tr>
+              <td><b>${esc(m.member_code || l.loan_no)}</b></td>
+              <td>${esc(rdate)}</td>
+              <td><span class="badge ${isApp ? 'badge-success' : 'badge-warning'}">${isApp ? 'APPROVED' : 'PENDING'}</span></td>
+              <td><b>${esc(l.member_name)}</b><br><small style="color:var(--muted);">${esc(m.bank_account || 'No Bank A/C')}</small></td>
+              <td>${esc(l.center_name || '-')}</td>
+              <td><b>${fmtINR(l.principal_amount)}</b></td>
+              <td>${fmtINR(plb)}</td>
+              <td><span class="badge ${req.requested ? 'badge-success' : 'badge-orange'}">${req.requested ? 'REQUESTED' : 'NOT SENT'}</span></td>
+              <td>${esc(req.neft_date ? req.neft_date.split('-').reverse().join('/') : '-')}</td>
+              <td style="white-space:nowrap;">
+                ${!req.requested
+                  ? `<button class="btn btn-primary btn-sm" onclick="markLoanNeftRequest('${esc(l.loan_no)}')">Send NEFT Req</button>`
+                  : `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f4','${esc(l.loan_no)}',true)" title="Print Disbursement Pack"><i class="fa-solid fa-print"></i> Disb. Docs</button>`}
+              </td>
+            </tr>`;
+          }).join("") : `<tr><td colspan="10" style="padding:8px 12px;color:#475569;">Records not found</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
+  async function markLoanNeftRequest(loanNo) {
+    if (!hasActionPerm("can_edit") && !hasActionPerm("can_create")) return toast("Permission Denied.", "error");
+    const utr = prompt(`Enter Bank NEFT Reference / Remarks for ${loanNo} (optional):`, "NEFT-" + Date.now().toString().slice(-6));
+    if (utr === null) return;
+    saveNeftReq(loanNo, { requested: true, neft_date: todayISO(), ref: utr.trim() });
+    toast(`NEFT Request sent for ${loanNo}!`, "success");
+    filterBankNeftRequest();
+  }
+
+  // =========================================================================
+  // 33. GROUP LOAN — LOAN SWITCHING (SCREENSHOT 107)
+  // =========================================================================
+  function renderLoanSwitching(root) {
+    const selBr = window._lsBr || "";
+    const selCtr = window._lsCtr || "";
+    const selGrp = window._lsGrp || "";
+    const selCli = window._lsCli || "";
+    const selLoanNo = window._lsLoanNo || "";
+
+    const ctrs = DB.centers.filter(c => !selBr || c.branch_name === selBr);
+    const memsInCtr = DB.members.filter(m => (!selBr || m.branch_name === selBr) && (!selCtr || m.center_name === selCtr));
+    const groups = [...new Set(memsInCtr.map(m => m.group_name).filter(Boolean))];
+    const mems = memsInCtr.filter(m => !selGrp || m.group_name === selGrp);
+    const loans = DB.loans.filter(l => (!selBr || l.branch_name === selBr) && (!selCtr || l.center_name === selCtr) && (!selCli || l.member_name === selCli));
+    const loan = selLoanNo ? DB.loans.find(l => l.loan_no === selLoanNo) : (selCli ? loans[0] : null);
+
+    const meta = loan ? getLoanRepaymentMeta(loan) : null;
+    const lf = loan ? getLoanFrequency(loan) : null;
+    const totInt = loan ? Math.max(0, Number(loan.total_payable || 0) - Number(loan.principal_amount || 0)) : 0;
+    const stLow = (loan?.status || "").toLowerCase();
+    const stampCls = stLow === "active" ? "active" : (stLow === "closed" || stLow === "pre-closed") ? "closed" : stLow === "npa" ? "npa" : loan ? "pending" : "";
+    const memberDatalist = DB.members.map(m => `<option value="${esc(m.member_code)}">${esc(m.full_name)} (${esc(m.branch_name || '')})</option>`).join("");
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-reply" style="color:#DC2626;"></i> LOAN SWITCHING</div>
+          <span class="badge badge-orange">Transfer Loan Account to Another Client</span>
+        </div>
+        <div class="box-body">
+          <!-- 5 CASCADING DROPDOWNS -->
+          <div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:10px;margin-bottom:18px;">
+            <div class="form-group">
+              <label>Branches</label>
+              <select class="input" onchange="window._lsBr=this.value;window._lsCtr='';window._lsGrp='';window._lsCli='';window._lsLoanNo='';renderLoanSwitching(document.getElementById('mainView'));">
+                <option value="">--SELECT BRANCH--</option>
+                ${DB.branches.map(b => `<option value="${esc(b.branch_name)}" ${b.branch_name===selBr?'selected':''}>${esc(b.branch_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers</label>
+              <select class="input" onchange="window._lsCtr=this.value;window._lsGrp='';window._lsCli='';window._lsLoanNo='';renderLoanSwitching(document.getElementById('mainView'));">
+                <option value="">--SELECT CENTER--</option>
+                ${ctrs.map(c => `<option value="${esc(c.center_name)}" ${c.center_name===selCtr?'selected':''}>${esc(c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Groups</label>
+              <select class="input" onchange="window._lsGrp=this.value;window._lsCli='';window._lsLoanNo='';renderLoanSwitching(document.getElementById('mainView'));">
+                <option value="">--SELECT GROUP--</option>
+                ${groups.map(g => `<option value="${esc(g)}" ${g===selGrp?'selected':''}>${esc(g)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Clients</label>
+              <select class="input" onchange="window._lsCli=this.value;window._lsLoanNo='';renderLoanSwitching(document.getElementById('mainView'));">
+                <option value="">--SELECT CLIENT--</option>
+                ${mems.map(m => `<option value="${esc(m.full_name)}" ${m.full_name===selCli?'selected':''}>${esc(m.member_code)} — ${esc(m.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Loan Accounts</label>
+              <select class="input" onchange="window._lsLoanNo=this.value;renderLoanSwitching(document.getElementById('mainView'));">
+                <option value="">--SELECT LOAN A/C --</option>
+                ${loans.map(l => `<option value="${esc(l.loan_no)}" ${loan && l.loan_no===loan.loan_no?'selected':''}>${esc(l.loan_no)} (${fmtINR(l.principal_amount)})</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div class="lr-main-grid">
+            <!-- LEFT: LOAN INFORMATION -->
+            <div>
+              <div class="lr-sec-heading">Loan Information</div>
+              <table class="lr-info-tbl">
+                <tbody>
+                  <tr>
+                    <td class="lr-k" style="width:36%;">Loan ID</td>
+                    <td class="lr-v">
+                      : ${loan ? `<b>${esc(loan.loan_no)}</b>` : ''}
+                      ${loan ? `<a href="javascript:void(0)" style="color:#0078D4;margin-left:6px;text-decoration:none;font-weight:700;" onclick="openPassbookModal('${esc(loan.loan_no)}')">(View Loan Chart)</a>` : '<span style="color:#0078D4;">(View Loan Chart)</span>'}
+                    </td>
+                  </tr>
+                  <tr><td class="lr-k">Loan Product</td><td class="lr-v">: ${loan ? `${esc(getLoanProductDisplay(loan))} (${esc(lf.short)})` : ''}</td></tr>
+                  <tr><td class="lr-k">Disbursement Date</td><td class="lr-v">: ${loan ? esc((loan.disbursement_date || loan.created_at || '').split('T')[0].split('-').reverse().join('/')) : ''}</td></tr>
+                  <tr><td class="lr-k">Loan Amount</td><td class="lr-v">: ${loan ? fmtINR(loan.principal_amount) : ''}</td></tr>
+                  <tr><td class="lr-k">Current Installment Period</td><td class="lr-v">: ${loan ? `${meta.cEmi} / ${meta.weeks} (${esc(lf.key)})` : ''}</td></tr>
+                  <tr><td class="lr-k">Expected Paidup Date</td><td class="lr-v">: ${meta ? esc(meta.expCloserISO.split('-').reverse().join('/')) : ''}</td></tr>
+                  <tr>
+                    <td class="lr-k">Actual Paidup Date:</td>
+                    <td class="lr-v">
+                      : <span class="lr-status-stamp ${stampCls}"><i class="fa-solid ${loan ? 'fa-circle-check' : 'fa-circle-question'}"></i> ${loan ? esc(loan.status) : 'ACCOUNT STATUS'}</span>
+                    </td>
+                  </tr>
+                  <tr><td class="lr-k">Total Interest Expected</td><td class="lr-v">: ${loan ? fmtINR(totInt) : ''}</td></tr>
+                  <tr><td class="lr-k">Principal OutStanding</td><td class="lr-v">: ${meta ? fmtINR(meta.pOut) : ''}</td></tr>
+                  <tr><td class="lr-k">Interest OutStanding</td><td class="lr-v">: ${meta ? fmtINR(meta.intOut) : ''}</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- RIGHT: NEW LOAN CLIENT INFORMATION -->
+            <div>
+              <div class="lr-sec-heading">New Loan Client Information</div>
+              <div class="lr-entry-card">
+                <div class="vch-row" style="grid-template-columns:120px 1fr;">
+                  <label>New Client ID</label>
+                  <div>
+                    <input id="ls_new_cli" list="ls_mem_list" class="input" placeholder="Enter Member Code or Name" />
+                    <datalist id="ls_mem_list">${memberDatalist}</datalist>
+                  </div>
+                </div>
+                <div class="vch-row" style="grid-template-columns:120px 1fr;">
+                  <label>Sequence ID</label>
+                  <select id="ls_seq" class="input" style="max-width:95px;">
+                    ${Array.from({length:10}, (_,i)=>String(i+1).padStart(2,'0')).map(s => `<option value="${s}">${s}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="vch-row" style="grid-template-columns:120px 1fr;">
+                  <label>Action</label>
+                  <div style="display:flex;gap:8px;">
+                    <select id="ls_action" class="input">
+                      <option value="">--Select option--</option>
+                      <option value="switch_client">Switch Loan to New Client</option>
+                      <option value="switch_with_colls">Switch Loan + Collection Receipts</option>
+                      <option value="update_seq">Update Sequence ID Only</option>
+                    </select>
+                    <button type="button" class="btn btn-primary" onclick="executeLoanSwitching(${loan ? loan.id : 'null'})">OK</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  async function executeLoanSwitching(loanId) {
+    if (!loanId) return toast("Pehle Loan Account select karein.", "error");
+    if (!isCurrentUserAdmin()) return toast("Access Denied: Loan Switching sirf Admin kar sakta hai.", "error");
+    const loan = DB.loans.find(l => l.id === loanId);
+    if (!loan) return;
+
+    const act = document.getElementById("ls_action")?.value || "";
+    const seq = document.getElementById("ls_seq")?.value || "01";
+    const newCliRaw = (document.getElementById("ls_new_cli")?.value || "").trim();
+    if (!act) return toast("Action dropdown me option select karein.", "error");
+
+    if (act === "update_seq") {
+      saveLoanExt(loan.loan_no, { sequence_id: seq });
+      toast(`Sequence ID updated to ${seq} for ${loan.loan_no}!`, "success");
+      return;
+    }
+
+    if (!newCliRaw) return toast("New Client ID enter karein.", "error");
+    const targetMem = DB.members.find(m =>
+      String(m.member_code || "").toLowerCase() === newCliRaw.toLowerCase() ||
+      String(m.full_name || "").toLowerCase() === newCliRaw.toLowerCase()
+    );
+    if (!targetMem) return toast("Valid enrolled Client ID / Name nahi mila.", "error");
+    if (!confirm(`Switch Loan ${loan.loan_no} from "${loan.member_name}" to "${targetMem.full_name}" (${targetMem.member_code})?`)) return;
+
+    saveLoanExt(loan.loan_no, { sequence_id: seq, switched_from: loan.member_name, switched_on: todayISO() });
+    const ok = await updateRow("loans", loan.id, {
+      member_name: targetMem.full_name,
+      branch_name: targetMem.branch_name || loan.branch_name,
+      center_name: targetMem.center_name || loan.center_name
+    });
+    if (ok && act === "switch_with_colls") {
+      await sb.from("collections").update({
+        member_name: targetMem.full_name,
+        branch_name: targetMem.branch_name || loan.branch_name,
+        center_name: targetMem.center_name || loan.center_name
+      }).eq("loan_no", loan.loan_no);
+      await refreshAllData();
+    }
+    if (ok) {
+      window._lsCli = targetMem.full_name;
+      toast(`Loan ${loan.loan_no} switched to ${targetMem.full_name}!`, "success");
+    }
+  }
+
+  // =========================================================================
+  // 34. ACCOUNTS — ACCOUNT HEAD MASTER (SCREENSHOT 108)
+  // =========================================================================
+  const DEFAULT_ACCOUNT_HEADS = [
+    { id: "AH-1",  name: "CASH",                  group: "Current Assets",      nature: "ASSET" },
+    { id: "AH-2",  name: "BANK",                  group: "Current Assets",      nature: "ASSET" },
+    { id: "AH-3",  name: "SALARY",                group: "Indirect Expenses",   nature: "EXP" },
+    { id: "AH-4",  name: "BRANCH EXPANCE",        group: "Indirect Expenses",   nature: "EXP" },
+    { id: "AH-5",  name: "IGL LOAN",              group: "Current Assets",      nature: "ASSET" },
+    { id: "AH-6",  name: "LOAN INTEREST",         group: "Direct Income",       nature: "INC" },
+    { id: "AH-7",  name: "PROCESSING FEE INCOME", group: "Direct Income",       nature: "INC" },
+    { id: "AH-8",  name: "RENT",                  group: "Indirect Expenses",   nature: "EXP" },
+    { id: "AH-9",  name: "ADVANCE",               group: "Current Assets",      nature: "ASSET" },
+    { id: "AH-10", name: "FUND TX TO BO/HO",      group: "Branch & Division",   nature: "ASSET" },
+    { id: "AH-11", name: "HO EXPANCE",            group: "Indirect Expenses",   nature: "EXP" },
+    { id: "AH-12", name: "LIABILTY",              group: "Current Liabilities", nature: "Liabilities" },
+    { id: "AH-13", name: "NONE OPERATIVE INCOME", group: "Indirect Income",     nature: "Income" },
+    { id: "AH-14", name: "INSURANCE FEE",         group: "Current Liabilities", nature: "Liabilities" },
+    { id: "AH-15", name: "GST",                   group: "Current Liabilities", nature: "Liabilities" }
+  ];
+
+  function getAccountHeads() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("avs_account_heads_v1") || "null");
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch (e) {}
+    localStorage.setItem("avs_account_heads_v1", JSON.stringify(DEFAULT_ACCOUNT_HEADS));
+    return [...DEFAULT_ACCOUNT_HEADS];
+  }
+  function saveAccountHeads(list) {
+    localStorage.setItem("avs_account_heads_v1", JSON.stringify(list || []));
+  }
+
+  function renderAccountHead(root) {
+    const heads = getAccountHeads();
+    const editId = window._ahEditId || null;
+    const editObj = editId ? heads.find(h => h.id === editId) : null;
+    const primaryGroups = [
+      "Branch & Division", "Current Assets", "Current Liabilities", "Bank Accounts", "Cash-in-Hand",
+      "Direct Income", "Indirect Income", "Direct Expenses", "Indirect Expenses", "Capital Account", "Loans (Asset)", "Loans (Liability)"
+    ];
+    const natures = ["Assets", "Liabilities", "Income", "Expenses"];
+
+    root.innerHTML = `
+      <div class="acc-split-grid">
+        <!-- LEFT FORM -->
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title"><i class="fa-solid fa-sitemap"></i> ACCOUNT HEAD ${editObj ? '<span class="badge badge-warning" style="margin-left:6px;">EDITING</span>' : ''}</div>
+            <button class="btn btn-outline btn-sm" onclick="window._ahEditId=null;renderAccountHead(document.getElementById('mainView'));">+ New</button>
+          </div>
+          <div class="box-body">
+            <div class="form-grid" style="margin-bottom:14px;">
+              <div class="form-group">
+                <label>Account Head Name *</label>
+                <input id="ah_name" class="input" value="${esc(editObj?.name || '')}" placeholder="Enter Head Name.." />
+              </div>
+              <div class="form-group">
+                <label>A/c Nature</label>
+                <select id="ah_nature" class="input">
+                  ${natures.map(n => `<option value="${n}" ${(editObj?.nature||'').toLowerCase().startsWith(n.slice(0,3).toLowerCase())?'selected':''}>${n}</option>`).join("")}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Primary Groups</label>
+                <select id="ah_group" class="input">
+                  ${primaryGroups.map(g => `<option value="${esc(g)}" ${(editObj?.group||'Branch & Division')===g?'selected':''}>${esc(g)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-success" onclick="submitAccountHead()"><i class="fa-solid fa-check"></i> ${editObj ? 'Update' : 'Submit'}</button>
+              ${editObj ? `<button type="button" class="btn btn-outline" onclick="window._ahEditId=null;renderAccountHead(document.getElementById('mainView'));">Cancel</button>` : ''}
+              ${editObj ? `<button type="button" class="btn btn-danger" onclick="deleteAccountHead('${esc(editObj.id)}')"><i class="fa-solid fa-trash"></i> Delete</button>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT LIST -->
+        <div class="box">
+          <div class="box-body">
+            <div style="display:flex;gap:6px;margin-bottom:10px;">
+              <input id="ah_search" class="input" placeholder="Search by Name..." oninput="filterAccountHeadsTable()" />
+              <button class="btn" style="background:#0078D4;color:#fff;padding:8px 15px;" onclick="filterAccountHeadsTable()">Find</button>
+              <button class="btn btn-outline" style="color:#0078D4;font-weight:900;font-size:15px;" onclick="window._ahEditId=null;renderAccountHead(document.getElementById('mainView'));">+</button>
+            </div>
+            <div id="ah_tbl_wrap" class="table-wrap" style="max-height:520px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>`;
+    filterAccountHeadsTable();
+  }
+
+  function filterAccountHeadsTable() {
+    const q = (document.getElementById("ah_search")?.value || "").trim().toLowerCase();
+    const rows = getAccountHeads().filter(h => !q || `${h.name} ${h.group} ${h.nature}`.toLowerCase().includes(q));
+    const wrap = document.getElementById("ah_tbl_wrap");
+    if (!wrap) return;
+    wrap.innerHTML = `
+      <table class="data-table bm-table-bordered">
+        <thead><tr><th style="width:34px;">?</th><th>Head Name</th><th>Group Name</th><th>Type</th></tr></thead>
+        <tbody>
+          ${rows.length ? rows.map(h => `
+            <tr class="${window._ahEditId===h.id?'bm-active-row':''}">
+              <td style="text-align:center;"><input type="checkbox" ${window._ahEditId===h.id?'checked':''} onclick="window._ahEditId='${esc(h.id)}';renderAccountHead(document.getElementById('mainView'));" style="cursor:pointer;" /></td>
+              <td><b>${esc(h.name)}</b></td>
+              <td>${esc(h.group || '')}</td>
+              <td>${esc(h.nature || '')}</td>
+            </tr>`).join("") : `<tr><td colspan="4" class="empty-state">No account heads found.</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
+  function submitAccountHead() {
+    if (!hasActionPerm("can_create") && !hasActionPerm("can_edit")) return toast("Permission Denied.", "error");
+    const name = (document.getElementById("ah_name")?.value || "").trim().toUpperCase();
+    const nature = document.getElementById("ah_nature")?.value || "Assets";
+    const group = document.getElementById("ah_group")?.value || "Branch & Division";
+    if (!name) return toast("Account Head Name enter karein.", "error");
+    const list = getAccountHeads();
+    const natureShort = nature === "Assets" ? "ASSET" : nature === "Expenses" ? "EXP" : nature === "Income" ? "INC" : "Liabilities";
+    if (window._ahEditId) {
+      const idx = list.findIndex(x => x.id === window._ahEditId);
+      if (idx >= 0) list[idx] = { ...list[idx], name, group, nature: natureShort };
+      toast(`Account Head "${name}" updated!`, "success");
+    } else {
+      list.unshift({ id: "AH-" + Date.now(), name, group, nature: natureShort });
+      toast(`Account Head "${name}" added!`, "success");
+    }
+    saveAccountHeads(list);
+    window._ahEditId = null;
+    renderAccountHead(document.getElementById("mainView"));
+  }
+
+  function deleteAccountHead(id) {
+    if (!hasActionPerm("can_delete")) return toast("Permission Denied: Delete access required.", "error");
+    if (!confirm("Delete this Account Head?")) return;
+    saveAccountHeads(getAccountHeads().filter(x => x.id !== id));
+    window._ahEditId = null;
+    toast("Account Head deleted.", "info");
+    renderAccountHead(document.getElementById("mainView"));
+  }
+
+  // =========================================================================
+  // 35. ACCOUNTS — ACCOUNTS MASTER (SCREENSHOT 109)
+  // =========================================================================
+  const DEFAULT_ACCOUNTS_MASTER = [
+    { id: "AM-1", name: "Cash In Hand",         head: "CASH",           key_type: "CASH",  mobile: "", address: "", ob_type: "Dr", ob_bal: 0, ob_date: "" },
+    { id: "AM-2", name: "IGL Loan",             head: "IGL LOAN",       key_type: "OTHER", mobile: "", address: "", ob_type: "Dr", ob_bal: 0, ob_date: "" },
+    { id: "AM-3", name: "Other Expense (Daily)",head: "BRANCH EXPANCE", key_type: "OTHER", mobile: "", address: "", ob_type: "Dr", ob_bal: 0, ob_date: "" },
+    { id: "AM-4", name: "Travelling Allowance", head: "BRANCH EXPANCE", key_type: "OTHER", mobile: "", address: "", ob_type: "Dr", ob_bal: 0, ob_date: "" },
+    { id: "AM-5", name: "Loan Interest Income", head: "LOAN INTEREST",  key_type: "OTHER", mobile: "", address: "", ob_type: "Cr", ob_bal: 0, ob_date: "" }
+  ];
+
+  function getAccountsMaster() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem("avs_accounts_master_v1") || "null"); } catch (e) {}
+    if (!Array.isArray(saved) || !saved.length) {
+      saved = [...DEFAULT_ACCOUNTS_MASTER];
+      localStorage.setItem("avs_accounts_master_v1", JSON.stringify(saved));
+    }
+    // Also merge unique bank accounts from DB.banking seamlessly
+    const existingNames = new Set(saved.map(a => a.name.toLowerCase()));
+    const merged = [...saved];
+    DB.banking.forEach(b => {
+      const bn = `${b.bank_name || 'Bank'} (${b.account_number || ''})`.trim();
+      if (bn && !existingNames.has(bn.toLowerCase())) {
+        existingNames.add(bn.toLowerCase());
+        merged.push({ id: "BNK-" + b.id, name: bn, head: "BANK", key_type: "BANK", mobile: "", address: b.ifsc_code || "", ob_type: "Dr", ob_bal: Number(b.amount || 0), ob_date: b.tx_date || "", readonly: true });
+      }
+    });
+    return merged;
+  }
+
+  function saveAccountsMasterList(list) {
+    localStorage.setItem("avs_accounts_master_v1", JSON.stringify((list || []).filter(x => !x.readonly)));
+  }
+
+  function accountMasterOptionsHTML(selectedName = "") {
+    const list = getAccountsMaster();
+    return `<option value="">--SELECT ACCOUNT--</option>` + list.map(a =>
+      `<option value="${esc(a.name)}" ${a.name===selectedName?'selected':''}>${esc(a.name)} [${esc(a.head)}]</option>`
+    ).join("");
+  }
+
+  function renderAccountsMaster(root) {
+    const heads = getAccountHeads();
+    const list = getAccountsMaster();
+    const editId = window._amEditId || null;
+    const editObj = editId ? list.find(a => a.id === editId && !a.readonly) : null;
+
+    root.innerHTML = `
+      <div class="acc-split-grid">
+        <!-- LEFT ACCOUNTS FORM -->
+        <div class="box">
+          <div class="box-head">
+            <div class="box-title"><i class="fa-solid fa-book"></i> ACCOUNTS ${editObj ? '<span class="badge badge-warning" style="margin-left:6px;">EDITING</span>' : ''}</div>
+            <button class="btn btn-outline btn-sm" onclick="window._amEditId=null;renderAccountsMaster(document.getElementById('mainView'));">+ New</button>
+          </div>
+          <div class="box-body">
+            <div class="form-grid" style="margin-bottom:14px;">
+              <div class="form-group">
+                <label>ACCOUNT NAME *</label>
+                <input id="am_name" class="input" value="${esc(editObj?.name || '')}" placeholder="ACCOUNT NAME" />
+              </div>
+              <div class="form-group">
+                <label>MOBILE (10 Digits)</label>
+                <input id="am_mob" class="input" maxlength="10" inputmode="numeric" value="${esc(editObj?.mobile || '')}" placeholder="10-digit mobile" oninput="sanitizeDigits(this,10)" />
+              </div>
+              <div class="form-group">
+                <label>HEAD NAME *</label>
+                <select id="am_head" class="input">
+                  <option value="">--NONE--</option>
+                  ${heads.map(h => `<option value="${esc(h.name)}" ${editObj?.head===h.name?'selected':''}>${esc(h.name)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>FULL ADDRESS</label>
+                <input id="am_addr" class="input" value="${esc(editObj?.address || '')}" placeholder="ADDRESS" />
+              </div>
+            </div>
+
+            <div style="text-align:center;font-size:12.5px;font-weight:800;color:#475569;margin:14px 0 10px;border-top:1px dashed #CBD5E1;padding-top:10px;">OPENING BALANCE</div>
+            <div class="bm-grid-3" style="margin-bottom:12px;">
+              <div class="form-group">
+                <label>O.B. TYPE</label>
+                <select id="am_ob_type" class="input">
+                  <option value="Dr" ${(editObj?.ob_type||'Dr')==='Dr'?'selected':''}>Dr</option>
+                  <option value="Cr" ${editObj?.ob_type==='Cr'?'selected':''}>Cr</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>OPENING BALANCE</label>
+                <input type="number" id="am_ob_bal" class="input" value="${editObj ? Number(editObj.ob_bal||0) : ''}" placeholder="Opening Balance" />
+              </div>
+              <div class="form-group">
+                <label>O.B DATE</label>
+                <input type="date" id="am_ob_dt" class="input" value="${esc(editObj?.ob_date || todayISO())}" />
+              </div>
+            </div>
+            <div class="form-grid" style="margin-bottom:14px;">
+              <div class="form-group">
+                <label>DETAILS</label>
+                <input id="am_det" class="input" value="${esc(editObj?.details || '')}" placeholder="Details" />
+              </div>
+              <div class="form-group">
+                <label>Key Type</label>
+                <select id="am_ktype" class="input">
+                  ${["Other", "BANK", "CASH", "PARTY", "STAFF", "BRANCH"].map(k => `<option value="${k}" ${(editObj?.key_type||'Other').toLowerCase()===k.toLowerCase()?'selected':''}>${k}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-success" onclick="submitAccountMaster()"><i class="fa-solid fa-check"></i> ${editObj ? 'Update' : 'Submit'}</button>
+              ${editObj ? `<button type="button" class="btn btn-outline" onclick="window._amEditId=null;renderAccountsMaster(document.getElementById('mainView'));">Cancel</button>` : ''}
+              ${editObj ? `<button type="button" class="btn btn-danger" onclick="deleteAccountMaster('${esc(editObj.id)}')"><i class="fa-solid fa-trash"></i> Delete</button>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT ACCOUNTS LIST -->
+        <div class="box">
+          <div class="box-body">
+            <div style="display:flex;gap:6px;margin-bottom:10px;">
+              <input id="am_search" class="input" placeholder="Search by Name..." oninput="filterAccountsMasterTable()" />
+              <button class="btn" style="background:#0078D4;color:#fff;padding:8px 15px;" onclick="filterAccountsMasterTable()">Find</button>
+              <button class="btn btn-outline" style="color:#0078D4;font-weight:900;font-size:15px;" onclick="window._amEditId=null;renderAccountsMaster(document.getElementById('mainView'));">+</button>
+            </div>
+            <div id="am_tbl_wrap" class="table-wrap" style="max-height:520px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>`;
+    filterAccountsMasterTable();
+  }
+
+  function filterAccountsMasterTable() {
+    const q = (document.getElementById("am_search")?.value || "").trim().toLowerCase();
+    const rows = getAccountsMaster().filter(a => !q || `${a.name} ${a.head} ${a.key_type}`.toLowerCase().includes(q));
+    const wrap = document.getElementById("am_tbl_wrap");
+    if (!wrap) return;
+    wrap.innerHTML = `
+      <table class="data-table bm-table-bordered">
+        <thead><tr><th style="width:34px;">?</th><th>A/C Name</th><th>Head</th><th>Type</th></tr></thead>
+        <tbody>
+          ${rows.length ? rows.map(a => `
+            <tr class="${window._amEditId===a.id?'bm-active-row':''}">
+              <td style="text-align:center;">${a.readonly ? '<i class="fa-solid fa-building-columns" style="color:#0078D4;"></i>' : `<input type="checkbox" ${window._amEditId===a.id?'checked':''} onclick="window._amEditId='${esc(a.id)}';renderAccountsMaster(document.getElementById('mainView'));" style="cursor:pointer;" />`}</td>
+              <td><b>${esc(a.name)}</b></td>
+              <td>${esc(a.head || '')}</td>
+              <td>${esc((a.key_type || 'OTHER').toUpperCase())}</td>
+            </tr>`).join("") : `<tr><td colspan="4" class="empty-state">No accounts found.</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
+  function submitAccountMaster() {
+    if (!hasActionPerm("can_create") && !hasActionPerm("can_edit")) return toast("Permission Denied.", "error");
+    const name = (document.getElementById("am_name")?.value || "").trim();
+    const mobile = (document.getElementById("am_mob")?.value || "").trim();
+    const head = document.getElementById("am_head")?.value || "";
+    if (!name) return toast("Account Name enter karein.", "error");
+    if (!head) return toast("Head Name select karein.", "error");
+    if (!validateMobile10(mobile, "Account Mobile", false)) return;
+
+    const item = {
+      id: window._amEditId || ("AM-" + Date.now()),
+      name,
+      mobile,
+      head,
+      address: (document.getElementById("am_addr")?.value || "").trim(),
+      ob_type: document.getElementById("am_ob_type")?.value || "Dr",
+      ob_bal: Number(document.getElementById("am_ob_bal")?.value || 0),
+      ob_date: document.getElementById("am_ob_dt")?.value || todayISO(),
+      details: (document.getElementById("am_det")?.value || "").trim(),
+      key_type: document.getElementById("am_ktype")?.value || "Other"
+    };
+    const list = getAccountsMaster().filter(x => !x.readonly);
+    if (window._amEditId) {
+      const idx = list.findIndex(x => x.id === window._amEditId);
+      if (idx >= 0) list[idx] = item;
+      toast(`Account "${name}" updated!`, "success");
+    } else {
+      list.unshift(item);
+      toast(`Account "${name}" created!`, "success");
+    }
+    saveAccountsMasterList(list);
+    window._amEditId = null;
+    renderAccountsMaster(document.getElementById("mainView"));
+  }
+
+  function deleteAccountMaster(id) {
+    if (!hasActionPerm("can_delete")) return toast("Permission Denied: Delete access required.", "error");
+    if (!confirm("Delete this Account?")) return;
+    const list = getAccountsMaster().filter(x => !x.readonly && x.id !== id);
+    saveAccountsMasterList(list);
+    window._amEditId = null;
+    toast("Account deleted.", "info");
+    renderAccountsMaster(document.getElementById("mainView"));
+  }
+
+  // =========================================================================
+  // 36. ACCOUNTS — VOUCHER ENTRY GATEWAY (SCREENSHOT 110)
+  // =========================================================================
+  function getVoucherMetaStore() {
+    try { return JSON.parse(localStorage.getItem("avs_voucher_meta_v1") || "{}"); }
+    catch (e) { return {}; }
+  }
+  function saveVoucherMeta(vno, patch) {
+    if (!vno) return;
+    const s = getVoucherMetaStore();
+    s[String(vno).trim()] = { ...(s[String(vno).trim()] || {}), ...patch };
+    localStorage.setItem("avs_voucher_meta_v1", JSON.stringify(s));
+  }
+
+  function renderVoucherEntry(root) {
+    const accOpts = accountMasterOptionsHTML();
+    root.innerHTML = `
+      <div class="vch-gateway-card">
+        <div class="vch-gateway-head">
+          <div style="font-size:15px;font-weight:700;color:#1E293B;">Voucher Entry Gateway</div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openView('accounts')"><i class="fa-solid fa-book"></i> View Ledger</button>
+        </div>
+        <div style="padding:18px 20px;">
+          <div class="vch-row">
+            <label>Date <span class="bm-req">*</span></label>
+            <input type="date" id="ve_date" class="input" value="${todayISO()}" />
+          </div>
+          <div class="vch-row">
+            <label>Branch <span class="bm-req">*</span></label>
+            <select id="ve_branch" class="input">${branchOptions()}</select>
+          </div>
+          <div class="vch-row">
+            <label>Voucher Type <span class="bm-req">*</span></label>
+            <select id="ve_type" class="input">
+              <option value="">--SELECT--</option>
+              <option value="Cash_Payment">Cash_Payment</option>
+              <option value="Cash_Receipt">Cash_Receipt</option>
+              <option value="Bank_Payment">Bank_Payment</option>
+              <option value="Bank_Receipt">Bank_Receipt</option>
+              <option value="Journal">Journal</option>
+              <option value="Contra">Contra</option>
+            </select>
+          </div>
+          <div class="vch-row">
+            <label>From (Credit)</label>
+            <select id="ve_from" class="input">${accOpts}</select>
+          </div>
+          <div class="vch-row">
+            <label>To (Debit)</label>
+            <select id="ve_to" class="input">${accOpts}</select>
+          </div>
+          <div class="vch-row" style="align-items:start;">
+            <label style="padding-top:6px;">Narration <span class="bm-req">*</span></label>
+            <textarea id="ve_narr" rows="3" class="input" placeholder="Enter Narration"></textarea>
+          </div>
+          <div class="vch-row">
+            <label>Amount <span class="bm-req">*</span></label>
+            <div class="vch-amt-grp">
+              <span>₹</span>
+              <input type="number" id="ve_amt" class="input" placeholder="Enter Amount" />
+            </div>
+          </div>
+
+          <div style="margin:12px 0 16px;font-size:12px;color:#334155;">
+            <span class="vch-hint-badge">Hint !</span>
+            <span class="vch-code-chip">Debit</span> is incoming/deposits and <span class="vch-code-chip">Credit</span> is outgoing/withdrawal
+          </div>
+
+          <div style="padding-left:167px;">
+            <button type="button" class="btn btn-success" style="padding:9px 22px;" onclick="saveSingleVoucherEntry()"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  async function saveSingleVoucherEntry() {
+    const dt = document.getElementById("ve_date")?.value || todayISO();
+    const branch_name = document.getElementById("ve_branch")?.value || "MAIN BRANCH";
+    const vtype = document.getElementById("ve_type")?.value || "";
+    const fromAc = document.getElementById("ve_from")?.value || "";
+    const toAc = document.getElementById("ve_to")?.value || "";
+    const narr = (document.getElementById("ve_narr")?.value || "").trim();
+    const amt = Number(document.getElementById("ve_amt")?.value || 0);
+
+    if (!vtype) return toast("Voucher Type select karein.", "error");
+    if (!narr) return toast("Narration enter karein.", "error");
+    if (amt <= 0) return toast("Valid Amount enter karein.", "error");
+
+    const vno = genCode("VCH");
+    const isReceipt = vtype.includes("Receipt");
+    const entryType = isReceipt ? "Income" : "Expense";
+    const payMode = vtype.startsWith("Bank") ? "Bank" : "Cash";
+    const cat = `${toAc || vtype}${fromAc ? ' ← ' + fromAc : ''}`;
+
+    saveVoucherMeta(vno, { v_type: vtype, from_ac: fromAc, to_ac: toAc, approve_yn: "NO", detail_narration: narr });
+
+    const ok = await insertRow("accounts_ledger", {
+      voucher_no: vno,
+      entry_date: dt,
+      entry_type: entryType,
+      category: cat,
+      amount: amt,
+      payment_mode: payMode,
+      branch_name,
+      description: narr
+    });
+    if (ok) {
+      toast(`Voucher ${vno} (${vtype}) saved!`, "success");
+      renderVoucherEntry(document.getElementById("mainView"));
+    }
+  }
+
+  // =========================================================================
+  // 37. ACCOUNTS — MULTI VOUCHER ENTRY GATEWAY (SCREENSHOT 111)
+  // =========================================================================
+  function renderMultiVoucherEntry(root) {
+    if (!Array.isArray(window._mveLines)) window._mveLines = [];
+    const accOpts = accountMasterOptionsHTML();
+    root.innerHTML = `
+      <div class="vch-gateway-card" style="max-width:680px;margin-bottom:14px;">
+        <div class="vch-gateway-head">
+          <div style="font-size:15px;font-weight:700;color:#1E293B;">Multi Voucher Entry Gateway</div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openView('accounts')"><i class="fa-solid fa-book"></i> View Ledger</button>
+        </div>
+        <div style="padding:18px 20px;">
+          <div class="vch-row">
+            <label>Date <span class="bm-req">*</span></label>
+            <input type="date" id="mve_date" class="input" value="${todayISO()}" />
+          </div>
+          <div class="vch-row">
+            <label>Branch <span class="bm-req">*</span></label>
+            <select id="mve_branch" class="input">${branchOptions()}</select>
+          </div>
+          <div class="vch-row">
+            <label>Type <span class="bm-req">*</span></label>
+            <select id="mve_type" class="input">
+              <option value="Debit">Debit</option>
+              <option value="Credit">Credit</option>
+            </select>
+          </div>
+          <div class="vch-row">
+            <label>Account's</label>
+            <select id="mve_acc" class="input">${accOpts}</select>
+          </div>
+          <div class="vch-row" style="align-items:start;">
+            <label style="padding-top:6px;">Narration <span class="bm-req">*</span></label>
+            <textarea id="mve_narr" rows="3" class="input" placeholder="Enter Narration"></textarea>
+          </div>
+          <div class="vch-row">
+            <label>Amount <span class="bm-req">*</span></label>
+            <div class="vch-amt-grp">
+              <span>₹</span>
+              <input type="number" id="mve_amt" class="input" placeholder="Enter Amount" />
+            </div>
+          </div>
+          <div style="padding-left:167px;">
+            <button type="button" class="btn btn-outline" style="border-color:#94A3B8;font-weight:700;" onclick="addMultiVoucherLine()">Add Transaction</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mve_lines_wrap"></div>`;
+    renderMultiVoucherLinesTable();
+  }
+
+  function addMultiVoucherLine() {
+    const dt = document.getElementById("mve_date")?.value || todayISO();
+    const branch = document.getElementById("mve_branch")?.value || "MAIN BRANCH";
+    const drcr = document.getElementById("mve_type")?.value || "Debit";
+    const account = document.getElementById("mve_acc")?.value || "";
+    const narration = (document.getElementById("mve_narr")?.value || "").trim();
+    const amount = Number(document.getElementById("mve_amt")?.value || 0);
+    if (!account) return toast("Account select karein.", "error");
+    if (!narration) return toast("Narration enter karein.", "error");
+    if (amount <= 0) return toast("Valid Amount enter karein.", "error");
+
+    if (!Array.isArray(window._mveLines)) window._mveLines = [];
+    window._mveLines.push({ id: Date.now(), dt, branch, drcr, account, narration, amount });
+    document.getElementById("mve_amt").value = "";
+    document.getElementById("mve_narr").value = "";
+    renderMultiVoucherLinesTable();
+  }
+
+  function renderMultiVoucherLinesTable() {
+    const wrap = document.getElementById("mve_lines_wrap");
+    if (!wrap) return;
+    const lines = window._mveLines || [];
+    if (!lines.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:6px 12px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      return;
+    }
+    const totDr = lines.filter(x => x.drcr === "Debit").reduce((s, x) => s + x.amount, 0);
+    const totCr = lines.filter(x => x.drcr === "Credit").reduce((s, x) => s + x.amount, 0);
+    wrap.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-list"></i> Staged Multi-Voucher Lines (${lines.length})</div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <span class="badge badge-success">Debit: ${fmtINR(totDr)}</span>
+            <span class="badge badge-danger">Credit: ${fmtINR(totCr)}</span>
+            <button type="button" class="btn btn-success btn-sm" onclick="saveAllMultiVoucherLines()"><i class="fa-solid fa-floppy-disk"></i> Save Multi Voucher</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>SR</th><th>DATE</th><th>BRANCH</th><th>ACCOUNT</th><th>TYPE</th><th>NARRATION</th><th>AMOUNT</th><th>REMOVE</th></tr></thead>
+            <tbody>
+              ${lines.map((ln, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${esc(ln.dt)}</td>
+                  <td>${esc(ln.branch)}</td>
+                  <td><b>${esc(ln.account)}</b></td>
+                  <td><span class="badge ${ln.drcr==='Debit'?'badge-success':'badge-danger'}">${esc(ln.drcr)}</span></td>
+                  <td>${esc(ln.narration)}</td>
+                  <td><b>${fmtINR(ln.amount)}</b></td>
+                  <td><button type="button" class="btn btn-danger btn-sm" onclick="window._mveLines=window._mveLines.filter(x=>x.id!==${ln.id});renderMultiVoucherLinesTable();"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  async function saveAllMultiVoucherLines() {
+    if (!hasActionPerm("can_create")) return toast("Permission Denied: Create access required.", "error");
+    const lines = window._mveLines || [];
+    if (!lines.length) return toast("Pehle kam se kam 1 transaction add karein.", "error");
+    const vno = genCode("MVCH");
+    saveVoucherMeta(vno, { v_type: "Journal", approve_yn: "NO", detail_narration: lines[0].narration });
+
+    let errCnt = 0;
+    for (const ln of lines) {
+      const { error } = await sb.from("accounts_ledger").insert([{
+        voucher_no: vno,
+        entry_date: ln.dt,
+        entry_type: ln.drcr === "Debit" ? "Income" : "Expense",
+        category: ln.account,
+        amount: ln.amount,
+        payment_mode: ln.account.toLowerCase().includes("bank") ? "Bank" : "Cash",
+        branch_name: ln.branch,
+        description: `[${ln.drcr}] ${ln.narration}`
+      }]);
+      if (error) errCnt++;
+    }
+    if (errCnt > 0) return toast(`${errCnt} line(s) save hone me error aaya.`, "error");
+    window._mveLines = [];
+    toast(`Multi Voucher ${vno} (${lines.length} entries) saved!`, "success");
+    await refreshAllData();
+  }
+
+  // =========================================================================
+  // 38. ACCOUNTS — VOUCHER EDITOR (SCREENSHOT 112)
+  // =========================================================================
+  function renderVoucherEditor(root) {
+    const selVno = window._veSearchVno || "";
+    const matching = selVno ? DB.accounts_ledger.filter(x => String(x.voucher_no || "").toLowerCase() === selVno.toLowerCase()) : [];
+    const first = matching[0] || null;
+    const meta = first ? (getVoucherMetaStore()[first.voucher_no] || {}) : {};
+    const vnoList = [...new Set(DB.accounts_ledger.map(x => x.voucher_no).filter(Boolean))];
+    const accOpts = accountMasterOptionsHTML();
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title"><i class="fa-solid fa-pen-to-square"></i> VOUCHER EDITOR</div>
+          <button class="btn btn-outline btn-sm" onclick="openView('accounts')"><i class="fa-solid fa-book"></i> View All Vouchers</button>
+        </div>
+        <div class="box-body">
+          <!-- TOP VOUCHER SEARCH & HEADER TABLE -->
+          <div style="max-width:740px;margin-bottom:18px;">
+            <table class="pr-tbl">
+              <tbody>
+                <tr>
+                  <td class="pr-k" style="width:24%;">Search Voucher</td>
+                  <td colspan="3">
+                    <div class="lr-search-grp">
+                      <span class="lr-icon-btn"><i class="fa-solid fa-binoculars"></i></span>
+                      <input id="ved_search" list="ved_vno_list" class="input" value="${esc(selVno)}" placeholder="Enter Voucher No" onkeydown="if(event.key==='Enter') findVoucherForEditor()" />
+                      <datalist id="ved_vno_list">${vnoList.map(v => `<option value="${esc(v)}"></option>`).join("")}</datalist>
+                      <button type="button" class="btn btn-primary" style="border-radius:0 6px 6px 0;" onclick="findVoucherForEditor()">Find</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="pr-k">Detail Narration</td>
+                  <td colspan="3"><input id="ved_narr" class="input" value="${esc(meta.detail_narration || first?.description || '')}" placeholder="Detail Narration" /></td>
+                </tr>
+                <tr>
+                  <td class="pr-k">Voucher Date</td>
+                  <td><input type="date" id="ved_dt" class="input" value="${esc(first?.entry_date || '')}" /></td>
+                  <td class="pr-k" style="width:18%;">Voucher No</td>
+                  <td><input id="ved_vno" class="input bm-readonly" value="${esc(first?.voucher_no || '')}" placeholder="Voucher No." readonly /></td>
+                </tr>
+                <tr>
+                  <td class="pr-k">Approve YN</td>
+                  <td>
+                    <select id="ved_app" class="input">
+                      <option value="NO" ${(meta.approve_yn||'NO')==='NO'?'selected':''}>NO</option>
+                      <option value="YES" ${meta.approve_yn==='YES'?'selected':''}>YES</option>
+                    </select>
+                  </td>
+                  <td class="pr-k">V. Type</td>
+                  <td>
+                    <select id="ved_vtype" class="input">
+                      ${["Cash_Payment", "Cash_Receipt", "Bank_Payment", "Bank_Receipt", "Journal", "Contra"].map(t => `<option value="${t}" ${(meta.v_type||'Cash_Payment')===t?'selected':''}>${t}</option>`).join("")}
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- VOUCHER ENTRY LINES -->
+          <div class="lr-sec-heading">Voucher Entry (${matching.length})</div>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            ${matching.length ? `
+              <table class="data-table">
+                <thead><tr><th>SR</th><th>BRANCH</th><th>ACCOUNT / CATEGORY</th><th>TYPE</th><th>AMOUNT (₹)</th><th>NARRATION</th><th>DELETE</th></tr></thead>
+                <tbody>
+                  ${matching.map((row, i) => `
+                    <tr>
+                      <td>${i + 1}</td>
+                      <td>${esc(row.branch_name || '-')}</td>
+                      <td><input id="ved_cat_${row.id}" class="input" value="${esc(row.category || '')}" /></td>
+                      <td>
+                        <select id="ved_et_${row.id}" class="input" style="min-width:110px;">
+                          ${["Income", "Expense", "Collection", "Disbursement"].map(t => `<option ${row.entry_type===t?'selected':''}>${t}</option>`).join("")}
+                        </select>
+                      </td>
+                      <td><input type="number" id="ved_amt_${row.id}" class="input" style="width:115px;" value="${Number(row.amount || 0)}" /></td>
+                      <td><input id="ved_desc_${row.id}" class="input" value="${esc(row.description || '')}" /></td>
+                      <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteRow('accounts_ledger',${row.id})"><i class="fa-solid fa-trash"></i></button></td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>` : `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#64748B;background:#fff;">Enter a Voucher No above and click Find to load entries.</div>`}
+          </div>
+
+          <div style="margin-bottom:18px;">
+            <button type="button" class="btn btn-success" style="padding:9px 20px;" onclick="saveVoucherEditorModifications()"><i class="fa-solid fa-floppy-disk"></i> Save Modification</button>
+          </div>
+
+          <!-- ADD NEW LINE TO CURRENT VOUCHER -->
+          <div style="display:grid;grid-template-columns:1fr 1.2fr 0.8fr 1fr 1.4fr;gap:10px;align-items:end;margin-bottom:22px;background:#F8FAFC;border:1px solid #E2E8F0;padding:12px;border-radius:8px;">
+            <div class="form-group"><label>Branch</label><select id="ved_add_br" class="input">${branchOptions(first?.branch_name || '')}</select></div>
+            <div class="form-group"><label>Account Name</label><select id="ved_add_acc" class="input">${accOpts}</select></div>
+            <div class="form-group"><label>Type</label><select id="ved_add_type" class="input"><option value="Debit">Debit</option><option value="Credit">Credit</option></select></div>
+            <div class="form-group">
+              <label>Amount</label>
+              <div class="vch-amt-grp"><span>₹</span><input type="number" id="ved_add_amt" class="input" placeholder="Enter Amount" /></div>
+            </div>
+            <div class="form-group">
+              <label>Narration</label>
+              <div style="display:flex;gap:5px;">
+                <input id="ved_add_narr" class="input" placeholder="Enter Narration" />
+                <button type="button" class="btn" style="background:#B91C1C;color:#fff;padding:8px 14px;" onclick="addLineToEditedVoucher()">ADD</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADVANCE VOUCHER SETUP -->
+          <div style="border-top:1px solid #E2E8F0;padding-top:14px;">
+            <div style="font-size:13.5px;font-weight:700;color:#1E293B;">Account Voucher Entry Advance Setting's</div>
+            <div style="font-size:11.5px;color:#64748B;font-style:italic;margin-bottom:10px;">— VoucherSetup</div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="syncMismatchVoucherNumbers()"><i class="fa-solid fa-rotate"></i> Sync Mismatch Voucher No</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function findVoucherForEditor() {
+    const v = (document.getElementById("ved_search")?.value || "").trim();
+    if (!v) return toast("Voucher No enter karein.", "info");
+    window._veSearchVno = v;
+    renderVoucherEditor(document.getElementById("mainView"));
+  }
+
+  async function saveVoucherEditorModifications() {
+    if (!hasActionPerm("can_edit")) return toast("Permission Denied: Edit access required.", "error");
+    const vno = (document.getElementById("ved_vno")?.value || "").trim();
+    if (!vno) return toast("Pehle Voucher No search karke load karein.", "error");
+    const matching = DB.accounts_ledger.filter(x => String(x.voucher_no || "").toLowerCase() === vno.toLowerCase());
+    if (!matching.length) return toast("No voucher entries loaded.", "error");
+
+    const newDt = document.getElementById("ved_dt")?.value || todayISO();
+    const detNarr = (document.getElementById("ved_narr")?.value || "").trim();
+    const appYn = document.getElementById("ved_app")?.value || "NO";
+    const vtype = document.getElementById("ved_vtype")?.value || "Cash_Payment";
+    saveVoucherMeta(vno, { detail_narration: detNarr, approve_yn: appYn, v_type: vtype });
+
+    for (const row of matching) {
+      const cat = (document.getElementById("ved_cat_" + row.id)?.value || row.category || "").trim();
+      const et = document.getElementById("ved_et_" + row.id)?.value || row.entry_type;
+      const amt = Number(document.getElementById("ved_amt_" + row.id)?.value || 0);
+      const desc = (document.getElementById("ved_desc_" + row.id)?.value || "").trim();
+      await sb.from("accounts_ledger").update({
+        entry_date: newDt, category: cat, entry_type: et, amount: amt, description: desc
+      }).eq("id", row.id);
+    }
+    toast(`Voucher ${vno} modifications saved!`, "success");
+    await refreshAllData();
+  }
+
+  async function addLineToEditedVoucher() {
+    if (!hasActionPerm("can_create")) return toast("Permission Denied: Create access required.", "error");
+    const vno = (document.getElementById("ved_vno")?.value || window._veSearchVno || "").trim() || genCode("VCH");
+    const br = document.getElementById("ved_add_br")?.value || "MAIN BRANCH";
+    const acc = document.getElementById("ved_add_acc")?.value || "";
+    const drcr = document.getElementById("ved_add_type")?.value || "Debit";
+    const amt = Number(document.getElementById("ved_add_amt")?.value || 0);
+    const narr = (document.getElementById("ved_add_narr")?.value || "").trim();
+    const dt = document.getElementById("ved_dt")?.value || todayISO();
+    if (!acc || amt <= 0) return toast("Account Name aur Amount select/enter karein.", "error");
+
+    window._veSearchVno = vno;
+    await insertRow("accounts_ledger", {
+      voucher_no: vno,
+      entry_date: dt,
+      entry_type: drcr === "Debit" ? "Income" : "Expense",
+      category: acc,
+      amount: amt,
+      payment_mode: acc.toLowerCase().includes("bank") ? "Bank" : "Cash",
+      branch_name: br,
+      description: narr || `[${drcr}] ${acc}`
+    });
+  }
+
+  async function syncMismatchVoucherNumbers() {
+    if (!hasActionPerm("can_edit")) return toast("Permission Denied: Edit access required.", "error");
+    let fixed = 0;
+    for (const row of DB.accounts_ledger) {
+      if (!row.voucher_no || !String(row.voucher_no).trim()) {
+        const newV = "VCH-" + String(row.id).padStart(6, "0");
+        const { error } = await sb.from("accounts_ledger").update({ voucher_no: newV }).eq("id", row.id);
+        if (!error) fixed++;
+      }
+    }
+    await refreshAllData();
+    toast(fixed ? `${fixed} mismatched / blank voucher number(s) synced!` : "All voucher numbers are already properly synced!", "success");
   }
 
 </script>
