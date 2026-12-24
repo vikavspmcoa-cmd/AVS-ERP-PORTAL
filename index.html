@@ -396,6 +396,45 @@
     .bm-table-bordered td { border: 1px solid #FCA5A5; font-size: 12px; padding: 7px 9px; }
     .bm-table-bordered tr.bm-active-row td { background: #EBF6FF !important; }
 
+  
+    /* ================= LOAN LEDGER REVISE (ADVANCE SETTING) ================= */
+    .lr-filter-grid { display: grid; grid-template-columns: 1fr 1fr 1.25fr 1.25fr; gap: 12px; margin-bottom: 18px; }
+    .lr-main-grid { display: grid; grid-template-columns: 1.38fr 1fr; gap: 18px; align-items: start; margin-bottom: 18px; }
+    @media (max-width: 1020px) { .lr-filter-grid { grid-template-columns: 1fr 1fr; } .lr-main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .lr-filter-grid { grid-template-columns: 1fr; } }
+    .lr-sec-heading {
+      font-size: 13.5px; font-weight: 800; color: #0F233A; padding-bottom: 6px;
+      margin-bottom: 10px; border-bottom: 1px dashed #CBD5E1; display: flex; align-items: center; gap: 6px;
+    }
+    .lr-info-tbl { width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid #CBD5E1; }
+    .lr-info-tbl td { border: 1px solid #CBD5E1; padding: 8px 10px; vertical-align: middle; }
+    .lr-info-tbl td.lr-k { color: #334155; font-weight: 500; background: #FAFCFF; white-space: nowrap; }
+    .lr-info-tbl td.lr-v { color: #0F233A; font-weight: 700; background: #FFFFFF; }
+    .lr-search-grp { display: flex; align-items: stretch; width: 100%; }
+    .lr-search-grp input { border-radius: 5px 0 0 5px; border-right: none; font-weight: 700; }
+    .lr-search-grp .lr-icon-btn {
+      background: #F1F5F9; border: 1px solid var(--border); border-right: none; color: #1E293B;
+      padding: 0 11px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .lr-search-grp .lr-icon-btn:hover { background: #E2E8F0; color: #0078D4; }
+    .lr-search-grp .lr-find-btn {
+      background: #FFFFFF; border: 1px solid var(--border); border-radius: 0 5px 5px 0; color: #0F233A;
+      padding: 0 13px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .lr-search-grp .lr-find-btn:hover { background: #0078D4; color: #fff; border-color: #0078D4; }
+    .lr-status-stamp {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px;
+      border: 2px double #94A3B8; border-radius: 3px; font-size: 13px; font-weight: 800;
+      letter-spacing: 0.4px; text-transform: uppercase; color: #94A3B8; background: #F8FAFC;
+    }
+    .lr-status-stamp.active { border-color: #16A34A; color: #15803D; background: #F0FDF4; }
+    .lr-status-stamp.closed { border-color: #0078D4; color: #005A9E; background: #EBF6FF; }
+    .lr-status-stamp.npa { border-color: #DC2626; color: #B91C1C; background: #FEF2F2; }
+    .lr-status-stamp.pending { border-color: #D97706; color: #B45309; background: #FFFBEB; }
+    .lr-entry-card {
+      border: 1px solid #CBD5E1; border-radius: 8px; background: #FAFCFF; padding: 12px 14px;
+    }
+
   </style>
 </head>
 <body>
@@ -4472,6 +4511,7 @@ Portal: ${window.location.origin}`;
   }
 
   function renderAdvTool(root, toolName) {
+    if (toolName === "LEDGER REVISE") return renderLedgerRevise(root);
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-gears"></i> ADVANCE SETTING — ${esc(toolName)}</div>
       <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="openView('backup_restore')">Backup &amp; Restore</button><button class="btn btn-danger btn-sm" onclick="openView('system_reset')">System Reset</button></div></div>
       <div class="box-body">
@@ -13281,6 +13321,616 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           </tr>
         </tbody>
       </table>`;
+  }
+
+
+  // =========================================================================
+  // 28. ADVANCE SETTING — LOAN LEDGER REVISE (SCREENSHOTS 96 & 97)
+  // =========================================================================
+  function renderLedgerRevise(root) {
+    const selLoanNo = window._lrSelectedLoanNo || "";
+    const selLoan = selLoanNo ? DB.loans.find(l => l.loan_no === selLoanNo) : null;
+    const selBranch = selLoan ? (selLoan.branch_name || "") : (window._lrBranch || "");
+    const selCenter = selLoan ? (selLoan.center_name || "") : (window._lrCenter || "");
+    const selClient = selLoan ? (selLoan.member_name || "") : (window._lrClient || "");
+
+    const filteredCenters = DB.centers.filter(c => !selBranch || c.branch_name === selBranch);
+    const filteredMembers = DB.members.filter(m =>
+      (!selBranch || m.branch_name === selBranch) &&
+      (!selCenter || m.center_name === selCenter)
+    );
+    const filteredLoans = DB.loans.filter(l =>
+      (!selBranch || l.branch_name === selBranch) &&
+      (!selCenter || l.center_name === selCenter) &&
+      (!selClient || l.member_name === selClient)
+    );
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head">
+          <div class="box-title" style="font-size:14px;color:#334155;">LOAN LEDGER REVISE</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${selLoan ? `<button class="btn btn-outline btn-sm" onclick="openLoanLedgerPopupModal('${esc(selLoan.loan_no)}')"><i class="fa-solid fa-print"></i> Full Ledger Print</button>` : ''}
+            <button class="btn btn-outline btn-sm" onclick="clearLedgerReviseSelection()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+          </div>
+        </div>
+
+        <div class="box-body">
+          <!-- 4 CASCADING DROPDOWNS -->
+          <div class="lr-filter-grid">
+            <div class="form-group">
+              <label>Branches</label>
+              <select id="lr_br" class="input" onchange="onLrBranchChange()">
+                <option value="">--SELECT BRANCH--</option>
+                ${DB.branches.map(b => `<option value="${esc(b.branch_name)}" ${b.branch_name === selBranch ? 'selected' : ''}>${esc(b.branch_code ? b.branch_code + ' - ' + b.branch_name : b.branch_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Centers</label>
+              <select id="lr_ctr" class="input" onchange="onLrCenterChange()">
+                <option value="">--SELECT CENTER--</option>
+                ${filteredCenters.map(c => `<option value="${esc(c.center_name)}" ${c.center_name === selCenter ? 'selected' : ''}>${esc(c.center_code ? c.center_code + ' - ' + c.center_name : c.center_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Clients</label>
+              <select id="lr_cli" class="input" onchange="onLrClientChange()">
+                <option value="">--SELECT CLIENT--</option>
+                ${filteredMembers.map(m => `<option value="${esc(m.full_name)}" ${m.full_name === selClient ? 'selected' : ''}>${esc(m.member_code)} - ${esc(m.full_name)}${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Loan Accounts</label>
+              <select id="lr_loan" class="input" onchange="onLrLoanChange()">
+                <option value="">--SELECT LOAN A/C --</option>
+                ${filteredLoans.map(l => {
+                  const bal = Math.max(0, Number(l.total_payable || 0) - Number(l.total_paid || 0));
+                  return `<option value="${esc(l.loan_no)}" ${l.loan_no === selLoanNo ? 'selected' : ''}>${esc(l.loan_no)} | ${esc(l.member_name)} (Bal: ${fmtNum(bal)})</option>`;
+                }).join("")}
+              </select>
+            </div>
+          </div>
+
+          <!-- MAIN 2-COLUMN WORKSPACE: LOAN INFORMATION + ENTRY -->
+          <div class="lr-main-grid">
+            <div>
+              <div class="lr-sec-heading">
+                <span>Loan Information:</span>
+                <span style="color:#DC2626;">: ${selLoan ? esc(selLoan.member_name) : ''}</span>
+              </div>
+              <div id="lr_info_wrap"></div>
+            </div>
+
+            <div>
+              <div class="lr-sec-heading" style="font-size:15.5px;font-weight:700;border-bottom:1px solid #E2E8F0;">
+                <span>Entry</span>
+                ${selLoan ? `<span id="lr_entry_mode_badge" class="badge badge-orange" style="margin-left:auto;font-size:10.5px;">NEW ENTRY</span>` : ''}
+              </div>
+              <div id="lr_entry_wrap"></div>
+            </div>
+          </div>
+
+          <!-- BOTTOM SECTION: LEDGER INFORMATION TABLE & RE-GENERATE -->
+          <div style="margin-top:8px;">
+            <div class="lr-sec-heading">
+              <span>Ledger Information</span>
+              ${selLoan ? `<span style="font-size:11.5px;color:#0078D4;font-weight:700;margin-left:6px;">(${esc(selLoan.loan_no)})</span>` : ''}
+            </div>
+            <div id="lr_ledger_wrap" class="table-wrap" style="margin-bottom:16px;"></div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-success" style="background:linear-gradient(90deg,#5C9A63,#4E8A55);padding:9px 18px;" onclick="regenerateSelectedLoanLedger()">
+                <i class="fa-solid fa-arrows-rotate"></i> Ledger Re-Generate
+              </button>
+              <span style="font-size:11.5px;color:var(--muted);">Recalculates Total Payable, EMI, Total Paid, Outstanding &amp; Loan Status directly from live ledger entries.</span>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    renderLedgerReviseDetails();
+  }
+
+  function onLrBranchChange() {
+    window._lrBranch = document.getElementById("lr_br")?.value || "";
+    window._lrCenter = "";
+    window._lrClient = "";
+    window._lrSelectedLoanNo = "";
+    window._lrEditingCollId = null;
+    renderLedgerRevise(document.getElementById("mainView"));
+  }
+
+  function onLrCenterChange() {
+    window._lrCenter = document.getElementById("lr_ctr")?.value || "";
+    window._lrClient = "";
+    window._lrSelectedLoanNo = "";
+    window._lrEditingCollId = null;
+    renderLedgerRevise(document.getElementById("mainView"));
+  }
+
+  function onLrClientChange() {
+    window._lrClient = document.getElementById("lr_cli")?.value || "";
+    window._lrEditingCollId = null;
+    const matchLoans = DB.loans.filter(l =>
+      (!window._lrBranch || l.branch_name === window._lrBranch) &&
+      (!window._lrCenter || l.center_name === window._lrCenter) &&
+      (!window._lrClient || l.member_name === window._lrClient)
+    );
+    window._lrSelectedLoanNo = matchLoans.length === 1 ? matchLoans[0].loan_no : "";
+    renderLedgerRevise(document.getElementById("mainView"));
+  }
+
+  function onLrLoanChange() {
+    window._lrSelectedLoanNo = document.getElementById("lr_loan")?.value || "";
+    window._lrEditingCollId = null;
+    renderLedgerRevise(document.getElementById("mainView"));
+  }
+
+  function clearLedgerReviseSelection() {
+    window._lrBranch = "";
+    window._lrCenter = "";
+    window._lrClient = "";
+    window._lrSelectedLoanNo = "";
+    window._lrEditingCollId = null;
+    renderLedgerRevise(document.getElementById("mainView"));
+  }
+
+  function findLoanInLedgerRevise() {
+    const q = (document.getElementById("lr_search_id")?.value || "").trim().toLowerCase();
+    if (!q) return toast("Enter a Loan ID or Client Name to find.", "info");
+    const exact = DB.loans.find(l => (l.loan_no || "").toLowerCase() === q);
+    const partial = exact || DB.loans.find(l =>
+      (l.loan_no || "").toLowerCase().includes(q) ||
+      (l.member_name || "").toLowerCase().includes(q)
+    );
+    if (!partial) return toast(`No loan found matching "${q}".`, "error");
+    window._lrBranch = partial.branch_name || "";
+    window._lrCenter = partial.center_name || "";
+    window._lrClient = partial.member_name || "";
+    window._lrSelectedLoanNo = partial.loan_no;
+    window._lrEditingCollId = null;
+    renderLedgerRevise(document.getElementById("mainView"));
+  }
+
+  function openLrLoanPickerModal() {
+    openModal("Select Loan Account — Ledger Revise", `
+      <div style="margin-bottom:10px;">
+        <input id="lr_pick_q" class="input" placeholder="Search Loan ID, Client Name, Center or Branch..." oninput="filterLrLoanPicker()" />
+      </div>
+      <div id="lr_pick_list" class="table-wrap"></div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Close</button>`);
+    filterLrLoanPicker();
+  }
+
+  function filterLrLoanPicker() {
+    const q = (document.getElementById("lr_pick_q")?.value || "").trim().toLowerCase();
+    const rows = DB.loans.filter(l =>
+      !q || `${l.loan_no || ""} ${l.member_name || ""} ${l.center_name || ""} ${l.branch_name || ""}`.toLowerCase().includes(q)
+    );
+    document.getElementById("lr_pick_list").innerHTML = `
+      <table class="data-table">
+        <thead><tr><th>Loan ID</th><th>Client</th><th>Branch / Center</th><th>Amount</th><th>Status</th><th>Select</th></tr></thead>
+        <tbody>
+          ${rows.length ? rows.map(l => `
+            <tr>
+              <td><b>${esc(l.loan_no)}</b></td>
+              <td>${esc(l.member_name)}</td>
+              <td>${esc(l.branch_name)} / ${esc(l.center_name)}</td>
+              <td>${fmtINR(l.principal_amount)}</td>
+              <td><span class="badge ${l.status==='Active'?'badge-success':l.status==='NPA'?'badge-danger':'badge-orange'}">${esc(l.status)}</span></td>
+              <td><button class="btn btn-primary btn-sm" onclick="selectLoanForLedgerRevise('${esc(l.loan_no)}')">Load</button></td>
+            </tr>`).join("") : `<tr><td colspan="6" class="empty-state">No matching loan accounts found.</td></tr>`}
+        </tbody>
+      </table>`;
+  }
+
+  function selectLoanForLedgerRevise(loanNo) {
+    const l = DB.loans.find(x => x.loan_no === loanNo);
+    if (!l) return;
+    window._lrBranch = l.branch_name || "";
+    window._lrCenter = l.center_name || "";
+    window._lrClient = l.member_name || "";
+    window._lrSelectedLoanNo = l.loan_no;
+    window._lrEditingCollId = null;
+    closeModal();
+    renderLedgerRevise(document.getElementById("mainView"));
+  }
+
+  function renderLedgerReviseDetails() {
+    const selLoanNo = window._lrSelectedLoanNo || "";
+    const loan = selLoanNo ? DB.loans.find(l => l.loan_no === selLoanNo) : null;
+    const infoWrap = document.getElementById("lr_info_wrap");
+    const entryWrap = document.getElementById("lr_entry_wrap");
+    const ledgerWrap = document.getElementById("lr_ledger_wrap");
+    if (!infoWrap || !entryWrap || !ledgerWrap) return;
+
+    let prodText = "";
+    let disbDisp = "";
+    let loanAmtDisp = "";
+    let durDisp = "";
+    let expPaidDisp = "";
+    let totIntDisp = "";
+    let prOutsDisp = "";
+    let intOutsDisp = "";
+    let prArrDisp = "";
+    let intArrDisp = "";
+    let statusHtml = `<span class="lr-status-stamp"><i class="fa-solid fa-circle-question"></i> ACCOUNT STATUS</span>`;
+    let colls = [];
+    let prRatio = 0.82;
+    let totalPayable = 0;
+    let emiAmt = 0;
+
+    if (loan) {
+      const m = getLoanArrearMetrics(loan);
+      colls = [...DB.collections.filter(c => c.loan_no === loan.loan_no)]
+        .sort((a, b) => (a.collection_date || "").localeCompare(b.collection_date || "") || (a.id - b.id));
+      prRatio = m.prRatio;
+      totalPayable = m.totPay;
+      emiAmt = m.emi;
+
+      prodText = `${esc(m.prodName)} / ${m.weeks} EMI`;
+      disbDisp = m.disbISO.split("-").reverse().join("/");
+      loanAmtDisp = fmtNum(m.amt);
+      durDisp = `${m.weeks} / ${m.cEmi}`;
+      expPaidDisp = m.expCloserISO.split("-").reverse().join("/");
+      totIntDisp = fmtNum(Math.max(0, m.totPay - m.amt));
+      prOutsDisp = fmtNum(m.pOut);
+      intOutsDisp = fmtNum(m.intOut);
+      prArrDisp = fmtNum(m.prnArr);
+      intArrDisp = fmtNum(m.intArr);
+
+      const stLow = (loan.status || "Active").toLowerCase();
+      if (stLow === "active") {
+        statusHtml = `<span class="lr-status-stamp active"><i class="fa-solid fa-circle-check"></i> ACCOUNT ACTIVE</span>`;
+      } else if (stLow === "closed" || stLow === "pre-closed") {
+        const lastDt = colls.length ? (colls[colls.length - 1].collection_date || todayISO()).split("-").reverse().join("/") : todayISO().split("-").reverse().join("/");
+        statusHtml = `<span class="lr-status-stamp closed"><i class="fa-solid fa-check-double"></i> ${esc(loan.status.toUpperCase())} (${esc(lastDt)})</span>`;
+      } else if (stLow === "npa") {
+        statusHtml = `<span class="lr-status-stamp npa"><i class="fa-solid fa-triangle-exclamation"></i> NPA ACCOUNT</span>`;
+      } else {
+        statusHtml = `<span class="lr-status-stamp pending"><i class="fa-solid fa-clock"></i> ${esc((loan.status || "PENDING").toUpperCase())}</span>`;
+      }
+    }
+
+    // 1. LEFT: Loan Information Table
+    infoWrap.innerHTML = `
+      <table class="lr-info-tbl">
+        <tbody>
+          <tr>
+            <td class="lr-k" style="width:24%;">Loan ID</td>
+            <td colspan="3" class="lr-v">
+              <div class="lr-search-grp">
+                <input id="lr_search_id" class="input" value="${esc(selLoanNo)}" placeholder="Search Loan ID" onkeydown="if(event.key==='Enter') findLoanInLedgerRevise()" />
+                <button type="button" class="lr-icon-btn" onclick="openLrLoanPickerModal()" title="Browse All Loan Accounts"><i class="fa-solid fa-binoculars"></i></button>
+                <button type="button" class="lr-find-btn" onclick="findLoanInLedgerRevise()">Find</button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td class="lr-k">Loan Product</td>
+            <td colspan="3" class="lr-v">
+              : ${prodText ? `${prodText} &nbsp;` : ''}<a href="javascript:void(0)" style="color:#0078D4;text-decoration:none;font-weight:600;" onclick="${loan ? `openPassbookModal('${esc(loan.loan_no)}')` : `toast('Select or Find a Loan ID first.','info')`}">(View Loan Chart)</a>
+            </td>
+          </tr>
+          <tr>
+            <td class="lr-k">Disbursement Date</td>
+            <td class="lr-v" style="width:28%;">: ${esc(disbDisp)}</td>
+            <td class="lr-k" style="width:24%;">Loan Amount</td>
+            <td class="lr-v" style="width:24%;">: ${esc(loanAmtDisp)}</td>
+          </tr>
+          <tr>
+            <td class="lr-k">Loan Duration</td>
+            <td class="lr-v">: ${esc(durDisp)}</td>
+            <td class="lr-k">Expected Paidup Date</td>
+            <td class="lr-v">: ${esc(expPaidDisp)}</td>
+          </tr>
+          <tr>
+            <td class="lr-k">Actual Paidup Date:</td>
+            <td class="lr-v" style="padding:7px 9px;">: ${statusHtml}</td>
+            <td class="lr-k">Total Interest Expected:</td>
+            <td class="lr-v">: ${esc(totIntDisp)}</td>
+          </tr>
+          <tr>
+            <td class="lr-k">Principal OutStanding</td>
+            <td class="lr-v">: ${esc(prOutsDisp)}</td>
+            <td class="lr-k">Interest OutStanding</td>
+            <td class="lr-v">: ${esc(intOutsDisp)}</td>
+          </tr>
+          <tr>
+            <td class="lr-k">Principal Arrear</td>
+            <td class="lr-v">: ${esc(prArrDisp)}</td>
+            <td class="lr-k">Interest Arrear</td>
+            <td class="lr-v">: ${esc(intArrDisp)}</td>
+          </tr>
+        </tbody>
+      </table>`;
+
+    // 2. RIGHT: Entry Panel (Add / Revise Ledger Entry)
+    if (!loan) {
+      entryWrap.innerHTML = `
+        <div class="lr-entry-card" style="min-height:245px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:var(--muted);">
+          <i class="fa-solid fa-file-pen" style="font-size:28px;color:#94A3B8;margin-bottom:8px;"></i>
+          <div style="font-size:12.5px;font-weight:700;color:#475569;">No Loan Account Loaded</div>
+          <div style="font-size:11.5px;margin-top:4px;max-width:280px;">Select a Branch/Center/Client/Loan Account above or enter a <b>Loan ID</b> and click <b>Find</b> to add or revise ledger entries.</div>
+        </div>`;
+    } else {
+      const editId = window._lrEditingCollId || null;
+      const editRec = editId ? colls.find(c => c.id === editId) : null;
+      const isEdit = Boolean(editRec);
+      const badgeEl = document.getElementById("lr_entry_mode_badge");
+      if (badgeEl) {
+        badgeEl.textContent = isEdit ? `REVISING: ${editRec.receipt_no}` : "NEW ENTRY";
+        badgeEl.className = "badge " + (isEdit ? "badge-warning" : "badge-orange");
+      }
+
+      const initDate = isEdit ? (editRec.collection_date || todayISO()) : todayISO();
+      const initRcpt = isEdit ? (editRec.receipt_no || "") : genCode("REV");
+      const initAmt = isEdit ? Number(editRec.amount_paid || 0) : emiAmt;
+      const initMode = isEdit ? (editRec.payment_mode || "Cash") : "Cash";
+      const initBy = isEdit ? (editRec.collected_by || "") : (loan.staff_name || "");
+      const initRem = isEdit ? (editRec.remarks || "") : "Ledger Entry";
+      const initPr = Math.round(initAmt * prRatio);
+      const initInt = Math.max(0, initAmt - initPr);
+
+      entryWrap.innerHTML = `
+        <div class="lr-entry-card">
+          <div class="form-grid" style="gap:9px;">
+            <div class="form-group">
+              <label>Tran Date *</label>
+              <input type="date" id="lre_dt" class="input" value="${esc(initDate)}" />
+            </div>
+            <div class="form-group">
+              <label>Receipt No *</label>
+              <input id="lre_rcpt" class="input" value="${esc(initRcpt)}" />
+            </div>
+            <div class="form-group">
+              <label>Total Paid (₹) *</label>
+              <input type="number" id="lre_amt" class="input" value="${initAmt}" oninput="updateLrEntrySplit(${prRatio})" />
+            </div>
+            <div class="form-group">
+              <label>Payment Mode</label>
+              <select id="lre_mode" class="input">
+                ${["Cash", "UPI", "Bank Transfer", "Bank"].map(md => `<option ${initMode === md ? 'selected' : ''}>${md}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Principal Split (Auto)</label>
+              <input id="lre_pr_prev" class="input bm-readonly" value="${fmtNum(initPr)}" readonly />
+            </div>
+            <div class="form-group">
+              <label>Interest Split (Auto)</label>
+              <input id="lre_int_prev" class="input bm-readonly" value="${fmtNum(initInt)}" readonly />
+            </div>
+            <div class="form-group">
+              <label>Entry By (Staff)</label>
+              <select id="lre_by" class="input">${staffOptions(initBy)}</select>
+            </div>
+            <div class="form-group">
+              <label>Remarks</label>
+              <input id="lre_rem" class="input" value="${esc(initRem)}" placeholder="Revise / EMI remarks" />
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;flex-wrap:wrap;">
+            ${isEdit ? `<button type="button" class="btn btn-outline btn-sm" onclick="cancelLrEntryEdit()">Cancel Edit</button>` : ''}
+            <button type="button" class="btn ${isEdit ? 'btn-primary' : 'btn-success'} btn-sm" onclick="saveLedgerReviseEntry()">
+              <i class="fa-solid ${isEdit ? 'fa-floppy-disk' : 'fa-plus'}"></i> ${isEdit ? 'Update Entry' : 'Add Ledger Entry'}
+            </button>
+          </div>
+        </div>`;
+    }
+
+    // 3. BOTTOM: Ledger Information Table
+    if (!loan) {
+      ledgerWrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#64748B;background:#fff;">Select or Find a Loan Account to inspect and revise its Ledger Information.</div>`;
+      return;
+    }
+
+    if (!colls.length) {
+      ledgerWrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#64748B;background:#fff;">No ledger transactions recorded yet for <b>${esc(loan.loan_no)}</b>. Use the <b>Entry</b> panel above to add an installment.</div>`;
+      return;
+    }
+
+    let runBal = totalPayable;
+    let sumPrDue = 0, sumIntDue = 0, sumPrCol = 0, sumIntCol = 0, sumTot = 0;
+    const rowsHtml = colls.map((c, idx) => {
+      const paidAmt = Number(c.amount_paid || 0);
+      const prCol = Math.round(paidAmt * prRatio);
+      const intCol = Math.max(0, paidAmt - prCol);
+      const prDue = Math.round(emiAmt * prRatio);
+      const intDue = Math.max(0, emiAmt - prDue);
+      runBal = Math.max(0, runBal - paidAmt);
+
+      sumPrDue += prDue; sumIntDue += intDue; sumPrCol += prCol; sumIntCol += intCol; sumTot += paidAmt;
+      const dtDisp = (c.collection_date || "").split("-").reverse().join("/");
+      const isEditingRow = window._lrEditingCollId === c.id;
+
+      return `<tr class="${isEditingRow ? 'bm-active-row' : ''}">
+        <td><b>${idx + 1}</b></td>
+        <td>${esc(dtDisp)}</td>
+        <td><b>${esc(c.receipt_no)}</b></td>
+        <td>${fmtNum(prDue)}</td>
+        <td>${fmtNum(intDue)}</td>
+        <td>${fmtNum(prCol)}</td>
+        <td>${fmtNum(intCol)}</td>
+        <td style="color:var(--success);font-weight:800;">${fmtNum(paidAmt)}</td>
+        <td><b>${fmtNum(runBal)}</b></td>
+        <td>${esc(c.payment_mode || 'Cash')}</td>
+        <td>${esc(c.collected_by || '-')}</td>
+        <td>${esc(c.remarks || '')}</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="editLrLedgerRow(${c.id})" title="Edit in Entry Panel"><i class="fa-solid fa-pen"></i></button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteLrLedgerRow(${c.id})" title="Delete Ledger Entry"><i class="fa-solid fa-trash"></i></button>
+        </td>
+      </tr>`;
+    }).join("");
+
+    ledgerWrap.innerHTML = `
+      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>EMI #</th><th>TRAN DATE</th><th>RECEIPT NO</th><th>PRN DUE</th><th>INT DUE</th>
+            <th>PRN COLTD</th><th>INT COLTD</th><th>TOTAL PAID</th><th>BALANCE</th><th>MODE</th>
+            <th>ENTRY BY</th><th>REMARKS</th><th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="3" style="text-align:right;">Total (${colls.length} Entries)</td>
+            <td>${fmtNum(sumPrDue)}</td>
+            <td>${fmtNum(sumIntDue)}</td>
+            <td>${fmtNum(sumPrCol)}</td>
+            <td>${fmtNum(sumIntCol)}</td>
+            <td style="color:var(--success);">${fmtNum(sumTot)}</td>
+            <td>${fmtNum(runBal)}</td>
+            <td colspan="4"></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  function updateLrEntrySplit(prRatio) {
+    const amt = Number(document.getElementById("lre_amt")?.value || 0);
+    const pr = Math.round(amt * prRatio);
+    const intr = Math.max(0, amt - pr);
+    const prEl = document.getElementById("lre_pr_prev");
+    const intEl = document.getElementById("lre_int_prev");
+    if (prEl) prEl.value = fmtNum(pr);
+    if (intEl) intEl.value = fmtNum(intr);
+  }
+
+  function editLrLedgerRow(collId) {
+    window._lrEditingCollId = collId;
+    renderLedgerReviseDetails();
+    window.scrollTo({ top: 140, behavior: "smooth" });
+  }
+
+  function cancelLrEntryEdit() {
+    window._lrEditingCollId = null;
+    renderLedgerReviseDetails();
+  }
+
+  async function syncLoanTotalsFromLedger(loanNo) {
+    const loan = DB.loans.find(l => l.loan_no === loanNo);
+    if (!loan) return false;
+    const { data: freshColls, error: fetchErr } = await sb.from("collections").select("amount_paid").eq("loan_no", loanNo);
+    if (fetchErr) {
+      toast("Could not sync ledger totals: " + fetchErr.message, "error");
+      return false;
+    }
+    const sumPaid = (freshColls || []).reduce((s, r) => s + Number(r.amount_paid || 0), 0);
+    const amt = Number(loan.principal_amount || 0);
+    const rate = Number(loan.interest_rate || 24);
+    const weeks = Math.max(1, Number(loan.tenure_weeks || 52));
+    const calcPayable = Number(loan.total_payable || Math.round(amt + amt * (rate / 100) * (weeks / 52)));
+    const calcEmi = Number(loan.emi_amount || Math.round(calcPayable / weeks));
+
+    let nextStatus = loan.status || "Active";
+    if (sumPaid >= calcPayable && calcPayable > 0) {
+      nextStatus = nextStatus === "Pre-Closed" ? "Pre-Closed" : "Closed";
+    } else if (nextStatus === "Closed" || nextStatus === "Pre-Closed") {
+      nextStatus = Number(loan.overdue_days || 0) >= 90 ? "NPA" : "Active";
+    }
+
+    const { error: updErr } = await sb.from("loans").update({
+      total_paid: sumPaid,
+      total_payable: calcPayable,
+      emi_amount: calcEmi,
+      status: nextStatus
+    }).eq("id", loan.id);
+
+    if (updErr) {
+      toast("Loan balance sync failed: " + updErr.message, "error");
+      return false;
+    }
+    return true;
+  }
+
+  async function saveLedgerReviseEntry() {
+    const loanNo = window._lrSelectedLoanNo || "";
+    const loan = DB.loans.find(l => l.loan_no === loanNo);
+    if (!loan) return toast("Select or Find a Loan Account first.", "error");
+
+    const editId = window._lrEditingCollId || null;
+    if (editId && !hasActionPerm("can_edit")) {
+      return toast("Permission Denied: Your Admin has disabled Edit / Update access.", "error");
+    }
+    if (!editId && !hasActionPerm("can_create")) {
+      return toast("Permission Denied: Your Admin has disabled Create / Add access.", "error");
+    }
+
+    const dt = document.getElementById("lre_dt")?.value || todayISO();
+    const rcpt = (document.getElementById("lre_rcpt")?.value || "").trim() || genCode("REV");
+    const amt = Number(document.getElementById("lre_amt")?.value || 0);
+    const mode = document.getElementById("lre_mode")?.value || "Cash";
+    const by = document.getElementById("lre_by")?.value || currentUserLabel;
+    const rem = (document.getElementById("lre_rem")?.value || "").trim();
+
+    if (amt <= 0) return toast("Enter a valid amount greater than 0.", "error");
+
+    if (editId) {
+      const { error } = await sb.from("collections").update({
+        receipt_no: rcpt,
+        collection_date: dt,
+        amount_paid: amt,
+        payment_mode: mode,
+        collected_by: by,
+        remarks: rem
+      }).eq("id", editId);
+      if (error) return toast("Failed to update ledger entry: " + error.message, "error");
+      window._lrEditingCollId = null;
+      await syncLoanTotalsFromLedger(loan.loan_no);
+      toast(`Ledger entry ${rcpt} revised & loan totals updated!`, "success");
+      await refreshAllData();
+    } else {
+      const { error } = await sb.from("collections").insert([{
+        receipt_no: rcpt,
+        loan_no: loan.loan_no,
+        member_name: loan.member_name,
+        branch_name: loan.branch_name,
+        center_name: loan.center_name,
+        amount_paid: amt,
+        payment_mode: mode,
+        collected_by: by,
+        collection_date: dt,
+        remarks: rem
+      }]);
+      if (error) return toast("Failed to add ledger entry: " + error.message, "error");
+      await syncLoanTotalsFromLedger(loan.loan_no);
+      toast(`Ledger entry ${rcpt} added & loan totals updated!`, "success");
+      await refreshAllData();
+    }
+  }
+
+  async function deleteLrLedgerRow(collId) {
+    if (!hasActionPerm("can_delete")) {
+      return toast("Permission Denied: Your Admin has disabled Delete access.", "error");
+    }
+    const c = DB.collections.find(x => x.id === collId);
+    if (!c) return;
+    if (!confirm(`Delete ledger entry ${c.receipt_no} (${fmtINR(c.amount_paid)})? Loan totals will be recalculated automatically.`)) return;
+    const { error } = await sb.from("collections").delete().eq("id", collId);
+    if (error) return toast("Delete failed: " + error.message, "error");
+    if (window._lrEditingCollId === collId) window._lrEditingCollId = null;
+    await syncLoanTotalsFromLedger(c.loan_no);
+    toast("Ledger entry deleted & loan totals updated!", "info");
+    await refreshAllData();
+  }
+
+  async function regenerateSelectedLoanLedger() {
+    const loanNo = window._lrSelectedLoanNo || "";
+    const loan = DB.loans.find(l => l.loan_no === loanNo);
+    if (!loan) return toast("Please select or Find a Loan Account first before regenerating ledger.", "info");
+    if (!hasActionPerm("can_edit")) {
+      return toast("Permission Denied: Edit access is required to re-generate a loan ledger.", "error");
+    }
+    if (!confirm(`Re-Generate ledger totals for ${loan.loan_no} (${loan.member_name})?\n\nThis will recalculate Total Payable, EMI, Total Paid, Outstanding, and Account Status from all live collection entries.`)) return;
+
+    const ok = await syncLoanTotalsFromLedger(loan.loan_no);
+    if (ok) {
+      toast(`Ledger Re-Generated successfully for ${loan.loan_no}!`, "success");
+      await refreshAllData();
+    }
   }
 
 </script>
