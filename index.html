@@ -629,7 +629,7 @@
           <button onclick="openView('multi_voucher_entry')">MULTI VOUCHER ENTRY</button>
           <button onclick="openView('voucher_editor')">VOUCHER EDITOR</button>
           <button onclick="openView('client_daily_ledger')">CLIENT DAILY LEDGER</button>
-          <button onclick="openView('accounts')">DAY BOOK / LEDGER</button>
+          <button onclick="openView('accounts')">DAY BOOK SUMMARY</button>
           <button onclick="openView('banking')">COMPANY BANK A/C</button>
         </div>
 
@@ -3811,12 +3811,169 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderKYC(root) {
-    root.innerHTML = `<div class="box"><div class="box-head" style="background:#1E293B;color:#fff;"><div class="box-title" style="color:#fff;"><i class="fa-solid fa-id-card" style="color:#1AD2D7;"></i> KYC Verification &amp; Approval Request</div>
-      <button class="btn btn-primary btn-sm" onclick="openMemberModal()">+ New Enrollment</button></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Applicant Name</th><th>Father/Husband</th><th>Aadhaar / PAN</th><th>Branch / Center</th><th>Status</th><th>Verify &amp; Approve</th></tr></thead><tbody>
-        ${DB.members.length ? DB.members.map(m => `<tr><td><b>${esc(m.member_code)}</b></td><td><b>${esc(m.full_name)}</b><br><small style="color:var(--muted);">${esc(m.phone||'')}</small></td><td>${esc(m.guardian_name||'-')}</td><td>${esc(m.aadhaar_no||'-')}<br><small>${esc(m.pan_no||'-')}</small></td><td>${esc(m.branch_name)} / ${esc(m.center_name)}</td><td><span class="badge ${m.kyc_status==='Verified'?'badge-success':m.kyc_status==='Rejected'?'badge-danger':'badge-warning'}">${esc(m.kyc_status)}</span></td><td><button class="btn btn-primary btn-sm" onclick="openKycApprovalModal(${m.id})">Open KYC Form</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No clients enrolled yet.</td></tr>`}
-      </tbody></table></div></div>`;
+    const selBr = window._kycBr !== undefined ? window._kycBr : "ALL";
+    const selEmp = window._kycEmp || "ALL";
+    const selProc = window._kycProc || "PENDING";
+    const selQ = window._kycQ || "";
+
+    root.innerHTML = `
+      <div class="box">
+        <div class="cm-dark-head">
+          <span><i class="fa-solid fa-arrow-down" style="margin-right:6px;"></i> KYC Verification &amp; Approval Request</span>
+          <div style="position:relative;">
+            <button type="button" class="btn btn-sm" style="background:#D97706;color:#fff;" onclick="document.getElementById('kycToolsMenu').classList.toggle('hidden')">Tools &#9662;</button>
+            <div id="kycToolsMenu" class="hidden" style="position:absolute;right:0;top:110%;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 24px rgba(15,23,42,0.16);min-width:205px;z-index:200;padding:4px 0;">
+              <button class="tn-link" onclick="openMemberModal()">+ New Enrollment</button>
+              <button class="tn-link" onclick="exportCSV('kyc_verification_list', getFilteredKycRows())">Export KYC CSV</button>
+              <button class="tn-link" onclick="window._kycBr='ALL';window._kycProc='PENDING';renderKYC(document.getElementById('mainView'));">Show Pending KYC</button>
+              <button class="tn-link" onclick="window._kycBr='ALL';window._kycProc='ALL';renderKYC(document.getElementById('mainView'));">Show All Clients</button>
+              <button class="tn-link" onclick="window.print()">Print Page</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="box-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:12px;align-items:end;margin-bottom:16px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="kyc_br" class="input" onchange="window._kycBr=this.value;renderKycBody();">
+                <option value="" ${selBr===''?'selected':''}>--SELECT--</option>
+                <option value="ALL" ${selBr==='ALL'?'selected':''}>ALL</option>
+                ${DB.branches.map(b => `<option value="${esc(b.branch_name)}" ${selBr===b.branch_name?'selected':''}>${esc(b.branch_code ? b.branch_code + '-' + b.branch_name : b.branch_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Employee</label>
+              <select id="kyc_emp" class="input" onchange="window._kycEmp=this.value;renderKycBody();">
+                <option value="ALL" ${selEmp==='ALL'?'selected':''}>ALL</option>
+                ${DB.staff.map(s => `<option value="${esc(s.full_name)}" ${selEmp===s.full_name?'selected':''}>${esc(s.full_name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Process</label>
+              <select id="kyc_proc" class="input" onchange="window._kycProc=this.value;renderKycBody();">
+                ${["PENDING", "ALL", "APPROVED", "CGT_ENTRY", "CGT_REVISED", "DOC_UPLOADED", "GRT_COMPLETE", "REJECTED"].map(p => `<option value="${p}" ${selProc===p?'selected':''}>${p}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Search (<span id="kyc_search_cnt">0</span>)</label>
+              <div style="display:flex;gap:5px;">
+                <input id="kyc_q" class="input" value="${esc(selQ)}" placeholder="Search Name/Phone/KYC No" onkeydown="if(event.key==='Enter'){window._kycQ=this.value;renderKycBody();}" oninput="window._kycQ=this.value;renderKycBody();" />
+                <button type="button" class="btn btn-primary btn-sm" style="padding:8px 16px;" onclick="window._kycQ=document.getElementById('kyc_q').value;renderKycBody();">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="kyc_body_wrap"></div>
+        </div>
+      </div>`;
+    renderKycBody();
   }
+
+  function getKycBucketsAndRows() {
+    const br = document.getElementById("kyc_br")?.value ?? "";
+    const emp = document.getElementById("kyc_emp")?.value || "ALL";
+    const proc = document.getElementById("kyc_proc")?.value || "PENDING";
+    const q = (document.getElementById("kyc_q")?.value || "").trim().toLowerCase();
+
+    if (!br) return { emptyBranch: true, buckets: {}, rows: [] };
+
+    const mems = DB.members.filter(m => {
+      if (br !== "ALL" && m.branch_name !== br) return false;
+      if (emp !== "ALL") {
+        const ctr = DB.centers.find(c => c.center_name === m.center_name);
+        if (ctr && ctr.field_officer && ctr.field_officer !== emp) return false;
+      }
+      if (q && !`${m.full_name || ""} ${m.phone || ""} ${m.aadhaar_no || ""} ${m.pan_no || ""} ${m.member_code || ""}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const memSet = new Set(mems.map(m => m.full_name));
+    const cgtAll = DB.cgt_grt.filter(x => memSet.has(x.member_name) || (br === "ALL" && !q));
+
+    const buckets = {
+      APPROVED:     mems.filter(m => m.kyc_status === "Verified"),
+      CGT_ENTRY:    mems.filter(m => cgtAll.some(x => x.member_name === m.full_name && x.record_type === "CGT")),
+      CGT_REVISED:  mems.filter(m => cgtAll.some(x => x.member_name === m.full_name && x.record_type === "CGT" && x.status === "Failed")),
+      DOC_UPLOADED: mems.filter(m => m.photo_data || m.aadhaar_doc || getMemberExtra(m.member_code || m.full_name).aadhaar_back_doc),
+      GRT_COMPLETE: mems.filter(m => cgtAll.some(x => x.member_name === m.full_name && x.record_type === "GRT" && x.status === "Passed")),
+      PENDING:      mems.filter(m => (m.kyc_status || "Pending") === "Pending")
+    };
+
+    let rows;
+    if (proc === "ALL") rows = mems;
+    else if (proc === "REJECTED") rows = mems.filter(m => m.kyc_status === "Rejected");
+    else rows = buckets[proc] || [];
+
+    return { emptyBranch: false, buckets, rows, proc };
+  }
+
+  function getFilteredKycRows() {
+    return getKycBucketsAndRows().rows || [];
+  }
+
+  function renderKycBody() {
+    const wrap = document.getElementById("kyc_body_wrap");
+    const cntEl = document.getElementById("kyc_search_cnt");
+    if (!wrap) return;
+
+    const { emptyBranch, buckets, rows, proc } = getKycBucketsAndRows();
+    if (cntEl) cntEl.textContent = String(rows.length);
+
+    if (emptyBranch) {
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 12px;border-radius:4px;font-size:12.5px;color:#475569;max-width:255px;">Records not found</div>`;
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div style="display:grid;grid-template-columns:245px 1fr;gap:16px;align-items:start;">
+        <!-- LEFT BELL SUMMARY COUNTERS -->
+        <div style="border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;">
+          ${Object.entries(buckets).map(([k, arr]) => `
+            <div class="cs-bell-row ${proc===k?'active':''}" onclick="window._kycProc='${k}';document.getElementById('kyc_proc').value='${k}';renderKycBody();">
+              <i class="fa-solid fa-bell" style="color:#DC2626;font-size:12px;"></i>
+              <span style="font-size:12px;font-weight:700;color:#1E293B;">${k}</span>
+              <span class="cs-red-pill">${arr.length}</span>
+            </div>`).join("")}
+        </div>
+
+        <!-- RIGHT KYC APPROVAL REQUEST TABLE -->
+        <div class="table-wrap">
+          ${rows.length ? `
+            <table class="data-table" style="font-size:12px;">
+              <thead>
+                <tr><th>Code</th><th>Applicant Name</th><th>Father / Husband</th><th>Aadhaar / PAN</th><th>Branch / Center</th><th>Docs</th><th>Status</th><th>Verify &amp; Approve</th></tr>
+              </thead>
+              <tbody>
+                ${rows.map(m => {
+                  const ext = getMemberExtra(m.member_code || m.full_name);
+                  const hasPhoto = Boolean(m.photo_data);
+                  const hasFront = Boolean(m.aadhaar_doc || ext.aadhaar_front_doc);
+                  const hasBack = Boolean(m.aadhaar_back_doc || ext.aadhaar_back_doc);
+                  const docBadges = [
+                    hasPhoto ? '<span class="badge badge-success" style="font-size:9.5px;">Photo</span>' : '',
+                    hasFront ? '<span class="badge badge-orange" style="font-size:9.5px;">A-Front</span>' : '',
+                    hasBack  ? '<span class="badge badge-orange" style="font-size:9.5px;">A-Back</span>' : ''
+                  ].filter(Boolean).join(" ") || '<span style="color:var(--muted);font-size:11px;">Not Uploaded</span>';
+                  return `<tr>
+                    <td><b>${esc(m.member_code)}</b></td>
+                    <td>${m.photo_data ? `<img src="${m.photo_data}" class="thumb-avatar">` : ''}<b>${esc(m.full_name)}</b><br><small style="color:var(--muted);">${esc(m.phone || '')}</small></td>
+                    <td>${esc(m.guardian_name || '-')}</td>
+                    <td>${esc(m.aadhaar_no || '-')}<br><small>${esc(m.pan_no || '-')}</small></td>
+                    <td>${esc(m.branch_name || '-')} / ${esc(m.center_name || '-')}</td>
+                    <td>${docBadges}</td>
+                    <td><span class="badge ${m.kyc_status==='Verified'?'badge-success':m.kyc_status==='Rejected'?'badge-danger':'badge-warning'}">${esc(m.kyc_status || 'Pending')}</span></td>
+                    <td style="white-space:nowrap;">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="openKycApprovalModal(${m.id})"><i class="fa-solid fa-camera"></i> Open KYC Form</button>
+                      ${m.kyc_status !== 'Verified' ? `<button type="button" class="btn btn-success btn-sm" onclick="updateRow('members',${m.id},{kyc_status:'Verified'})" title="Quick Approve"><i class="fa-solid fa-check"></i></button>` : ''}
+                    </td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>` : `<div style="border:1px solid #CBD5E1;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#475569;">No records found in stage "${esc(proc)}".</div>`}
+        </div>
+      </div>`;
+  }
+
   function renderDocPreviewHTML(dataUrl, label) {
     if (!dataUrl) return `<span style="color:var(--muted);">No file uploaded</span>`;
     if (dataUrl.startsWith("data:image")) {
@@ -5405,14 +5562,170 @@ Portal: ${window.location.origin}`;
   }
 
   function renderAccounts(root) {
-    const inf = DB.accounts_ledger.filter(x => x.entry_type==="Income"||x.entry_type==="Collection").reduce((s,x)=>s+Number(x.amount||0),0);
-    const out = DB.accounts_ledger.filter(x => x.entry_type==="Expense"||x.entry_type==="Disbursement").reduce((s,x)=>s+Number(x.amount||0),0);
-    root.innerHTML = `<div class="kpi-row"><div class="kpi-mini"><small>Total Inflow</small><div style="color:var(--success);">${fmtINR(inf)}</div></div><div class="kpi-mini"><small>Total Outflow</small><div style="color:var(--danger);">${fmtINR(out)}</div></div><div class="kpi-mini"><small>Net Balance</small><div>${fmtINR(inf-out)}</div></div></div>
-      <div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-calculator"></i> Accounts — Day Book &amp; General Ledger (${DB.accounts_ledger.length})</div><button class="btn btn-primary btn-sm" onclick="openAccountModal()">+ Add Voucher</button></div>
-      <div class="table-wrap"><table class="data-table"><thead><tr><th>Voucher</th><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Mode</th><th>Description</th><th>Action</th></tr></thead><tbody>
-        ${DB.accounts_ledger.length ? DB.accounts_ledger.map(a => `<tr><td><b>${esc(a.voucher_no)}</b></td><td>${esc(a.entry_date)}</td><td><span class="badge ${a.entry_type==='Income'||a.entry_type==='Collection'?'badge-success':'badge-danger'}">${esc(a.entry_type)}</span></td><td>${esc(a.category)}</td><td><b>${fmtINR(a.amount)}</b></td><td>${esc(a.payment_mode)}</td><td>${esc(a.description)}</td><td style="white-space:nowrap;"><button class="btn btn-outline btn-sm" onclick="openEditAccountModal(${a.id})" title="Edit Voucher"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteRow('accounts_ledger',${a.id})" title="Delete Voucher"><i class="fa-solid fa-trash"></i></button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No vouchers yet.</td></tr>`}
-      </tbody></table></div></div>`;
+    const selBr = window._dbBr || "ALL";
+    const defaultFrom = (new Date().getFullYear()) + "-01-01";
+    const selFrom = window._dbFrom || defaultFrom;
+    const selTo = window._dbTo || todayISO();
+
+    root.innerHTML = `
+      <!-- DAYBOOK SUMMARY FILTER CARD (SCREENSHOT 134) -->
+      <div class="vch-gateway-card" style="max-width:560px;margin-bottom:18px;">
+        <div class="vch-gateway-head">
+          <div style="font-size:15.5px;font-weight:700;color:#1E293B;">DayBook Summary</div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="openAccountModal()"><i class="fa-solid fa-plus"></i> Voucher</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportDayBookCSV()"><i class="fa-solid fa-download"></i> Export</button>
+          </div>
+        </div>
+        <div style="padding:16px 18px;">
+          <div class="vch-row" style="grid-template-columns:140px 1fr;">
+            <label>Branch Name <span class="bm-req">*</span></label>
+            <select id="db_br" class="input" onchange="window._dbBr=this.value;">
+              <option value="ALL" ${selBr==='ALL'?'selected':''}>ALL BRANCHES</option>
+              ${DB.branches.map(b => `<option value="${esc(b.branch_name)}" ${selBr===b.branch_name?'selected':''}>${esc(b.branch_code ? b.branch_code + '-' + b.branch_name : b.branch_name)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="vch-row" style="grid-template-columns:140px 1fr;">
+            <label>From date <span class="bm-req">*</span></label>
+            <input type="date" id="db_from" class="input" value="${esc(selFrom)}" onchange="window._dbFrom=this.value;" />
+          </div>
+          <div class="vch-row" style="grid-template-columns:140px 1fr;">
+            <label>To date <span class="bm-req">*</span></label>
+            <input type="date" id="db_to" class="input" value="${esc(selTo)}" onchange="window._dbTo=this.value;" />
+          </div>
+          <div style="padding-left:152px;margin-top:8px;">
+            <button type="button" class="btn" style="background:#B91C1C;color:#fff;padding:9px 22px;" onclick="renderDayBookTable()">Day Book</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FULL-WIDTH DOUBLE-ENTRY DAY BOOK TABLE -->
+      <div id="db_table_wrap" class="table-wrap"></div>`;
+
+    renderDayBookTable();
   }
+
+  function buildDayBookDoubleEntryRows() {
+    const br = document.getElementById("db_br")?.value || window._dbBr || "ALL";
+    const fromDt = document.getElementById("db_from")?.value || "";
+    const toDt = document.getElementById("db_to")?.value || "";
+    window._dbBr = br;
+    window._dbFrom = fromDt;
+    window._dbTo = toDt;
+
+    const compShort = (getCompanyProfile().short_code || "AV").slice(0, 3).toUpperCase();
+    const accList = typeof getAccountsMaster === "function" ? getAccountsMaster() : [];
+    const vchMeta = typeof getVoucherMetaStore === "function" ? getVoucherMetaStore() : {};
+
+    const resolveAcId = (acName) => {
+      const low = String(acName || "").toLowerCase();
+      if (low.includes("cash")) return `${compShort}:000001`;
+      if (low.includes("bank")) return `${compShort}:000002`;
+      if (low.includes("igl") || low.includes("loan") && !low.includes("interest")) return `${compShort}:000003`;
+      if (low.includes("interest")) return `${compShort}:000004`;
+      const idx = accList.findIndex(a => String(a.name || "").toLowerCase() === low);
+      const num = idx >= 0 ? (idx + 10) : 12;
+      return `${compShort}:${String(num).padStart(6, "0")}`;
+    };
+
+    const filtered = DB.accounts_ledger.filter(a => {
+      if (br !== "ALL" && a.branch_name && a.branch_name !== br) return false;
+      const dt = (a.entry_date || "").split("T")[0];
+      if (fromDt && dt && dt < fromDt) return false;
+      if (toDt && dt && dt > toDt) return false;
+      return true;
+    }).sort((a, b) => String(a.entry_date || "").localeCompare(String(b.entry_date || "")) || (a.id - b.id));
+
+    const out = [];
+    filtered.forEach(a => {
+      const bObj = DB.branches.find(x => x.branch_name === a.branch_name);
+      const branchId = bObj?.branch_code ? `${compShort}:${bObj.branch_code}` : `${compShort}:01:01`;
+      const dtDisp = (a.entry_date || todayISO()).split("T")[0].split("-").reverse().join("/");
+      const vno = a.voucher_no || ("VCH-" + a.id);
+      const amt = Math.max(0, Number(a.amount || 0));
+      const modeAc = (a.payment_mode || "").toLowerCase().includes("bank") ? "Bank Account" : "Cash In Hand";
+      const meta = vchMeta[vno] || {};
+      const isInflow = a.entry_type === "Income" || a.entry_type === "Collection";
+      const narrRaw = a.description || a.category || a.entry_type || "";
+      const narration = `RS. ${amt} ${narrRaw.toUpperCase()}`.trim();
+
+      let primaryAc = a.category || (a.entry_type === "Collection" || a.entry_type === "Disbursement" ? "IGL Loan" : "General Account");
+      if (a.entry_type === "Collection" && (primaryAc === "EMI" || primaryAc === "Daily Client Ledger")) primaryAc = "IGL Loan";
+
+      if (isInflow) {
+        const crAc = meta.from_ac || primaryAc;
+        const drAc = meta.to_ac || modeAc;
+        out.push({ ledger_id: a.id, is_primary: true,  branch_id: branchId, ac_id: resolveAcId(crAc), ac_name: crAc, date: dtDisp, vch_no: vno, narration, debit: 0, credit: amt });
+        out.push({ ledger_id: a.id, is_primary: false, branch_id: branchId, ac_id: resolveAcId(drAc), ac_name: drAc, date: dtDisp, vch_no: vno, narration, debit: amt, credit: 0 });
+      } else {
+        const crAc = meta.from_ac || modeAc;
+        const drAc = meta.to_ac || primaryAc;
+        out.push({ ledger_id: a.id, is_primary: true,  branch_id: branchId, ac_id: resolveAcId(crAc), ac_name: crAc, date: dtDisp, vch_no: vno, narration, debit: 0, credit: amt });
+        out.push({ ledger_id: a.id, is_primary: false, branch_id: branchId, ac_id: resolveAcId(drAc), ac_name: drAc, date: dtDisp, vch_no: vno, narration, debit: amt, credit: 0 });
+      }
+    });
+    return out;
+  }
+
+  function renderDayBookTable() {
+    const wrap = document.getElementById("db_table_wrap");
+    if (!wrap) return;
+    const rows = buildDayBookDoubleEntryRows();
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found for selected Branch &amp; Date range.</div>`;
+      return;
+    }
+    const totDebit = rows.reduce((s, r) => s + r.debit, 0);
+    const totCredit = rows.reduce((s, r) => s + r.credit, 0);
+
+    wrap.innerHTML = `
+      <table class="data-table bm-table-bordered" style="font-size:11.5px;background:#fff;">
+        <thead>
+          <tr>
+            <th>SR</th><th>BRANCH ID</th><th>A/C ID</th><th>A/C NAME</th><th>DATE</th><th>VCH NO.</th><th>NARRATION</th><th>DEBIT</th><th>CREDIT</th><th class="no-print">ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${esc(r.branch_id)}</td>
+              <td>${esc(r.ac_id)}</td>
+              <td><b>${esc(r.ac_name)}</b></td>
+              <td style="white-space:nowrap;">${esc(r.date)}</td>
+              <td style="white-space:nowrap;">${esc(r.vch_no)}</td>
+              <td>${esc(r.narration)}</td>
+              <td style="font-weight:${r.debit ? '700' : '400'};">${r.debit}</td>
+              <td style="font-weight:${r.credit ? '700' : '400'};">${r.credit}</td>
+              <td class="no-print" style="white-space:nowrap;">
+                ${r.is_primary ? `<button class="btn btn-outline btn-sm" style="padding:2px 6px;" onclick="openEditAccountModal(${r.ledger_id})" title="Edit Voucher"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" style="padding:2px 6px;" onclick="deleteRow('accounts_ledger',${r.ledger_id})" title="Delete Voucher"><i class="fa-solid fa-trash"></i></button>` : ''}
+              </td>
+            </tr>`).join("")}
+          <tr style="background:#EFF6FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="7" style="text-align:right;">TOTAL (${rows.length} Entries)</td>
+            <td>${fmtNum(totDebit)}</td>
+            <td>${fmtNum(totCredit)}</td>
+            <td class="no-print"></td>
+          </tr>
+        </tbody>
+      </table>`;
+  }
+
+  function exportDayBookCSV() {
+    const rows = buildDayBookDoubleEntryRows().map((r, i) => ({
+      SR: i + 1,
+      BRANCH_ID: r.branch_id,
+      AC_ID: r.ac_id,
+      AC_NAME: r.ac_name,
+      DATE: r.date,
+      VCH_NO: r.vch_no,
+      NARRATION: r.narration,
+      DEBIT: r.debit,
+      CREDIT: r.credit
+    }));
+    exportCSV("daybook_summary", rows);
+  }
+
   function openEditAccountModal(id) {
     const a = DB.accounts_ledger.find(x => x.id === id);
     if (!a) return;
