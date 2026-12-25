@@ -566,7 +566,7 @@
     .kyc-proc-link.approved, .kyc-proc-link.cb_approved { color: #0284C7; }
     .kyc-proc-link.pending, .kyc-proc-link.hold { color: #D97706; }
 
-    /* ================= MOBILE STAFF APP (PWA) UI & RESPONSIVE DRAWER ================= */
+    /* ================= STRICT BROWSER/DESKTOP vs INSTALLED STAFF APP ISOLATION ================= */
     .mob-backdrop {
       display: none; position: fixed; inset: 0; background: rgba(7, 27, 54, 0.58); z-index: 210;
     }
@@ -613,22 +613,62 @@
     .mapp-tile b { display: block; font-size: 12px; color: #0F233A; }
     .mapp-tile small { font-size: 10.5px; color: #64748B; }
 
+    .app-sub-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #FFFFFF; border: 1px solid #BAE6FD; border-radius: 10px;
+      padding: 8px 12px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0, 60, 122, 0.06);
+    }
+
+    /* 1. BROWSER / DESKTOP MODE: HIDE ALL STAFF APP ELEMENTS COMPLETELY */
+    body.desktop-browser-mode .app-only-ui,
+    body.desktop-browser-mode #mobBottomNav,
+    body.desktop-browser-mode .app-sub-topbar {
+      display: none !important;
+    }
+    /* Show Install Mobile App button ONLY on mobile browsers (Login screen), NEVER on desktop PCs */
+    .mobile-browser-install-only { display: none !important; }
     @media (max-width: 820px) {
-      .sidebar {
+      body.desktop-browser-mode .mobile-browser-install-only { display: inline-flex !important; }
+      body.desktop-browser-mode .sidebar {
         position: fixed !important; left: -260px; top: 0; bottom: 0; width: 252px !important;
         z-index: 220; transition: left 0.22s ease; box-shadow: 8px 0 30px rgba(0, 0, 0, 0.35);
       }
-      .sidebar.mob-open { left: 0 !important; }
-      .mob-menu-btn { display: inline-flex; }
-      .top-nav { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding: 0 6px; }
-      .tn-btn { white-space: nowrap; font-size: 11px; padding: 9px 8px; }
-      .workspace { padding: 10px 10px 80px 10px; }
-      .mob-bottom-nav { display: grid; }
+      body.desktop-browser-mode .sidebar.mob-open { left: 0 !important; }
+      body.desktop-browser-mode .mob-menu-btn { display: inline-flex; }
+      body.desktop-browser-mode .top-nav { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding: 0 6px; }
+      body.desktop-browser-mode .tn-btn { white-space: nowrap; font-size: 11px; padding: 9px 8px; }
+      body.desktop-browser-mode .workspace { padding: 10px 10px 24px 10px; }
       .brand-title { font-size: 13.5px; }
       .kyc-stepper { grid-template-columns: 1fr; }
     }
-    body.force-mobile-app .mob-bottom-nav { display: grid; }
-    body.force-mobile-app .workspace { padding-bottom: 80px; }
+
+    /* 2. INSTALLED STAFF APP MODE: HIDE ALL DESKTOP / BROWSER ERP MENUS & CHROME */
+    body.staff-app-mode #sidebar,
+    body.staff-app-mode #mobBackdrop,
+    body.staff-app-mode .mob-menu-btn,
+    body.staff-app-mode .top-nav,
+    body.staff-app-mode .desktop-only-ui,
+    body.staff-app-mode .mobile-browser-install-only {
+      display: none !important;
+    }
+    body.staff-app-mode #mobBottomNav {
+      display: grid !important;
+    }
+    body.staff-app-mode .workspace {
+      padding: 12px 12px 84px 12px !important;
+      max-width: 820px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    body.staff-app-mode .brand-bar {
+      padding: 10px 14px;
+    }
+    body.staff-app-mode .brand-title {
+      font-size: 14px;
+    }
+    body.staff-app-mode .kyc-stepper {
+      grid-template-columns: 1fr;
+    }
 
   </style>
 </head>
@@ -640,7 +680,7 @@
       <div class="auth-top">
         <i class="fa-solid fa-building-columns" style="font-size:32px;margin-bottom:6px;"></i>
         <h2 id="authBrandName" style="font-size:18px;font-weight:800;">AVS PRAGATI MICRO CREDIT</h2>
-        <p style="font-size:12px;opacity:0.92;margin-top:3px;">Live Cloud Microfinance ERP — Staff Portal</p>
+        <p id="authSubtitle" style="font-size:12px;opacity:0.92;margin-top:3px;">Live Cloud Microfinance ERP — Desktop &amp; Browser Portal</p>
       </div>
       <div class="auth-body">
         <div id="configBox">
@@ -669,10 +709,10 @@
           <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:9px;" onclick="handleStaffLogin()">
             <i class="fa-solid fa-right-to-bracket"></i> Sign In to Live ERP
           </button>
-          <button type="button" id="loginInstallAppBtn" class="btn btn-success" style="width:100%;justify-content:center;margin-bottom:10px;" onclick="triggerPwaInstall()">
+          <button type="button" id="loginInstallAppBtn" class="btn btn-success mobile-browser-install-only" style="width:100%;justify-content:center;margin-bottom:10px;" onclick="triggerPwaInstall()">
             <i class="fa-solid fa-mobile-screen-button"></i> Install Mobile Staff App
           </button>
-                    <div style="text-align:center;">
+                    <div class="desktop-only-ui" style="text-align:center;">
             <button style="background:none;border:none;color:var(--primary);font-size:12px;font-weight:600;cursor:pointer;" onclick="showConfigBox()">
               Change Supabase URL / Key
             </button>
@@ -698,9 +738,6 @@
       <div class="sb-menu">
         <button class="sb-item active" data-perm-mod="dashboard" onclick="openView('dashboard')">
           <span class="sb-left"><i class="fa-solid fa-house"></i><span class="sb-text">DASHBOARD</span></span>
-        </button>
-        <button class="sb-item" data-perm-mod="dashboard" onclick="openView('mobile_staff_home')">
-          <span class="sb-left"><i class="fa-solid fa-mobile-screen-button" style="color:#4ADE80;"></i><span class="sb-text">MOBILE STAFF APP</span></span>
         </button>
 
         <button class="sb-item" data-perm-mod="enrollment" onclick="toggleSb('sb_enroll')">
@@ -851,12 +888,10 @@
         </div>
         <div class="brand-actions">
           <span class="pill-live"><span class="dot-live" id="syncDot"></span><span id="syncText">LIVE SYNC</span></span>
-          <button class="top-action-btn" onclick="openView('mobile_staff_home')" title="Open Mobile Staff App Dashboard"><i class="fa-solid fa-mobile-screen-button"></i> Staff App</button>
-          <button class="top-action-btn" id="topInstallAppBtn" style="background:rgba(63,211,110,0.32);border-color:rgba(255,255,255,0.65);" onclick="triggerPwaInstall()" title="Install on Mobile Home Screen"><i class="fa-solid fa-download"></i> Install App</button>
           <button class="top-action-btn" onclick="refreshAllData()"><i class="fa-solid fa-rotate"></i> Sync</button>
-          <button class="top-action-btn" data-admin-only="1" onclick="openView('user_access')" title="Manage Staff Roles & Permissions"><i class="fa-solid fa-user-shield"></i> Access Control</button>
-          <button class="top-action-btn" data-admin-only="1" onclick="openBranchModal()"><i class="fa-solid fa-plus"></i> Branch</button>
-          <button class="top-action-btn" data-perm-mod="centers" data-perm-act="can_create" onclick="openCenterModal()"><i class="fa-solid fa-plus"></i> Center</button>
+          <button class="top-action-btn desktop-only-ui" data-admin-only="1" onclick="openView('user_access')" title="Manage Staff Roles & Permissions"><i class="fa-solid fa-user-shield"></i> Access Control</button>
+          <button class="top-action-btn desktop-only-ui" data-admin-only="1" onclick="openBranchModal()"><i class="fa-solid fa-plus"></i> Branch</button>
+          <button class="top-action-btn desktop-only-ui" data-perm-mod="centers" data-perm-act="can_create" onclick="openCenterModal()"><i class="fa-solid fa-plus"></i> Center</button>
           <button class="top-action-btn" onclick="logoutERP()"><i class="fa-solid fa-power-off"></i> Logout</button>
         </div>
       </header>
@@ -1090,12 +1125,12 @@
 
     <!-- MOBILE SLIDE-OUT BACKDROP & BOTTOM STAFF APP BAR -->
     <div id="mobBackdrop" class="mob-backdrop" onclick="toggleMobileDrawer(false)"></div>
-    <nav class="mob-bottom-nav no-print" id="mobBottomNav">
+    <nav class="mob-bottom-nav app-only-ui no-print" id="mobBottomNav">
       <button type="button" class="mob-bn-btn" data-mnav="mobile_staff_home" onclick="openView('mobile_staff_home')">
-        <i class="fa-solid fa-mobile-screen-button"></i><span>Staff Home</span>
+        <i class="fa-solid fa-house"></i><span>Home</span>
       </button>
       <button type="button" class="mob-bn-btn" data-mnav="kyc" onclick="openView('kyc')">
-        <i class="fa-solid fa-id-card"></i><span>KYC Verify</span>
+        <i class="fa-solid fa-id-card"></i><span>KYC</span>
       </button>
       <button type="button" class="mob-bn-btn" data-mnav="centers_collection" onclick="openView('centers_collection')">
         <i class="fa-solid fa-indian-rupee-sign"></i><span>Collect</span>
@@ -1103,8 +1138,8 @@
       <button type="button" class="mob-bn-btn" data-mnav="cgt_grt" onclick="openView('cgt_grt')">
         <i class="fa-solid fa-location-dot"></i><span>CGT/GRT</span>
       </button>
-      <button type="button" class="mob-bn-btn" data-mnav="menu" onclick="toggleMobileDrawer(true)">
-        <i class="fa-solid fa-bars"></i><span>All Menu</span>
+      <button type="button" class="mob-bn-btn" data-mnav="daily_activity" onclick="openView('daily_activity','DCR Report')">
+        <i class="fa-solid fa-file-invoice"></i><span>DCR</span>
       </button>
     </nav>
   </div>
@@ -1401,6 +1436,7 @@
   }
 
   window.addEventListener("DOMContentLoaded", () => {
+    applyAppModeEnvironment();
     applyCompanyBranding();
     const savedUrl = HARDCODED_SUPABASE_URL || localStorage.getItem("avs_sb_url") || "";
     const savedKey = HARDCODED_SUPABASE_ANON_KEY || localStorage.getItem("avs_sb_key") || "";
@@ -1483,6 +1519,7 @@
     document.getElementById("appShell").classList.remove("hidden");
     document.getElementById("userDisplayName").textContent = currentUserLabel;
     document.getElementById("userAvatar").textContent = currentUserLabel.charAt(0);
+    applyAppModeEnvironment();
     applyCompanyBranding();
     await refreshAllData();
     if (!sessionStorage.getItem("avs_logged_in")) return;
@@ -1663,7 +1700,24 @@
   // =========================================================================
   // 3. ROUTER
   // =========================================================================
+  const STAFF_APP_ALLOWED_VIEWS = [
+    "mobile_staff_home", "kyc", "centers_collection", "partial_collection",
+    "client_daily_ledger", "cgt_grt", "cgt_sourcing", "members", "loans",
+    "daily_activity", "npa"
+  ];
+
   function openView(view, sub = "") {
+    // STRICT ISOLATION GUARD:
+    // 1. Browser / Desktop mode cannot open mobile_staff_home
+    if (!isInstalledAppMode() && view === "mobile_staff_home") {
+      view = "dashboard";
+      sub = "";
+    }
+    // 2. Installed Staff App mode can ONLY open Staff App views (no desktop ERP views)
+    if (isInstalledAppMode() && !STAFF_APP_ALLOWED_VIEWS.includes(view)) {
+      view = "mobile_staff_home";
+      sub = "";
+    }
     currentView = view;
     currentSub = sub;
     if (typeof toggleMobileDrawer === "function") toggleMobileDrawer(false);
@@ -1677,10 +1731,13 @@
     const root = document.getElementById("mainView");
     Object.values(charts).forEach(c => { try { c.destroy(); } catch(e){} });
     charts = {};
+    if (!isInstalledAppMode() && currentView === "mobile_staff_home") currentView = "dashboard";
+    if (isInstalledAppMode() && !STAFF_APP_ALLOWED_VIEWS.includes(currentView)) currentView = "mobile_staff_home";
     if (!canAccessView(currentView)) {
       return renderAccessDenied(root, currentView);
     }
-    switch (currentView) {
+    const _runRender = () => {
+      switch (currentView) {
       case "dashboard": return renderDashboard(root);
       case "mobile_staff_home": return renderMobileStaffHome(root);
       case "branches": return renderBranches(root);
@@ -1745,7 +1802,16 @@
       case "client_daily_ledger": return renderClientDailyLedger(root);
       case "backup_restore": return renderBackupRestore(root);
       case "system_reset": return renderSystemReset(root);
-      default: return renderDashboard(root);
+      default: return isInstalledAppMode() ? renderMobileStaffHome(root) : renderDashboard(root);
+      }
+    };
+    _runRender();
+    // In Installed App mode, prepend a clean 1-tap "Back to Staff Home" bar on sub-screens
+    if (isInstalledAppMode() && currentView !== "mobile_staff_home") {
+      const bar = document.createElement("div");
+      bar.className = "app-sub-topbar no-print";
+      bar.innerHTML = `<button type="button" class="btn btn-outline btn-sm" onclick="openView('mobile_staff_home')"><i class="fa-solid fa-arrow-left"></i> Staff App Home</button><span style="font-size:11.5px;font-weight:800;color:#003B7A;text-transform:uppercase;">${esc(currentSub || currentView.replace(/_/g, ' '))}</span>`;
+      root.prepend(bar);
     }
   }
 
@@ -13439,6 +13505,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   function getDefaultAllowedView() {
+    if (isInstalledAppMode()) return "mobile_staff_home";
     if (canAccessView("dashboard")) return "dashboard";
     for (const m of ERP_MODULES) {
       if (canAccessModule(m.key)) {
@@ -18644,40 +18711,59 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
 
   // =========================================================================
-  // 39. INSTALLABLE MOBILE STAFF APP (PWA ENGINE + FIELD STAFF DASHBOARD)
+  // 39. STRICTLY ISOLATED INSTALLABLE MOBILE STAFF APP (PWA ENGINE)
   // =========================================================================
   let _deferredPwaPrompt = null;
+
+  function isPwaStandalone() {
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+             window.matchMedia("(display-mode: fullscreen)").matches ||
+             window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+
+  function isInstalledAppMode() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "staffapp") return true;
+    } catch (e) {}
+    return isPwaStandalone();
+  }
+
+  function applyAppModeEnvironment() {
+    const appMode = isInstalledAppMode();
+    document.body.classList.toggle("staff-app-mode", appMode);
+    document.body.classList.toggle("desktop-browser-mode", !appMode);
+    const subEl = document.getElementById("authSubtitle");
+    if (subEl) {
+      subEl.textContent = appMode
+        ? "Mobile Staff App — Field Operations Login"
+        : "Live Cloud Microfinance ERP — Desktop & Browser Portal";
+    }
+  }
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     _deferredPwaPrompt = e;
-    const b1 = document.getElementById("topInstallAppBtn");
     const b2 = document.getElementById("loginInstallAppBtn");
-    if (b1) b1.innerHTML = `<i class="fa-solid fa-download"></i> Install Staff App`;
     if (b2) b2.innerHTML = `<i class="fa-solid fa-mobile-screen-button"></i> Install Mobile Staff App (1-Tap)`;
   });
 
   window.addEventListener("appinstalled", () => {
     _deferredPwaPrompt = null;
-    toast("Mobile Staff App successfully install ho gaya!", "success");
-    const b1 = document.getElementById("topInstallAppBtn");
-    if (b1) b1.innerHTML = `<i class="fa-solid fa-circle-check"></i> App Installed`;
+    toast("Mobile Staff App successfully install ho gaya! Ab phone ke Home Screen se open karein.", "success");
   });
 
-  // Register Service Worker for installability on HTTPS / Vercel / localhost
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     });
   }
 
-  function isPwaStandalone() {
-    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-  }
-
   async function triggerPwaInstall() {
-    if (isPwaStandalone()) {
-      return toast("Aap pehle se hi installed Mobile Staff App me kaam kar rahe hain!", "success");
+    if (isInstalledAppMode()) {
+      return toast("Aap pehle se hi installed Mobile Staff App me hain!", "success");
     }
     if (_deferredPwaPrompt) {
       _deferredPwaPrompt.prompt();
@@ -18694,33 +18780,29 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     openModal(`Install ${cname} — Mobile Staff App`, `
       <div style="background:#EFF6FF;border:1.5px solid #BAE6FD;border-radius:10px;padding:13px;margin-bottom:14px;">
         <div style="font-size:13.5px;font-weight:800;color:#003B7A;margin-bottom:4px;"><i class="fa-solid fa-mobile-screen-button" style="color:#0078D4;"></i> Phone me Staff App Install Kaise Karein</div>
-        <div style="font-size:12px;color:#334155;">Ye app bina Play Store ke seedhe aapke mobile ke Home Screen par full-screen app ki tarah install ho jata hai (Live Camera KYC + GPS + Cloud Sync ke saath).</div>
+        <div style="font-size:12px;color:#334155;">Install hone ke baad Home Screen icon se open karne par sirf <b>Mobile Staff App</b> ke functions khulenge (Desktop ERP menus nahi dikhenge).</div>
       </div>
 
       ${isIOS ? `
         <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:12px;font-size:12.5px;line-height:1.7;">
           <b>iPhone (Safari) Steps:</b><br>
-          1. Safari me neeche beech wale <b>Share</b> icon (<i class="fa-solid fa-arrow-up-from-bracket"></i>) par tap karein.<br>
-          2. Neeche scroll karke <b>"Add to Home Screen"</b> par tap karein.<br>
-          3. Upar right me <b>"Add"</b> par click karein — Staff App icon home screen par aa jayega.
+          1. Safari me neeche <b>Share</b> icon (<i class="fa-solid fa-arrow-up-from-bracket"></i>) par tap karein.<br>
+          2. <b>"Add to Home Screen"</b> select karein aur <b>Add</b> dabayein.<br>
+          3. Home Screen par bane app icon se login karein.
         </div>
       ` : `
-        <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:12px;font-size:12.5px;line-height:1.7;margin-bottom:12px;">
+        <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:12px;font-size:12.5px;line-height:1.7;">
           <b>Android Mobile (Chrome / Edge) Steps:</b><br>
-          1. Apne Vercel live URL ko mobile ke <b>Chrome</b> browser me kholein.<br>
-          2. Upar right corner me <b>3 dots (&#8942;)</b> par tap karein.<br>
-          3. <b>"Install app"</b> ya <b>"Add to Home screen"</b> par tap karein.<br>
-          4. <b>Install</b> confirm karein — app mobile me install ho kar Home Screen par aa jayega!
+          1. Mobile Chrome me upar right corner ke <b>3 dots (&#8942;)</b> par tap karein.<br>
+          2. <b>"Install app"</b> ya <b>"Add to Home screen"</b> par tap karein.<br>
+          3. <b>Install</b> confirm karein aur Home Screen icon se Staff App kholein.
         </div>
       `}
-
-      <div style="font-size:11.5px;color:#475569;background:#FEFCE8;border:1px solid #FDE68A;border-radius:8px;padding:10px;">
-        <b>Vercel / GitHub Setup Note:</b> Direct 1-tap Android install ke liye apne GitHub repo me <code>index.html</code> ke saath <code>manifest.json</code> aur <code>sw.js</code> files bhi upload kar dein.
-      </div>
     `, `<button class="btn btn-primary" onclick="closeModal()">Samajh Gaya</button>`);
   }
 
   function toggleMobileDrawer(forceState) {
+    if (isInstalledAppMode()) return; // Desktop sidebar drawer is disabled in Installed Staff App mode
     const sbEl = document.getElementById("sidebar");
     const bdEl = document.getElementById("mobBackdrop");
     if (!sbEl || !bdEl) return;
@@ -18740,7 +18822,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
     root.innerHTML = `
       <div style="max-width:760px;margin:0 auto;">
-        <!-- HERO CARD -->
+        <!-- STAFF APP HERO CARD (ZERO DESKTOP LINKS) -->
         <div class="mapp-hero">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
             <div>
@@ -18748,9 +18830,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <div style="font-size:18px;font-weight:900;margin-top:2px;">${esc(cp.name)}</div>
               <div style="font-size:12px;opacity:0.92;margin-top:3px;">Welcome, <b>${esc(currentUserLabel)}</b> &bull; ${esc(todayStr.split('-').reverse().join('/'))}</div>
             </div>
-            <button type="button" class="btn btn-sm" style="background:#FFFFFF;color:#003B7A;font-weight:800;" onclick="triggerPwaInstall()">
-              <i class="fa-solid fa-download"></i> ${isPwaStandalone() ? 'Installed ✓' : 'Install App'}
-            </button>
+            <span style="background:rgba(255,255,255,0.22);border:1px solid rgba(255,255,255,0.45);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">
+              <i class="fa-solid fa-mobile-screen-button"></i> APP MODE
+            </span>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;margin-top:14px;">
             <div style="background:rgba(255,255,255,0.16);border-radius:10px;padding:9px 10px;">
@@ -18768,8 +18850,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           </div>
         </div>
 
-        <!-- TOUCH-FRIENDLY FIELD STAFF ACTIONS -->
-        <div style="font-size:12px;font-weight:800;color:#1E3A5F;margin-bottom:9px;text-transform:uppercase;letter-spacing:0.3px;">Quick Field Operations</div>
+        <!-- FIELD STAFF OPERATIONS GRID -->
+        <div style="font-size:12px;font-weight:800;color:#1E3A5F;margin-bottom:9px;text-transform:uppercase;letter-spacing:0.3px;">Field Staff Functions</div>
         <div class="mapp-grid">
           <div class="mapp-tile" onclick="openMemberModal()">
             <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#0078D4,#00B4D8);"><i class="fa-solid fa-user-plus"></i></div>
@@ -18779,9 +18861,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           <div class="mapp-tile" onclick="openView('kyc')">
             <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#EA580C,#F59E0B);"><i class="fa-solid fa-camera"></i></div>
             <b>KYC Upload &amp; Verify</b>
-            <small>Camera Photo + Aadhaar</small>
+            <small>Step-by-Step Camera</small>
           </div>
-          <div class="mapp-tile" onclick="openCgtModal()">
+          <div class="mapp-tile" onclick="openView('cgt_grt')">
             <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#16A34A,#22C55E);"><i class="fa-solid fa-location-crosshairs"></i></div>
             <b>CGT / GRT (GPS)</b>
             <small>Live Location Capture</small>
@@ -18796,6 +18878,11 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <b>Quick EMI Receipt</b>
             <small>Single Client Collect</small>
           </div>
+          <div class="mapp-tile" onclick="openView('partial_collection')">
+            <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#0284C7,#06B6D4);"><i class="fa-solid fa-coins"></i></div>
+            <b>Partial Collection</b>
+            <small>Part EMI Payment</small>
+          </div>
           <div class="mapp-tile" onclick="openLoanModal()">
             <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#7C3AED,#A855F7);"><i class="fa-solid fa-file-signature"></i></div>
             <b>Loan Proposal</b>
@@ -18806,30 +18893,45 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <b>Send DCR</b>
             <small>Daily Cash Report</small>
           </div>
+          <div class="mapp-tile" onclick="openView('client_daily_ledger')">
+            <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#4F46E5,#6366F1);"><i class="fa-solid fa-book"></i></div>
+            <b>Client Ledger</b>
+            <small>Daily Loan Account</small>
+          </div>
+          <div class="mapp-tile" onclick="openView('npa','Arrear Clients')">
+            <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#B91C1C,#F97316);"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <b>Arrear / Due List</b>
+            <small>Overdue Follow-up</small>
+          </div>
           <div class="mapp-tile" onclick="openPassbookModal()">
             <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#334155,#64748B);"><i class="fa-solid fa-book-open"></i></div>
             <b>Loan Passbook</b>
-            <small>Schedule &amp; Print</small>
+            <small>EMI Schedule</small>
+          </div>
+          <div class="mapp-tile" onclick="openView('members')">
+            <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#059669,#10B981);"><i class="fa-solid fa-users"></i></div>
+            <b>My Clients</b>
+            <small>${DB.members.length} Enrolled</small>
           </div>
         </div>
 
-        <!-- TODAY'S CENTER MEETINGS LIST -->
+        <!-- ASSIGNED CENTERS LIST -->
         <div class="box">
           <div class="box-head">
-            <div class="box-title"><i class="fa-solid fa-people-roof"></i> Centers (${DB.centers.length})</div>
-            <button class="btn btn-outline btn-sm" onclick="openView('dashboard')">Desktop Dashboard</button>
+            <div class="box-title"><i class="fa-solid fa-people-roof"></i> Assigned Centers (${DB.centers.length})</div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="refreshAllData()"><i class="fa-solid fa-rotate"></i> Refresh</button>
           </div>
           <div class="table-wrap">
             <table class="data-table" style="font-size:12px;">
               <thead><tr><th>Center</th><th>Day / Time</th><th>Staff</th><th>Action</th></tr></thead>
               <tbody>
-                ${DB.centers.slice(0, 12).map(c => `
+                ${DB.centers.slice(0, 15).map(c => `
                   <tr>
                     <td><b>${esc(c.center_name)}</b><br><small style="color:var(--muted);">${esc(c.center_code)} • ${esc(c.branch_name || '')}</small></td>
                     <td>${esc(c.meeting_day || '-')}<br><small>${esc(c.meeting_time || '')}</small></td>
                     <td>${esc(c.field_officer || '-')}</td>
                     <td><button class="btn btn-primary btn-sm" onclick="openView('centers_collection')">Collect</button></td>
-                  </tr>`).join("") || `<tr><td colspan="4" class="empty-state">No centers found.</td></tr>`}
+                  </tr>`).join("") || `<tr><td colspan="4" class="empty-state">No centers assigned yet.</td></tr>`}
               </tbody>
             </table>
           </div>

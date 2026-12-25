@@ -1,8 +1,8 @@
 {
-  "name": "AVS Pragati Micro Credit — Staff App",
+  "name": "AVS Pragati Micro Credit \u2014 Staff App",
   "short_name": "AVS Staff App",
-  "description": "Live Cloud Microfinance ERP &amp;amp;amp; Field Staff Mobile App (Enrollment, KYC Camera, CGT/GRT GPS, EMI Collection)",
-  "start_url": "./index.html",
+  "description": "Live Cloud Microfinance ERP & Field Staff Mobile App (Enrollment, KYC Camera, CGT/GRT GPS, EMI Collection)",
+  "start_url": "./index.html?mode=staffapp",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

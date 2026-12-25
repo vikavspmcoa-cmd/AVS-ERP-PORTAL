@@ -1,4 +1,4 @@
-const CACHE_NAME = 'avs-staff-app-v25';
+const CACHE_NAME = 'avs-staff-app-v26';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
