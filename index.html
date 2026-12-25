@@ -3819,26 +3819,24 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     root.innerHTML = `
       <div class="box">
         <div class="erp-blue-banner">
-          <span>CLIENT GRT :</span>
+          <span>CLIENT GRT : <span id="cgrt_pending_cnt" style="background:rgba(255,255,255,0.22);padding:2px 9px;border-radius:999px;font-size:11.5px;margin-left:6px;">0 Pending</span></span>
           <div style="display:flex;gap:8px;align-items:center;">
-            <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="exportCSV('client_grt', DB.cgt_grt)"><i class="fa-solid fa-download"></i> Export</button>
-            <button class="btn btn-sm" style="background:#FFFFFF;color:#0078D4;font-weight:800;" onclick="openCgtModal()"><i class="fa-solid fa-plus"></i> Add CGT / GRT (Live GPS)</button>
+            <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="exportCSV('pending_client_grt', getPendingClientGrtRows())"><i class="fa-solid fa-download"></i> Export</button>
           </div>
         </div>
         <div class="box-body">
           <div style="display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:14px;align-items:end;margin-bottom:14px;">
             <div class="form-group">
               <label>Data Source</label>
-              <select id="cgrt_src" class="input" onchange="filterClientGrtView(false)">
+              <select id="cgrt_src" class="input" onchange="filterClientGrtView()">
                 <option value="CGT">CGT</option>
-                <option value="GRT">GRT</option>
                 <option value="ENROLLMENT">ENROLLMENT</option>
                 <option value="ALL">ALL</option>
               </select>
             </div>
             <div class="form-group">
               <label>Branch Name</label>
-              <select id="cgrt_br" class="input" onchange="filterClientGrtView(false)">
+              <select id="cgrt_br" class="input" onchange="filterClientGrtView()">
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -3846,105 +3844,191 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
             <div class="form-group">
               <label>Search</label>
               <div style="display:flex;gap:6px;">
-                <input id="cgrt_q" class="input" placeholder="Search Name/Aadhar" onkeydown="if(event.key==='Enter') filterClientGrtView(false)" oninput="filterClientGrtView(false)" />
-                <button type="button" class="btn" style="background:#B91C1C;color:#fff;white-space:nowrap;padding:8px 14px;" onclick="filterClientGrtView(true)">Pending GRT</button>
+                <input id="cgrt_q" class="input" placeholder="Search Name/Aadhar" onkeydown="if(event.key==='Enter') filterClientGrtView()" oninput="filterClientGrtView()" />
+                <button type="button" class="btn" style="background:#B91C1C;color:#fff;white-space:nowrap;padding:8px 14px;" onclick="filterClientGrtView()">Pending GRT</button>
               </div>
             </div>
           </div>
           <div id="cgrt_table_wrap" class="table-wrap"></div>
         </div>
       </div>`;
-    filterClientGrtView(false);
+    filterClientGrtView();
   }
 
-  function filterClientGrtView(onlyPending = false) {
+  function getPendingClientGrtRows() {
     const src = document.getElementById("cgrt_src")?.value || "CGT";
     const br = document.getElementById("cgrt_br")?.value || "ALL";
     const q = (document.getElementById("cgrt_q")?.value || "").trim().toLowerCase();
+
+    const norm = (s) => String(s || "").trim().toLowerCase();
+    const grtPassed = new Set(
+      DB.cgt_grt
+        .filter(x => x.record_type === "GRT" && norm(x.status) === "passed")
+        .map(x => norm(x.member_name))
+    );
+    const cgtByName = new Map();
+    DB.cgt_grt.filter(x => x.record_type === "CGT").forEach(x => {
+      const k = norm(x.member_name);
+      if (k && !cgtByName.has(k)) cgtByName.set(k, x);
+    });
+    const pendingGrtByName = new Map();
+    DB.cgt_grt.filter(x => x.record_type === "GRT" && norm(x.status) !== "passed").forEach(x => {
+      const k = norm(x.member_name);
+      if (k && !pendingGrtByName.has(k)) pendingGrtByName.set(k, x);
+    });
+
+    const seen = new Set();
+    const out = [];
+
+    const tryPush = (item) => {
+      const k = norm(item.full_name);
+      if (!k || seen.has(k) || grtPassed.has(k)) return; // SIRF PENDING GRT HI DIKHE
+      if (br !== "ALL" && item.branch_name && item.branch_name !== br) return;
+      if (q && !`${item.full_name} ${item.guardian_name || ""} ${item.aadhaar_no || ""} ${item.member_code || ""} ${item.phone || ""} ${item.center_name || ""} ${item.group_name || ""}`.toLowerCase().includes(q)) return;
+      seen.add(k);
+      out.push(item);
+    };
+
+    // 1. Enrolled members matching Data Source
+    DB.members.forEach(m => {
+      const k = norm(m.full_name);
+      const cgtRow = cgtByName.get(k);
+      const pGrtRow = pendingGrtByName.get(k);
+      if (src === "CGT" && !cgtRow && !pGrtRow) return;
+      tryPush({
+        member_code: m.member_code || "-",
+        full_name: m.full_name,
+        guardian_name: m.guardian_name || "",
+        branch_name: m.branch_name || "",
+        center_name: m.center_name || cgtRow?.center_name || pGrtRow?.center_name || "",
+        group_name: m.group_name || cgtRow?.group_name || pGrtRow?.group_name || "",
+        phone: m.phone || "-",
+        aadhaar_no: m.aadhaar_no || "-",
+        cgt_gps: cgtRow ? getCgtGps(cgtRow) : "",
+        pending_grt_id: pGrtRow ? pGrtRow.id : null
+      });
+    });
+
+    // 2. Also include any CGT / Pending GRT entries whose client name isn't matched above
+    if (src === "CGT" || src === "ALL") {
+      DB.cgt_grt.forEach(r => {
+        const k = norm(r.member_name);
+        if (!k || seen.has(k) || grtPassed.has(k)) return;
+        if (r.record_type !== "CGT" && norm(r.status) === "passed") return;
+        const ctrObj = DB.centers.find(c => c.center_name === r.center_name);
+        tryPush({
+          member_code: "-",
+          full_name: r.member_name,
+          guardian_name: "",
+          branch_name: ctrObj?.branch_name || "",
+          center_name: r.center_name || "",
+          group_name: r.group_name || "",
+          phone: "-",
+          aadhaar_no: "-",
+          cgt_gps: getCgtGps(r),
+          pending_grt_id: r.record_type === "GRT" ? r.id : null
+        });
+      });
+    }
+
+    return out;
+  }
+
+  function filterClientGrtView() {
+    const rows = getPendingClientGrtRows();
+    const cntEl = document.getElementById("cgrt_pending_cnt");
+    if (cntEl) cntEl.textContent = `${rows.length} Pending`;
     const wrap = document.getElementById("cgrt_table_wrap");
     if (!wrap) return;
 
-    if (src === "ENROLLMENT" || onlyPending) {
-      const grtPassed = new Set(DB.cgt_grt.filter(x => x.record_type === "GRT" && x.status === "Passed").map(x => x.member_name));
-      const cgtMembers = new Set(DB.cgt_grt.filter(x => x.record_type === "CGT").map(x => x.member_name));
-      const memRows = DB.members.filter(m => {
-        if (br !== "ALL" && m.branch_name !== br) return false;
-        if (onlyPending && grtPassed.has(m.full_name)) return false;
-        if (src === "CGT" && onlyPending && cgtMembers.size && !cgtMembers.has(m.full_name)) return false;
-        if (q && !`${m.full_name || ""} ${m.aadhaar_no || ""} ${m.member_code || ""} ${m.phone || ""}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
-      if (!memRows.length) {
-        wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#475569;">No pending GRT clients found.</div>`;
-        return;
-      }
-      wrap.innerHTML = `
-        <table class="data-table">
-          <thead><tr><th>SR</th><th>CLIENT ID</th><th>CLIENT NAME</th><th>BRANCH / CENTER</th><th>MOBILE</th><th>AADHAAR</th><th>GRT STATUS</th><th>ACTION</th></tr></thead>
-          <tbody>
-            ${memRows.map((m, i) => `
-              <tr>
-                <td>${i + 1}</td>
-                <td><b>${esc(m.member_code)}</b></td>
-                <td><b>${esc(m.full_name)}</b>${m.guardian_name ? '<br><small>W/O ' + esc(m.guardian_name) + '</small>' : ''}</td>
-                <td>${esc(m.branch_name)} / ${esc(m.center_name)}</td>
-                <td>${esc(m.phone || '-')}</td>
-                <td>${esc(m.aadhaar_no || '-')}</td>
-                <td><span class="badge ${grtPassed.has(m.full_name)?'badge-success':'badge-warning'}">${grtPassed.has(m.full_name)?'GRT PASSED':'PENDING GRT'}</span></td>
-                <td><button type="button" class="btn btn-success btn-sm" onclick="openQuickGrtModal('${esc(m.full_name)}','${esc(m.center_name || '')}','${esc(m.group_name || '')}')"><i class="fa-solid fa-location-crosshairs"></i> Complete GRT</button></td>
-              </tr>`).join("")}
-          </tbody>
-        </table>`;
-      return;
-    }
-
-    const rows = DB.cgt_grt.filter(r => {
-      if (src !== "ALL" && r.record_type !== src) return false;
-      const m = DB.members.find(x => x.full_name === r.member_name) || {};
-      if (br !== "ALL" && m.branch_name && m.branch_name !== br) return false;
-      if (q && !`${r.member_name || ""} ${m.aadhaar_no || ""} ${r.center_name || ""} ${r.group_name || ""}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#475569;">Records not found. Click "+ Add CGT / GRT (Live GPS)" or "Pending GRT".</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">No pending GRT clients found.</div>`;
       return;
     }
+
     wrap.innerHTML = `
       <table class="data-table">
-        <thead><tr><th>Stage</th><th>Client</th><th>Group</th><th>Center</th><th>Trainer</th><th>Days</th><th>Score</th><th>Live GPS</th><th>Status</th><th>Action</th></tr></thead>
+        <thead>
+          <tr><th>SR</th><th>CLIENT ID</th><th>CLIENT NAME</th><th>BRANCH / CENTER</th><th>GROUP</th><th>MOBILE</th><th>AADHAAR</th><th>GRT STATUS</th><th>ACTION</th></tr>
+        </thead>
         <tbody>
-          ${rows.map(r => {
-            const gps = getCgtGps(r);
-            const coords = gps ? gps.split("(")[0].trim() : "";
-            return `<tr>
-              <td><span class="badge badge-orange">${esc(r.record_type)}</span></td>
-              <td><b>${esc(r.member_name)}</b></td>
-              <td>${esc(r.group_name || '-')}</td>
-              <td>${esc(r.center_name || '-')}</td>
-              <td>${esc(r.trainer_name || '-')}</td>
-              <td>${r.training_days || 3}</td>
-              <td>${r.score}%</td>
-              <td>${gps ? `<a target="_blank" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coords)}" class="badge badge-success" style="text-decoration:none;"><i class="fa-solid fa-location-dot"></i> ${esc(coords)}</a>` : '<span style="color:var(--muted);font-size:11px;">No GPS</span>'}</td>
-              <td><span class="badge ${r.status==='Passed'?'badge-success':'badge-danger'}">${esc(r.status)}</span></td>
+          ${rows.map((m, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><b>${esc(m.member_code)}</b></td>
+              <td><b>${esc(m.full_name)}</b>${m.guardian_name ? '<br><small>W/O ' + esc(m.guardian_name) + '</small>' : ''}</td>
+              <td>${esc(m.branch_name || '-')} / ${esc(m.center_name || '-')}</td>
+              <td>${esc(m.group_name || '-')}</td>
+              <td>${esc(m.phone || '-')}</td>
+              <td>${esc(m.aadhaar_no || '-')}</td>
+              <td><span class="badge badge-warning">PENDING GRT</span></td>
               <td style="white-space:nowrap;">
-                <button class="btn btn-outline btn-sm" onclick="openEditCgtModal(${r.id})" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                <button class="btn btn-danger btn-sm" onclick="deleteRow('cgt_grt',${r.id})" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                <button type="button" class="btn btn-success btn-sm" onclick="openQuickGrtModal('${esc(m.full_name)}','${esc(m.center_name || '')}','${esc(m.group_name || '')}',${m.pending_grt_id || 'null'})">
+                  <i class="fa-solid fa-location-crosshairs"></i> Complete GRT
+                </button>
               </td>
-            </tr>`;
-          }).join("")}
+            </tr>`).join("")}
         </tbody>
       </table>`;
   }
 
-  function openQuickGrtModal(memberName, centerName, groupName) {
-    openCgtModal();
-    setTimeout(() => {
-      const rt = document.getElementById("f_rtype"); if (rt) rt.value = "GRT";
-      const rm = document.getElementById("f_rmem"); if (rm && memberName) rm.value = memberName;
-      const rc = document.getElementById("f_rctr"); if (rc && centerName) rc.value = centerName;
-      const rg = document.getElementById("f_rgrp"); if (rg && groupName) rg.value = groupName;
-    }, 30);
+  function openQuickGrtModal(memberName, centerName, groupName, existingPendingGrtId = null) {
+    openModal("Complete Client GRT (Live GPS) — " + memberName, `<div class="form-grid">
+      <div class="form-group"><label>Stage</label><input class="input bm-readonly" value="GRT" readonly></div>
+      <div class="form-group"><label>Client Name *</label><input id="qgrt_mem" class="input bm-readonly" value="${esc(memberName)}" readonly></div>
+      <div class="form-group"><label>Group</label><input id="qgrt_grp" class="input" value="${esc(groupName || '')}"></div>
+      <div class="form-group"><label>Center</label><select id="qgrt_ctr" class="input">${centerOptions(centerName || '')}</select></div>
+      <div class="form-group"><label>GRT Officer / Manager</label><select id="qgrt_trn" class="input">${staffOptions()}</select></div>
+      <div class="form-group"><label>GRT Score (%)</label><input type="number" id="qgrt_scr" class="input" value="95"></div>
+      <div class="form-group"><label>GRT Status</label><select id="qgrt_st" class="input"><option value="Passed" selected>Passed</option><option value="Pending">Pending</option><option value="Failed">Failed</option></select></div>
+      <div class="form-group"><label>Remarks</label><input id="qgrt_rem" class="input" placeholder="GRT verification remarks"></div>
+      <div class="form-group full">
+        <label>Live GPS Location (GRT Verification)</label>
+        <div style="display:flex;gap:6px;">
+          <input id="qgrt_gps" class="input" placeholder="Click 'Capture Live GPS' to record coordinates" readonly>
+          <button type="button" class="btn btn-success btn-sm" style="white-space:nowrap;" onclick="captureCgtGPS('qgrt_gps')"><i class="fa-solid fa-location-crosshairs"></i> Capture Live GPS</button>
+        </div>
+      </div>
+    </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-success" onclick="saveQuickGrt(${existingPendingGrtId || 'null'})"><i class="fa-solid fa-check"></i> Save GRT</button>`);
+  }
+
+  async function saveQuickGrt(existingPendingGrtId = null) {
+    if (!hasActionPerm("can_create") && !hasActionPerm("can_edit")) return toast("Permission Denied.", "error");
+    const gps = (document.getElementById("qgrt_gps")?.value || "").trim();
+    const base = {
+      record_type: "GRT",
+      member_name: (document.getElementById("qgrt_mem")?.value || "").trim(),
+      group_name: (document.getElementById("qgrt_grp")?.value || "").trim(),
+      center_name: document.getElementById("qgrt_ctr")?.value || "",
+      trainer_name: document.getElementById("qgrt_trn")?.value || currentUserLabel,
+      score: Number(document.getElementById("qgrt_scr")?.value || 95),
+      status: document.getElementById("qgrt_st")?.value || "Passed",
+      remarks: (document.getElementById("qgrt_rem")?.value || "").trim()
+    };
+    if (!base.member_name) return toast("Client Name missing.", "error");
+    const full = gps ? { ...base, gps_location: gps } : base;
+
+    let res;
+    if (existingPendingGrtId) {
+      res = await sb.from("cgt_grt").update(full).eq("id", existingPendingGrtId).select();
+      if (res.error && /(gps_location|column)/i.test(res.error.message || "")) {
+        res = await sb.from("cgt_grt").update(base).eq("id", existingPendingGrtId).select();
+      }
+    } else {
+      res = await sb.from("cgt_grt").insert([full]).select();
+      if (res.error && /(gps_location|column)/i.test(res.error.message || "")) {
+        res = await sb.from("cgt_grt").insert([base]).select();
+      }
+    }
+    if (res.error) return toast("GRT save failed: " + res.error.message, "error");
+    const savedRow = res.data?.[0];
+    if (gps) {
+      if (savedRow?.id) saveCgtGpsStore("id_" + savedRow.id, gps);
+      saveCgtGpsStore(`GRT_${base.member_name}_${base.center_name}`, gps);
+    }
+    toast(`GRT ${base.status} saved for ${base.member_name}!`, "success");
+    closeModal();
+    await refreshAllData();
   }
 
   function openCgtModal() {
