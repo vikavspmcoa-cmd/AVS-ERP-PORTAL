@@ -745,7 +745,7 @@
         </button>
         <div class="sb-sub" id="sb_enroll" data-perm-mod="enrollment">
           <button onclick="openView('cgt_sourcing')">CGT ENTRY</button>
-          <button onclick="openView('members')">NEW ENROLLMENT</button>
+          <button onclick="openView('new_enrollment')">NEW ENROLLMENT</button>
           <button onclick="openEnrollmentFormModal(null, 'f1', '', true)">ENROLLMENT FORM (PDF)</button>
           <button onclick="openView('edit_enrollments')">UPDATE CIS / EDIT ENROLLMENTS</button>
           <button onclick="openView('kyc')">KYC UPLOAD &amp; VERIFY</button>
@@ -1382,24 +1382,100 @@
     await startCameraStream();
   }
 
+  // =========================================================================
+  // STRICT 50 KB AUTO-RESIZE & HARD UPLOAD LIMIT ENGINE (PHOTOS & DOCUMENTS)
+  // =========================================================================
+  const MAX_DOC_BYTES = 50 * 1024; // 50 KB (51,200 bytes) hard limit
+
+  function getDataUrlBytes(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== "string") return 0;
+    const commaIdx = dataUrl.indexOf(",");
+    const b64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1).trim() : dataUrl.trim();
+    if (!b64) return 0;
+    const pad = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
+    return Math.max(0, Math.floor((b64.length * 3) / 4) - pad);
+  }
+
+  function formatKB(bytes) {
+    return (Math.max(0, Number(bytes || 0)) / 1024).toFixed(1);
+  }
+
+  function compressSourceToMax50KB(sourceEl, origW, origH, isPhoto = false, maxBytes = MAX_DOC_BYTES) {
+    const srcW = Math.max(1, Number(origW || 1));
+    const srcH = Math.max(1, Number(origH || 1));
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Start crisp, then step down quality and dimensions until strictly <= 50 KB
+    let curMaxDim = isPhoto ? 480 : 960;
+    const minDim = 120;
+    const qualities = [0.85, 0.76, 0.68, 0.60, 0.52, 0.44, 0.36, 0.28, 0.22];
+
+    let bestDataUrl = "";
+    let bestBytes = Infinity;
+    let bestW = srcW;
+    let bestH = srcH;
+
+    for (let pass = 0; pass < 9; pass++) {
+      const scale = Math.min(1, curMaxDim / Math.max(srcW, srcH));
+      const w = Math.max(60, Math.round(srcW * scale));
+      const h = Math.max(60, Math.round(srcH * scale));
+      canvas.width = w;
+      canvas.height = h;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(sourceEl, 0, 0, w, h);
+
+      for (const q of qualities) {
+        const dataUrl = canvas.toDataURL("image/jpeg", q);
+        const bytes = getDataUrlBytes(dataUrl);
+        if (bytes < bestBytes) {
+          bestDataUrl = dataUrl;
+          bestBytes = bytes;
+          bestW = w;
+          bestH = h;
+        }
+        if (bytes <= maxBytes) {
+          return { ok: true, dataUrl, bytes, kb: formatKB(bytes), width: w, height: h, quality: q };
+        }
+      }
+
+      if (curMaxDim <= minDim) break;
+      curMaxDim = Math.max(minDim, Math.round(curMaxDim * 0.78));
+    }
+
+    if (bestBytes <= maxBytes && bestDataUrl) {
+      return { ok: true, dataUrl: bestDataUrl, bytes: bestBytes, kb: formatKB(bestBytes), width: bestW, height: bestH };
+    }
+    return { ok: false, dataUrl: "", bytes: bestBytes, kb: formatKB(bestBytes) };
+  }
+
+  function recompressDataUrlImageTo50KB(dataUrl, isPhoto = false) {
+    return new Promise((resolve) => {
+      if (!dataUrl || !dataUrl.startsWith("data:image/")) {
+        return resolve({ ok: false, bytes: getDataUrlBytes(dataUrl), dataUrl: "" });
+      }
+      const img = new Image();
+      img.onload = () => resolve(compressSourceToMax50KB(img, img.width, img.height, isPhoto, MAX_DOC_BYTES));
+      img.onerror = () => resolve({ ok: false, bytes: getDataUrlBytes(dataUrl), dataUrl: "" });
+      img.src = dataUrl;
+    });
+  }
+
   function snapCameraPhoto() {
     const videoEl = document.getElementById("camVideoEl");
-    const canvasEl = document.getElementById("camCanvasEl");
     if (!videoEl || !videoEl.videoWidth) return toast("Camera frame ready nahi hai, thoda ruk kar try karein.", "error");
-    const maxW = _camTarget.isPhoto ? 480 : 900;
-    const scale = Math.min(1, maxW / videoEl.videoWidth);
-    canvasEl.width = Math.round(videoEl.videoWidth * scale);
-    canvasEl.height = Math.round(videoEl.videoHeight * scale);
-    const ctx = canvasEl.getContext("2d");
-    ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
-    const compressed = canvasEl.toDataURL("image/jpeg", _camTarget.isPhoto ? 0.78 : 0.75);
+    const result = compressSourceToMax50KB(videoEl, videoEl.videoWidth, videoEl.videoHeight, _camTarget.isPhoto, MAX_DOC_BYTES);
+    if (!result.ok || result.bytes > MAX_DOC_BYTES) {
+      return toast("Photo 50 KB ke andar compress nahi ho paya — kripya dobara capture karein.", "error");
+    }
     const hidEl = document.getElementById(_camTarget.hiddenId);
     const prevEl = document.getElementById(_camTarget.previewId);
-    if (hidEl) hidEl.value = compressed;
+    if (hidEl) hidEl.value = result.dataUrl;
     if (prevEl) {
-      prevEl.innerHTML = `<img src="${compressed}" class="doc-preview-img"><small style="color:var(--success);font-weight:700;"><i class="fa-solid fa-camera"></i> Live Captured (${Math.round(compressed.length / 1024)} KB)</small>`;
+      prevEl.innerHTML = `<img src="${result.dataUrl}" class="doc-preview-img"><small style="color:var(--success);font-weight:700;"><i class="fa-solid fa-camera"></i> Live Captured &amp; Auto-Resized (${result.kb} KB / Max 50 KB)</small>`;
     }
-    toast(`${_camTarget.label} camera se capture ho gaya!`, "success");
+    toast(`${_camTarget.label} auto-resize hokar ${result.kb} KB me capture ho gaya!`, "success");
     closeCameraCaptureModal();
   }
 
@@ -1701,7 +1777,7 @@
   // 3. ROUTER
   // =========================================================================
   const STAFF_APP_ALLOWED_VIEWS = [
-    "mobile_staff_home", "kyc", "centers_collection", "partial_collection",
+    "mobile_staff_home", "new_enrollment", "kyc", "centers_collection", "partial_collection",
     "client_daily_ledger", "cgt_grt", "cgt_sourcing", "members", "loans",
     "daily_activity", "npa"
   ];
@@ -1743,6 +1819,7 @@
       case "branches": return renderBranches(root);
       case "centers": return renderCenters(root);
       case "center_report": return renderCenterReport(root, currentSub);
+      case "new_enrollment": return renderNewEnrollment(root);
       case "members": return renderMembers(root);
       case "members_profile": return renderMembersProfile(root, currentSub);
       case "today_disbursement": return renderTodayDisbursement(root);
@@ -2082,13 +2159,80 @@
     }
     return { ...localExt, ...cloudExt };
   }
-  function getNextBranchCode() {
+  // =========================================================================
+  // AUTO SERIAL CODE ENGINE (BRANCH, CENTER, CLIENT) + GENDER S/O & W/O HELPER
+  // =========================================================================
+  function getNextSerialCode(items, fieldName, fallbackDefault = "001", minDigitsForMatch = 1) {
+    const arr = Array.isArray(items) ? items : [];
+    // Sort oldest first (lowest numeric id first) so the very first created code defines the series
+    const ordered = [...arr].sort((a, b) => Number(a?.id || 0) - Number(b?.id || 0));
+    const re = new RegExp(`^(.*?)(\\d{${minDigitsForMatch},})$`);
+
+    let seriesPrefix = null;
+    let padWidth = 0;
+    for (const item of ordered) {
+      const raw = String(item?.[fieldName] || "").trim();
+      const m = raw.match(re);
+      if (m) {
+        seriesPrefix = m[1];
+        padWidth = m[2].length;
+        break;
+      }
+    }
+    if (seriesPrefix === null) return fallbackDefault;
+
     let maxNum = 0;
-    DB.branches.forEach(b => {
-      const m = String(b.branch_code || "").match(/(\d+)$/);
-      if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+    const prefLow = seriesPrefix.toLowerCase();
+    for (const item of ordered) {
+      const raw = String(item?.[fieldName] || "").trim();
+      const m = raw.match(/^(.*?)(\d+)$/);
+      if (m && m[1].toLowerCase() === prefLow) {
+        const val = parseInt(m[2], 10);
+        if (!isNaN(val)) {
+          maxNum = Math.max(maxNum, val);
+          padWidth = Math.max(padWidth, m[2].length);
+        }
+      }
+    }
+    return seriesPrefix + String(maxNum + 1).padStart(padWidth, "0");
+  }
+
+  function getNextBranchCode() {
+    return getNextSerialCode(DB.branches, "branch_code", "01:01", 1);
+  }
+
+  function getNextCenterCode() {
+    return getNextSerialCode(DB.centers, "center_code", "101", 1);
+  }
+
+  function getNextClientCode() {
+    // Prefer standard sequential codes (like C0000001, C0000002 or numeric trailing >=3 digits)
+    const ordered = [...(DB.members || [])].sort((a, b) => Number(a?.id || 0) - Number(b?.id || 0));
+    const serialOnly = ordered.filter(m => {
+      const c = String(m?.member_code || "").trim();
+      return /^(?:[A-Za-z]{0,4}[-:]?)?\d{3,}$/.test(c);
     });
-    return "01:" + String(maxNum + 1).padStart(2, "0");
+    if (!serialOnly.length) return "C0000001";
+    return getNextSerialCode(serialOnly, "member_code", "C0000001", 3);
+  }
+
+  function getClientRelationPrefix(memberObj) {
+    if (!memberObj) return "W/O";
+    const ext = typeof getMemberExtra === "function"
+      ? getMemberExtra(memberObj.member_code || memberObj.full_name)
+      : {};
+    const g = String(memberObj.gender || ext.gender || "").trim().toLowerCase();
+    if (g === "male" || g === "m") return "S/O";
+    if (g === "female" || g === "f") return "W/O";
+    if (g === "other") return "C/O";
+    return "W/O";
+  }
+
+  function formatClientRelName(memberObj, fallbackName = "") {
+    const name = memberObj?.full_name || fallbackName || "";
+    const guard = memberObj?.guardian_name || "";
+    if (!guard) return name;
+    return `${name} ${getClientRelationPrefix(memberObj)} ${guard}`;
   }
 
   function renderBranches(root) {
@@ -2098,7 +2242,8 @@
     const ext = editObj ? getBranchExt(editObj) : {};
     const isEdit = Boolean(editObj);
 
-    const curCode = isEdit ? (editObj.branch_code || "") : "";
+    const hasExistingBranches = DB.branches.length > 0;
+    const curCode = isEdit ? (editObj.branch_code || "") : (hasExistingBranches ? getNextBranchCode() : "");
     const curName = isEdit ? (editObj.branch_name || "") : "";
     const curAddr = isEdit ? (editObj.address || "") : "";
     const curBmId = isEdit ? (editObj.manager_name || "") : "";
@@ -2154,8 +2299,8 @@
             <!-- SECTION 1: BRANCH INFORMATION -->
             <div class="bm-grid-2">
               <div class="form-group">
-                <label>Branch ID</label>
-                <input id="bm_id" class="input ${isEdit ? 'bm-readonly' : ''}" value="${esc(curCode)}" placeholder="Enter Like ${getNextBranchCode()} ,Not Editable" ${isEdit ? 'readonly' : ''} />
+                <label>Branch ID ${!isEdit && hasExistingBranches ? '<span style="color:var(--success);font-size:10.5px;">(Auto Serial)</span>' : ''}</label>
+                <input id="bm_id" class="input ${(isEdit || hasExistingBranches) ? 'bm-readonly' : ''}" value="${esc(curCode)}" placeholder="First Branch ID (e.g. 01:01 or BR-001)" ${(isEdit || hasExistingBranches) ? 'readonly' : ''} />
               </div>
               <div class="form-group">
                 <label>Branch Name <span class="bm-req">*</span></label>
@@ -2563,7 +2708,7 @@
   function openBranchModal() {
     if (!isCurrentUserAdmin()) return toast("Access Denied: Branch Master sirf Admin ke liye hai.", "error");
     openModal("Add New Branch", `<div class="form-grid">
-      <div class="form-group"><label>Branch Code *</label><input id="f_bcode" class="input" value="${genCode('BR')}"></div>
+      <div class="form-group"><label>Branch Code * ${DB.branches.length ? '<span style="color:var(--success);font-size:10.5px;">(Auto Serial)</span>' : ''}</label><input id="f_bcode" class="input ${DB.branches.length ? 'bm-readonly' : ''}" value="${DB.branches.length ? esc(getNextBranchCode()) : ''}" placeholder="First Branch Code (e.g. 01:01 or BR-001)" ${DB.branches.length ? 'readonly' : ''}></div>
       <div class="form-group"><label>Branch Name *</label><input id="f_bname" class="input" placeholder="e.g. MIRZAPUR MAIN"></div>
       <div class="form-group"><label>Manager / Admin (Auto-Synced from HR)</label><select id="f_bmgr" class="input">${staffOptions()}</select></div>
       <div class="form-group"><label>Phone</label><input id="f_bphone" class="input" maxlength="10" inputmode="numeric" placeholder="10-digit mobile" oninput="sanitizeDigits(this,10)"></div>
@@ -2627,7 +2772,8 @@
                 <div class="form-group">
                   <label>Day</label>
                   <select id="cm_flt_day" class="input" onchange="filterCentersMasterList()">
-                    <option value="ALL">ALL</option>
+                    <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                     <option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option>
                   </select>
                 </div>
@@ -2688,8 +2834,8 @@
                 <input id="cm_time" class="input" value="${esc(c?.meeting_time || '8:30 AM')}" placeholder="8:30 AM" />
               </div>
               <div class="cm-form-row">
-                <label>New Center ID <span class="bm-req">*</span></label>
-                <input id="cm_code" class="input" value="${esc(c?.center_code || '')}" placeholder="enter New Center ID 3 digit" />
+                <label>New Center ID <span class="bm-req">*</span> ${!isEdit && DB.centers.length ? '<br><small style="color:var(--success);font-weight:700;">(Auto Serial)</small>' : ''}</label>
+                <input id="cm_code" class="input ${(isEdit || DB.centers.length) ? 'bm-readonly' : ''}" value="${esc(isEdit ? (c?.center_code || '') : (DB.centers.length ? getNextCenterCode() : ''))}" placeholder="First Center ID (e.g. 101 or CTR-01)" ${(isEdit || DB.centers.length) ? 'readonly' : ''} />
               </div>
 
               <!-- OTHER'S INFO RIBBON -->
@@ -2740,8 +2886,13 @@
   function filterCentersMasterList() {
     const day = document.getElementById("cm_flt_day")?.value || "ALL";
     const q = (document.getElementById("cm_flt_q")?.value || "").trim().toLowerCase();
+    if (day === "__SELECT__" && !q) {
+      const w0 = document.getElementById("cm_list_wrap");
+      if (w0) w0.innerHTML = `<div style="border:1px solid #CBD5E1;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#F8FAFC;">Kripya pehle <b>Day</b> select karein (ya Center Name search karein).</div>`;
+      return;
+    }
     const rows = DB.centers.filter(c =>
-      (day === "ALL" || (c.meeting_day || "").toLowerCase() === day.toLowerCase()) &&
+      (day === "ALL" || day === "__SELECT__" || (c.meeting_day || "").toLowerCase() === day.toLowerCase()) &&
       (!q || `${c.center_code || ""} ${c.center_name || ""} ${c.branch_name || ""} ${c.field_officer || ""}`.toLowerCase().includes(q))
     );
     const wrap = document.getElementById("cm_list_wrap");
@@ -2778,7 +2929,7 @@
     const field_officer = document.getElementById("cm_staff")?.value || "";
     const meeting_day = document.getElementById("cm_day")?.value || "Monday";
     const meeting_time = (document.getElementById("cm_time")?.value || "8:30 AM").trim();
-    const center_code = (document.getElementById("cm_code")?.value || "").trim() || genCode("CTR");
+    const center_code = (document.getElementById("cm_code")?.value || "").trim() || getNextCenterCode();
     const formation_date = document.getElementById("cm_fdt")?.value || todayISO();
     const village = (document.getElementById("cm_vil")?.value || "").trim();
     const block = (document.getElementById("cm_blk")?.value || "").trim();
@@ -2812,7 +2963,7 @@
 
   function openCenterModal() {
     openModal("Create New Center", `<div class="form-grid">
-      <div class="form-group"><label>Center Code *</label><input id="f_ccode" class="input" value="${genCode('CTR')}"></div>
+      <div class="form-group"><label>Center Code * ${DB.centers.length ? '<span style="color:var(--success);font-size:10.5px;">(Auto Serial)</span>' : ''}</label><input id="f_ccode" class="input ${DB.centers.length ? 'bm-readonly' : ''}" value="${DB.centers.length ? esc(getNextCenterCode()) : ''}" placeholder="First Center Code (e.g. 101 or CTR-01)" ${DB.centers.length ? 'readonly' : ''}></div>
       <div class="form-group"><label>Center Name *</label><input id="f_cname" class="input" placeholder="e.g. Godsar Center 01"></div>
       <div class="form-group"><label>Branch</label><select id="f_cbranch">${branchOptions()}</select></div>
       <div class="form-group"><label>Field Officer</label><select id="f_coff">${staffOptions()}</select></div>
@@ -2824,7 +2975,7 @@
     </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveCenter()">Save Center</button>`);
   }
   async function saveCenter() {
-    const p = { center_code: document.getElementById("f_ccode").value.trim(), center_name: document.getElementById("f_cname").value.trim(), branch_name: document.getElementById("f_cbranch").value, field_officer: document.getElementById("f_coff").value, meeting_day: document.getElementById("f_cday").value, meeting_time: document.getElementById("f_ctime").value, sub_groups: Number(document.getElementById("f_csub").value||1), rating: document.getElementById("f_crat").value, address: document.getElementById("f_caddr").value.trim(), status: "active" };
+    const p = { center_code: document.getElementById("f_ccode").value.trim() || getNextCenterCode(), center_name: document.getElementById("f_cname").value.trim(), branch_name: document.getElementById("f_cbranch").value, field_officer: document.getElementById("f_coff").value, meeting_day: document.getElementById("f_cday").value, meeting_time: document.getElementById("f_ctime").value, sub_groups: Number(document.getElementById("f_csub").value||1), rating: document.getElementById("f_crat").value, address: document.getElementById("f_caddr").value.trim(), status: "active" };
     if (!p.center_name) return toast("Center Name required.", "error");
     if (await insertRow("centers", p)) closeModal();
   }
@@ -2843,7 +2994,8 @@
               <div class="form-group">
                 <label>Branch Name</label>
                 <select id="cc_flt_br" class="input" onchange="onCenterClientsBranchChange()">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
               </div>
@@ -2888,7 +3040,8 @@
               <div class="form-group">
                 <label>Branch Name</label>
                 <select id="cvr_br" class="input" onchange="filterCenterVisits()">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
               </div>
@@ -2945,7 +3098,8 @@
               <div class="form-group">
                 <label>Branch Name</label>
                 <select id="ms_br" class="input" onchange="filterMeetingSchedule()">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
               </div>
@@ -3014,7 +3168,8 @@
               <div class="form-group">
                 <label>Branch Name</label>
                 <select id="crp_br" class="input" onchange="onRatedBranchChange()">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
               </div>
@@ -3064,7 +3219,8 @@
               <label>Branch Name</label>
               <div style="display:flex;gap:6px;">
                 <select id="smc_br" class="input" onchange="filterStatusMarkedCenters()">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
                 <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterStatusMarkedCenters()">Find</button>
@@ -3258,7 +3414,7 @@
             const grtDt = grtRow ? (grtRow.created_at || todayISO()).split("T")[0].split("-").reverse().join("/") : enrDt;
             const mLoans = DB.loans.filter(l => l.member_name === m.full_name && (l.status === "Active" || l.status === "NPA"));
             const pOuts = mLoans.reduce((s, l) => s + Math.max(0, Number(l.principal_amount || 0) - Number(l.total_paid || 0)), 0);
-            const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+            const fullLabel = formatClientRelName(m);
             const suspTxt = m.status === "suspended" ? "YES" : "";
             return `<tr style="border-bottom:1px solid #E2E8F0;">
               <td>${i + 1}</td>
@@ -3446,6 +3602,7 @@
             <div class="form-group">
               <label>Branch Name</label>
               <select id="enr_br" class="input" onchange="filterEnrollmentsInfo()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -3496,8 +3653,15 @@
     if (filterStatus === "closed_old") rows = rows.filter(m => { const s = getClientLoanSummary(m.full_name); return !s.hasActive && s.hasClosed; });
     if (filterStatus === "inactive") rows = rows.filter(m => m.status === "inactive" || m.status === "suspended");
 
+    if (br === "__SELECT__" && !q && !grp && !fromDt && !toDt) {
+      const cntBadge0 = document.getElementById("enr_count_badge");
+      if (cntBadge0) cntBadge0.textContent = "0 results Found";
+      const wrap0 = document.getElementById("enr_table_wrap");
+      if (wrap0) wrap0.innerHTML = `<div style="border:1px solid #CBD5E1;padding:10px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#F8FAFC;">Kripya pehle <b>Branch</b> select karein (ya Search karein).</div>`;
+      return;
+    }
     rows = rows.filter(m => {
-      if (br !== "ALL" && m.branch_name !== br) return false;
+      if (br !== "ALL" && br !== "__SELECT__" && m.branch_name !== br) return false;
       const enrollDt = (m.created_at || "").split("T")[0];
       if (fromDt && enrollDt && enrollDt < fromDt) return false;
       if (toDt && enrollDt && enrollDt > toDt) return false;
@@ -3529,7 +3693,7 @@
         <tbody>
           ${rows.map((m, i) => {
             const enrDt = (m.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
-            const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+            const fullLabel = formatClientRelName(m);
             const ctrObj = DB.centers.find(c => c.center_name === m.center_name);
             const ctrGrp = m.group_name || (ctrObj ? ctrObj.center_code : m.center_name || "-");
             const ls = getClientLoanSummary(m.full_name);
@@ -3584,91 +3748,571 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     await refreshAllData();
   }
 
-  function toggleMaykaFields(genderSelId, boxId) {
+  function toggleMaykaFields(genderSelId, boxId, relLblId = "") {
     const g = (document.getElementById(genderSelId)?.value || "").toLowerCase();
     const box = document.getElementById(boxId);
     if (box) box.classList.toggle("hidden", g !== "female");
+    if (relLblId) {
+      const lbl = document.getElementById(relLblId);
+      if (lbl) {
+        lbl.innerHTML = g === "male"
+          ? 'Relative Name (Father Name — S/O) <span class="bm-req">*</span>'
+          : g === "female"
+            ? 'Relative Name (Husband / Father Name — W/O) <span class="bm-req">*</span>'
+            : 'Relative Name (Father / Husband / Guardian) <span class="bm-req">*</span>';
+      }
+    }
   }
 
-  function openMemberModal() {
-    openModal("New Client Enrollment", `
-      <div style="background:#EFF6FF;border:1px solid #BAE6FD;border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:12px;color:#0B3B75;">
+  function onEnrollBranchChange(prefix) {
+    const br = document.getElementById(prefix + "_branch")?.value || "";
+    const ctrEl = document.getElementById(prefix + "_center");
+    if (!ctrEl) return;
+    if (!br || br === "__SELECT__") {
+      ctrEl.innerHTML = `<option value="">--SELECT--</option>`;
+      return;
+    }
+    const ctrs = DB.centers.filter(c => !c.branch_name || c.branch_name === br);
+    ctrEl.innerHTML = `<option value="">--SELECT--</option>` + ctrs.map(c =>
+      `<option value="${esc(c.center_name)}" data-code="${esc(c.center_code || '')}">${esc(c.center_code ? c.center_code + ' - ' + c.center_name : c.center_name)}</option>`
+    ).join("");
+  }
+
+  function onEnrollKycChange(prefix) {
+    const kycType = document.getElementById(prefix + "_kyc_type")?.value || "Aadhaar";
+    const numEl = document.getElementById(prefix + "_kyc_no");
+    const l4El = document.getElementById(prefix + "_kyc_last4");
+    if (!numEl) return;
+    if (kycType === "Aadhaar") {
+      sanitizeDigits(numEl, 12);
+      numEl.maxLength = 12;
+      numEl.placeholder = "12-digit Aadhaar Number";
+    } else if (kycType === "PAN") {
+      numEl.value = String(numEl.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+      numEl.maxLength = 10;
+      numEl.placeholder = "10-character PAN (e.g. ABCDE1234F)";
+    } else {
+      numEl.maxLength = 20;
+      numEl.placeholder = "Enter " + kycType + " Number";
+    }
+    const clean = String(numEl.value || "").trim();
+    if (l4El) l4El.value = clean.length >= 4 ? clean.slice(-4) : clean;
+  }
+
+  function onEnrollAccNoInput(prefix) {
+    const accEl = document.getElementById(prefix + "_bank_acc");
+    const l4El = document.getElementById(prefix + "_bank_acc_last4");
+    if (!accEl) return;
+    sanitizeDigits(accEl, 20);
+    const val = accEl.value;
+    if (l4El) l4El.value = val.length >= 4 ? val.slice(-4) : val;
+  }
+
+  function toggleEnrollPermAddress(prefix) {
+    const same = Boolean(document.getElementById(prefix + "_perm_same")?.checked);
+    const wrap = document.getElementById(prefix + "_perm_addr_wrap");
+    if (wrap) wrap.classList.toggle("hidden", same);
+  }
+
+  function captureEnrollGPS(prefix) {
+    if (!navigator.geolocation) {
+      return toast("Is browser me Geolocation supported nahi hai — Lat/Lng manually enter kar sakte hain.", "error");
+    }
+    toast("Live GPS coordinates capture ho rahe hain...", "info");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const latEl = document.getElementById(prefix + "_lat");
+        const lngEl = document.getElementById(prefix + "_lng");
+        const accEl = document.getElementById(prefix + "_gps_acc");
+        const capEl = document.getElementById(prefix + "_captured_at");
+        if (latEl) latEl.value = pos.coords.latitude.toFixed(7);
+        if (lngEl) lngEl.value = pos.coords.longitude.toFixed(7);
+        if (accEl) accEl.value = String(Number(pos.coords.accuracy || 0).toFixed(2));
+        if (capEl) capEl.value = new Date().toISOString();
+        toast("Live GPS captured successfully!", "success");
+      },
+      (err) => toast("GPS error: " + err.message, "error"),
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  }
+
+  function buildFullEnrollmentFormHTML(prefix = "ne") {
+    const nextId = getNextClientCode();
+    const stateOpts = INDIAN_STATES_LIST.map(st =>
+      `<option value="${esc(st)}" ${st === 'Uttar Pradesh' ? 'selected' : ''}>${esc(st)}</option>`
+    ).join("");
+    const brOpts = `<option value="">--SELECT--</option>` + DB.branches.map(b =>
+      `<option value="${esc(b.branch_name)}">${esc(b.branch_code ? b.branch_code + ' - ' + b.branch_name : b.branch_name)}</option>`
+    ).join("");
+    const empOpts = `<option value="">--SELECT--</option>` + DB.staff.filter(s => (s.status || "active").toLowerCase() !== "inactive").map(s => {
+      const code = s.staff_code || ("STF-" + s.id);
+      return `<option value="${esc(code + ' - ' + s.full_name)}">${esc(code)} - ${esc(s.full_name)} (${esc(s.role || 'Staff')})</option>`;
+    }).join("");
+
+    return `
+      <div style="background:#EFF6FF;border:1px solid #BAE6FD;border-radius:8px;padding:9px 12px;margin-bottom:14px;font-size:12px;color:#0B3B75;">
         <i class="fa-solid fa-circle-info" style="color:var(--primary);"></i>
-        <b>Note:</b> Enrollment me sirf basic details bharein. Client + Husband Combo Photo, Aadhaar Front/Back aur anya documents <b>KYC Upload &amp; Verify</b> ke samay upload honge.
-      </div>
-      <div class="form-grid">
-        <div class="form-group"><label>Member Code *</label><input id="f_mcode" class="input" value="${genCode('MEM')}"></div>
-        <div class="form-group"><label>Full Name *</label><input id="f_mname" class="input" placeholder="Applicant Full Name"></div>
-        <div class="form-group"><label>Gender *</label><select id="f_mgender" class="input" onchange="toggleMaykaFields('f_mgender','f_mayka_box')"><option value="Female" selected>Female</option><option value="Male">Male</option><option value="Other">Other</option></select></div>
-        <div class="form-group"><label>Husband / Father Name</label><input id="f_mguard" class="input" placeholder="Pati / Pita ka Naam"></div>
-        <div class="form-group"><label>Mobile Number (10 Digits) *</label><input id="f_mphone" class="input" maxlength="10" inputmode="numeric" placeholder="10 ank ka mobile number" oninput="sanitizeDigits(this,10)"></div>
-        <div class="form-group"><label>Aadhaar No (12 Digits)</label><input id="f_maadh" class="input" maxlength="12" inputmode="numeric" placeholder="12 ank ka Aadhaar number" oninput="sanitizeDigits(this,12)"></div>
-        <div class="form-group"><label>PAN No</label><input id="f_mpan" class="input" maxlength="10" placeholder="ABCDE1234F"></div>
-        <div class="form-group"><label>Branch</label><select id="f_mbranch" class="input">${branchOptions()}</select></div>
-        <div class="form-group"><label>Center</label><select id="f_mcenter" class="input">${centerOptions()}</select></div>
-        <div class="form-group"><label>Group Name</label><input id="f_mgrp" class="input" placeholder="e.g. Pragati Group 1"></div>
-        <div class="form-group"><label>Enrollment Fee (₹)</label><input type="number" id="f_mfee" class="input" value="250"></div>
-        <div class="form-group"><label>Bank A/C &amp; IFSC</label><input id="f_mbank" class="input" placeholder="Bank / Account No / IFSC"></div>
-        <div class="form-group full"><label>Present Address (Sasural / Vartman Pata)</label><input id="f_maddr" class="input" placeholder="Village, Post, District"></div>
+        <b>Mandatory Enrollment Form:</b> Neeche diye gaye sabhi <span class="bm-req">*</span> marked fields bharna anivarya hai. Client ID (<b>${esc(nextId)}</b>) automatic serial se generate hua hai. Photo aur documents <b>KYC Upload &amp; Verify</b> me upload honge.
       </div>
 
-      <!-- FEMALE CLIENT MAYKA VIVRAN -->
-      <div id="f_mayka_box" style="margin-top:12px;background:#FDF2F8;border:1.5px solid #FBCFE8;border-radius:10px;padding:12px;">
+      <!-- 1. SYSTEM, ASSIGNMENT & STATUS -->
+      <div style="font-size:12px;font-weight:800;color:#003B7A;text-transform:uppercase;border-bottom:1.5px solid #BAE6FD;padding-bottom:4px;margin-bottom:10px;">
+        1. Customer ID &amp; Branch / Center Assignment
+      </div>
+      <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:14px;">
+        <div class="form-group">
+          <label>Customer No / Client ID <span style="color:var(--success);">(Auto)</span></label>
+          <input id="${prefix}_code" class="input bm-readonly" value="${esc(nextId)}" readonly />
+        </div>
+        <div class="form-group">
+          <label>Status <span class="bm-req">*</span></label>
+          <select id="${prefix}_status" class="input">
+            <option value="approved">approved</option>
+            <option value="pending" selected>pending</option>
+            <option value="active">active</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Enrollment Fee (₹) <span class="bm-req">*</span></label>
+          <input type="number" id="${prefix}_fee" class="input" value="250" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Branch <span class="bm-req">*</span></label>
+          <select id="${prefix}_branch" class="input" onchange="onEnrollBranchChange('${prefix}')">${brOpts}</select>
+        </div>
+        <div class="form-group">
+          <label>Center No / Center <span class="bm-req">*</span></label>
+          <select id="${prefix}_center" class="input"><option value="">--SELECT--</option></select>
+        </div>
+        <div class="form-group">
+          <label>Group No / Group Name <span class="bm-req">*</span></label>
+          <input id="${prefix}_group" class="input" placeholder="e.g. G1" />
+        </div>
+        <div class="form-group">
+          <label>Employee / Field Officer <span class="bm-req">*</span></label>
+          <select id="${prefix}_employee" class="input">${empOpts}</select>
+        </div>
+      </div>
+
+      <!-- 2. PERSONAL & HOUSEHOLD INFORMATION -->
+      <div style="font-size:12px;font-weight:800;color:#003B7A;text-transform:uppercase;border-bottom:1.5px solid #BAE6FD;padding-bottom:4px;margin-bottom:10px;">
+        2. Personal &amp; Household Information
+      </div>
+      <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:14px;">
+        <div class="form-group">
+          <label>Name (Applicant Full Name) <span class="bm-req">*</span></label>
+          <input id="${prefix}_name" class="input" placeholder="Full Name" />
+        </div>
+        <div class="form-group">
+          <label>Gender <span class="bm-req">*</span></label>
+          <select id="${prefix}_gender" class="input" onchange="toggleMaykaFields('${prefix}_gender','${prefix}_mayka_box','${prefix}_rel_lbl')">
+            <option value="">--SELECT--</option>
+            <option value="Female">Female (W/O)</option>
+            <option value="Male">Male (S/O)</option>
+            <option value="Other">Other (C/O)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="${prefix}_rel_lbl">Relative Name (Husband / Father) <span class="bm-req">*</span></label>
+          <input id="${prefix}_relative" class="input" placeholder="Relative Name" />
+        </div>
+        <div class="form-group">
+          <label>DOB (Date of Birth) <span class="bm-req">*</span></label>
+          <input type="date" id="${prefix}_dob" class="input" />
+        </div>
+        <div class="form-group">
+          <label>Marital Status <span class="bm-req">*</span></label>
+          <select id="${prefix}_marital" class="input">
+            <option value="">--SELECT--</option>
+            <option value="Married">Married</option>
+            <option value="Unmarried">Unmarried</option>
+            <option value="Widowed">Widowed</option>
+            <option value="Divorced">Divorced</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Mobile (10 Digits) <span class="bm-req">*</span></label>
+          <input id="${prefix}_mobile" class="input" maxlength="10" inputmode="numeric" placeholder="10-digit mobile" oninput="sanitizeDigits(this,10)" />
+        </div>
+        <div class="form-group">
+          <label>Occupation <span class="bm-req">*</span></label>
+          <input id="${prefix}_occupation" class="input" placeholder="e.g. Labour, Kirana, Farming, Tailoring" />
+        </div>
+        <div class="form-group">
+          <label>Education <span class="bm-req">*</span></label>
+          <select id="${prefix}_education" class="input">
+            <option value="">--SELECT--</option>
+            <option value="Illiterate">Illiterate</option>
+            <option value="Primary">Primary</option>
+            <option value="Middle">Middle</option>
+            <option value="High School">High School</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Graduate">Graduate</option>
+            <option value="Post Graduate">Post Graduate</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Monthly Income (₹) <span class="bm-req">*</span></label>
+          <input type="number" id="${prefix}_income" class="input" min="0" placeholder="e.g. 15000" />
+        </div>
+        <div class="form-group">
+          <label>Family Members <span class="bm-req">*</span></label>
+          <input type="number" id="${prefix}_fam_mem" class="input" min="1" placeholder="e.g. 4" />
+        </div>
+        <div class="form-group">
+          <label>Earning Members <span class="bm-req">*</span></label>
+          <input type="number" id="${prefix}_earn_mem" class="input" min="0" placeholder="e.g. 1" />
+        </div>
+      </div>
+
+      <!-- FEMALE CLIENT MAYKA VIVRAN (SHOWN WHEN FEMALE SELECTED) -->
+      <div id="${prefix}_mayka_box" class="hidden" style="margin-bottom:14px;background:#FDF2F8;border:1.5px solid #FBCFE8;border-radius:10px;padding:12px;">
         <div style="font-size:12px;font-weight:800;color:#9D174D;margin-bottom:8px;text-transform:uppercase;">
           <i class="fa-solid fa-house-user"></i> Mayke ka Vivran (Female Client — Parental Home Details)
         </div>
         <div class="form-grid">
-          <div class="form-group"><label>Mayka Pita ka Naam (Father's Name)</label><input id="f_mayka_father" class="input" placeholder="Pita ka naam"></div>
-          <div class="form-group"><label>Mayka Mata ka Naam (Mother's Name)</label><input id="f_mayka_mother" class="input" placeholder="Mata ka naam"></div>
-          <div class="form-group"><label>Mata-Pita ka Mobile No (10 Digits)</label><input id="f_mayka_phone" class="input" maxlength="10" inputmode="numeric" placeholder="10 ank ka mobile number" oninput="sanitizeDigits(this,10)"></div>
-          <div class="form-group"><label>Mayke ka Pata (Parental Address)</label><input id="f_mayka_addr" class="input" placeholder="Mayke ka poora pata (Gaon, Post, Zila)"></div>
+          <div class="form-group"><label>Mayka Pita ka Naam</label><input id="${prefix}_mayka_father" class="input" placeholder="Pita ka naam" /></div>
+          <div class="form-group"><label>Mayka Mata ka Naam</label><input id="${prefix}_mayka_mother" class="input" placeholder="Mata ka naam" /></div>
+          <div class="form-group"><label>Mata-Pita ka Mobile (10 Digits)</label><input id="${prefix}_mayka_phone" class="input" maxlength="10" inputmode="numeric" placeholder="10-digit mobile" oninput="sanitizeDigits(this,10)" /></div>
+          <div class="form-group"><label>Mayke ka Pata</label><input id="${prefix}_mayka_addr" class="input" placeholder="Mayke ka poora pata" /></div>
         </div>
       </div>
-    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveMember()">Enroll Client</button>`);
+
+      <!-- 3. ADDRESS DETAILS -->
+      <div style="font-size:12px;font-weight:800;color:#003B7A;text-transform:uppercase;border-bottom:1.5px solid #BAE6FD;padding-bottom:4px;margin-bottom:10px;">
+        3. Present &amp; Permanent Address Details
+      </div>
+      <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:10px;">
+        <div class="form-group"><label>House No <span class="bm-req">*</span></label><input id="${prefix}_house_no" class="input" placeholder="e.g. 5" /></div>
+        <div class="form-group"><label>Landmark <span class="bm-req">*</span></label><input id="${prefix}_landmark" class="input" placeholder="Near Temple / School" /></div>
+        <div class="form-group"><label>Village <span class="bm-req">*</span></label><input id="${prefix}_village" class="input" placeholder="Village / Mohalla" /></div>
+        <div class="form-group"><label>Ward <span class="bm-req">*</span></label><input id="${prefix}_ward" class="input" placeholder="e.g. D6" /></div>
+        <div class="form-group"><label>Gram Panchayat <span class="bm-req">*</span></label><input id="${prefix}_gp" class="input" placeholder="Gram Panchayat" /></div>
+        <div class="form-group"><label>Block <span class="bm-req">*</span></label><input id="${prefix}_block" class="input" placeholder="Block Name" /></div>
+        <div class="form-group"><label>Post Office <span class="bm-req">*</span></label><input id="${prefix}_po" class="input" placeholder="Post Office" /></div>
+        <div class="form-group"><label>District <span class="bm-req">*</span></label><input id="${prefix}_district" class="input" placeholder="District" /></div>
+        <div class="form-group"><label>State <span class="bm-req">*</span></label><select id="${prefix}_state" class="input">${stateOpts}</select></div>
+        <div class="form-group"><label>PIN Code (6 Digits) <span class="bm-req">*</span></label><input id="${prefix}_pin" class="input" maxlength="6" inputmode="numeric" placeholder="6-digit PIN" oninput="sanitizeDigits(this,6)" /></div>
+        <div class="form-group" style="grid-column:span 2;display:flex;align-items:center;padding-top:18px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;font-size:12.5px;color:#0F233A;">
+            <input type="checkbox" id="${prefix}_perm_same" checked onchange="toggleEnrollPermAddress('${prefix}')" style="width:16px;height:16px;accent-color:#0078D4;" />
+            Permanent Address same as Present Address (Perm same as present = true)
+          </label>
+        </div>
+      </div>
+      <div id="${prefix}_perm_addr_wrap" class="form-group hidden" style="margin-bottom:14px;">
+        <label>Permanent Address <span class="bm-req">*</span></label>
+        <input id="${prefix}_perm_addr" class="input" placeholder="Enter Full Permanent Address (House, Village, Post, District, State, PIN)" />
+      </div>
+
+      <!-- 4. KYC & NOMINEE DETAILS -->
+      <div style="font-size:12px;font-weight:800;color:#003B7A;text-transform:uppercase;border-bottom:1.5px solid #BAE6FD;padding-bottom:4px;margin:14px 0 10px 0;">
+        4. KYC &amp; Nominee Details
+      </div>
+      <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:14px;">
+        <div class="form-group">
+          <label>KYC Type <span class="bm-req">*</span></label>
+          <select id="${prefix}_kyc_type" class="input" onchange="onEnrollKycChange('${prefix}')">
+            <option value="">--SELECT--</option>
+            <option value="Aadhaar">Aadhaar</option>
+            <option value="Voter ID">Voter ID</option>
+            <option value="PAN">PAN</option>
+            <option value="Driving License">Driving License</option>
+            <option value="Ration Card">Ration Card</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>KYC Number <span class="bm-req">*</span></label>
+          <input id="${prefix}_kyc_no" class="input" placeholder="Enter KYC Number" oninput="onEnrollKycChange('${prefix}')" />
+        </div>
+        <div class="form-group">
+          <label>KYC Last 4 <span style="color:var(--success);">(Auto)</span></label>
+          <input id="${prefix}_kyc_last4" class="input bm-readonly" placeholder="Auto Last 4" readonly />
+        </div>
+        <div class="form-group">
+          <label>Nominee Name <span class="bm-req">*</span></label>
+          <input id="${prefix}_nom_name" class="input" placeholder="Nominee Full Name" />
+        </div>
+        <div class="form-group">
+          <label>Nominee Mobile (10 Digits) <span class="bm-req">*</span></label>
+          <input id="${prefix}_nom_mobile" class="input" maxlength="10" inputmode="numeric" placeholder="10-digit nominee mobile" oninput="sanitizeDigits(this,10)" />
+        </div>
+        <div class="form-group">
+          <label>PAN No (Optional)</label>
+          <input id="${prefix}_pan" class="input" maxlength="10" placeholder="ABCDE1234F" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10)" />
+        </div>
+      </div>
+
+      <!-- 5. BANK DETAILS -->
+      <div style="font-size:12px;font-weight:800;color:#003B7A;text-transform:uppercase;border-bottom:1.5px solid #BAE6FD;padding-bottom:4px;margin-bottom:10px;">
+        5. Bank Account Details
+      </div>
+      <div class="form-grid" style="grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:14px;">
+        <div class="form-group"><label>Bank Name <span class="bm-req">*</span></label><input id="${prefix}_bank_name" class="input" placeholder="e.g. SBI / BOB / PNB" /></div>
+        <div class="form-group"><label>Bank Branch <span class="bm-req">*</span></label><input id="${prefix}_bank_branch" class="input" placeholder="Branch Name" /></div>
+        <div class="form-group"><label>Bank Account Holder <span class="bm-req">*</span></label><input id="${prefix}_bank_holder" class="input" placeholder="Account Holder Name" /></div>
+        <div class="form-group"><label>Bank IFSC <span class="bm-req">*</span></label><input id="${prefix}_bank_ifsc" class="input" maxlength="11" placeholder="e.g. SBIN0015131" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,11)" /></div>
+        <div class="form-group">
+          <label>Bank Account Type <span class="bm-req">*</span></label>
+          <select id="${prefix}_bank_type" class="input">
+            <option value="">--SELECT--</option>
+            <option value="Savings">Savings</option>
+            <option value="Current">Current</option>
+            <option value="Jan Dhan">Jan Dhan</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Bank Account Number <span class="bm-req">*</span></label><input id="${prefix}_bank_acc" class="input" inputmode="numeric" placeholder="Full Account Number" oninput="onEnrollAccNoInput('${prefix}')" /></div>
+        <div class="form-group"><label>Bank Acc Last 4 <span style="color:var(--success);">(Auto)</span></label><input id="${prefix}_bank_acc_last4" class="input bm-readonly" placeholder="Auto Last 4" readonly /></div>
+      </div>
+
+      <!-- 6. GPS LOCATION & CONSENT -->
+      <div style="font-size:12px;font-weight:800;color:#003B7A;text-transform:uppercase;border-bottom:1.5px solid #BAE6FD;padding-bottom:4px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span>6. Geo-Location (GPS) &amp; Customer Consent</span>
+        <button type="button" class="btn btn-success btn-sm" onclick="captureEnrollGPS('${prefix}')"><i class="fa-solid fa-location-crosshairs"></i> Capture Live GPS</button>
+      </div>
+      <div class="form-grid" style="grid-template-columns:repeat(4, 1fr);gap:10px;margin-bottom:12px;">
+        <div class="form-group"><label>Lat (Latitude) <span class="bm-req">*</span></label><input id="${prefix}_lat" class="input" placeholder="e.g. 26.9134787" /></div>
+        <div class="form-group"><label>Lng (Longitude) <span class="bm-req">*</span></label><input id="${prefix}_lng" class="input" placeholder="e.g. 80.9637488" /></div>
+        <div class="form-group"><label>GPS Accuracy (m) <span class="bm-req">*</span></label><input id="${prefix}_gps_acc" class="input" placeholder="e.g. 20.5" /></div>
+        <div class="form-group"><label>Captured At <span class="bm-req">*</span></label><input id="${prefix}_captured_at" class="input bm-readonly" value="${new Date().toISOString()}" readonly /></div>
+      </div>
+
+      <div style="background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:8px;padding:11px 13px;">
+        <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;font-size:12px;color:#14532D;font-weight:600;margin:0;">
+          <input type="checkbox" id="${prefix}_consent" style="width:17px;height:17px;margin-top:1px;accent-color:#16A34A;" />
+          <span><b>Customer Consent <span class="bm-req">*</span>:</b> Main pramanit karta/karti hoon ki upar di gayi sabhi jankari poori tarah satya hai aur main credit bureau check, KYC verification aur loan rules ke liye apni sahmati deta/deti hoon.</span>
+        </label>
+      </div>`;
   }
 
-  async function saveMember() {
-    const code = document.getElementById("f_mcode").value.trim() || genCode("MEM");
-    const fullName = document.getElementById("f_mname").value.trim();
-    const gender = document.getElementById("f_mgender")?.value || "Female";
-    const phone = document.getElementById("f_mphone").value.trim();
-    const aadhaar = document.getElementById("f_maadh").value.trim();
-    const maykaFather = (document.getElementById("f_mayka_father")?.value || "").trim();
-    const maykaMother = (document.getElementById("f_mayka_mother")?.value || "").trim();
-    const maykaPhone = (document.getElementById("f_mayka_phone")?.value || "").trim();
-    const maykaAddr = (document.getElementById("f_mayka_addr")?.value || "").trim();
+  function renderNewEnrollment(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="erp-blue-banner">
+          <span><i class="fa-solid fa-user-plus" style="margin-right:7px;"></i> NEW CLIENT ENROLLMENT FORM</span>
+          <span style="font-size:11.5px;background:rgba(255,255,255,0.2);padding:3px 10px;border-radius:999px;">Auto Client ID: ${esc(getNextClientCode())}</span>
+        </div>
+        <div class="box-body">
+          ${buildFullEnrollmentFormHTML("ne")}
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+            <button type="button" class="btn btn-outline" onclick="renderNewEnrollment(document.getElementById('mainView'))"><i class="fa-solid fa-rotate-left"></i> Reset Form</button>
+            <button type="button" class="btn btn-primary" onclick="saveFullEnrollmentForm('ne', false)"><i class="fa-solid fa-floppy-disk"></i> Submit &amp; Enroll Client</button>
+          </div>
+        </div>
+      </div>`;
+  }
 
-    if (!fullName) return toast("Client Name required.", "error");
-    if (!validateMobile10(phone, "Client Mobile Number", true)) return;
-    if (!validateAadhaar12(aadhaar, "Aadhaar Number", false)) return;
-    if (gender === "Female" && !validateMobile10(maykaPhone, "Mayka Mata-Pita Mobile Number", false)) return;
+  function openMemberModal() {
+    openModal(
+      "New Client Enrollment Form (All Fields Mandatory)",
+      buildFullEnrollmentFormHTML("fm"),
+      `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveFullEnrollmentForm('fm', true)"><i class="fa-solid fa-floppy-disk"></i> Submit &amp; Enroll Client</button>`,
+      true
+    );
+  }
 
+  async function saveFullEnrollmentForm(prefix = "ne", inModal = false) {
+    const val = (id) => (document.getElementById(prefix + "_" + id)?.value || "").trim();
+    const code = val("code") || getNextClientCode();
+    const enrollStatus = val("status") || "pending";
+    const fee = Number(val("fee") || 250);
+    const branch = val("branch");
+    const centerSel = document.getElementById(prefix + "_center");
+    const center = val("center");
+    const centerNo = centerSel?.options[centerSel.selectedIndex]?.dataset?.code || center;
+    const group = val("group");
+    const employee = val("employee");
+
+    const name = val("name");
+    const gender = val("gender");
+    const relativeName = val("relative");
+    const dob = val("dob");
+    const marital = val("marital");
+    const mobile = val("mobile");
+    const occupation = val("occupation");
+    const education = val("education");
+    const monthlyIncome = val("income");
+    const familyMembers = val("fam_mem");
+    const earningMembers = val("earn_mem");
+
+    const maykaFather = val("mayka_father");
+    const maykaMother = val("mayka_mother");
+    const maykaPhone = val("mayka_phone");
+    const maykaAddr = val("mayka_addr");
+
+    const houseNo = val("house_no");
+    const landmark = val("landmark");
+    const village = val("village");
+    const ward = val("ward");
+    const gp = val("gp");
+    const block = val("block");
+    const po = val("po");
+    const district = val("district");
+    const state = val("state");
+    const pin = val("pin");
+    const permSame = Boolean(document.getElementById(prefix + "_perm_same")?.checked);
+    const permAddr = permSame ? "" : val("perm_addr");
+
+    const kycType = val("kyc_type");
+    const kycNo = val("kyc_no");
+    const kycLast4 = val("kyc_last4") || (kycNo.length >= 4 ? kycNo.slice(-4) : kycNo);
+    const panNo = val("pan") || (kycType === "PAN" ? kycNo : "");
+    const nomName = val("nom_name");
+    const nomMobile = val("nom_mobile");
+
+    const bankName = val("bank_name");
+    const bankBranch = val("bank_branch");
+    const bankHolder = val("bank_holder");
+    const bankIfsc = val("bank_ifsc").toUpperCase();
+    const bankType = val("bank_type");
+    const bankAcc = val("bank_acc");
+    const bankAccLast4 = val("bank_acc_last4") || (bankAcc.length >= 4 ? bankAcc.slice(-4) : bankAcc);
+
+    const lat = val("lat");
+    const lng = val("lng");
+    const gpsAcc = val("gps_acc");
+    const capturedAt = val("captured_at") || new Date().toISOString();
+    const consent = Boolean(document.getElementById(prefix + "_consent")?.checked);
+
+    // STRICT MANDATORY VALIDATIONS FOR EVERY PDF FIELD
+    const requiredFields = [
+      [branch, "Branch"],
+      [center, "Center No / Center"],
+      [group, "Group No / Group Name"],
+      [employee, "Employee / Field Officer"],
+      [name, "Applicant Name"],
+      [gender, "Gender"],
+      [relativeName, "Relative Name"],
+      [dob, "Date of Birth (DOB)"],
+      [marital, "Marital Status"],
+      [mobile, "Mobile Number"],
+      [occupation, "Occupation"],
+      [education, "Education"],
+      [monthlyIncome, "Monthly Income"],
+      [familyMembers, "Family Members"],
+      [earningMembers, "Earning Members"],
+      [houseNo, "House No"],
+      [landmark, "Landmark"],
+      [village, "Village"],
+      [ward, "Ward"],
+      [gp, "Gram Panchayat"],
+      [block, "Block"],
+      [po, "Post Office"],
+      [district, "District"],
+      [state, "State"],
+      [pin, "PIN Code"],
+      [kycType, "KYC Type"],
+      [kycNo, "KYC Number"],
+      [nomName, "Nominee Name"],
+      [nomMobile, "Nominee Mobile"],
+      [bankName, "Bank Name"],
+      [bankBranch, "Bank Branch"],
+      [bankHolder, "Bank Account Holder"],
+      [bankIfsc, "Bank IFSC"],
+      [bankType, "Bank Account Type"],
+      [bankAcc, "Bank Account Number"],
+      [lat, "GPS Latitude (Click 'Capture Live GPS')"],
+      [lng, "GPS Longitude (Click 'Capture Live GPS')"],
+      [gpsAcc, "GPS Accuracy (m)"]
+    ];
+
+    for (const [fVal, fLbl] of requiredFields) {
+      if (!fVal) return toast(`Mandatory field khali hai: ${fLbl}`, "error");
+    }
+    if (!permSame && !permAddr) return toast("Mandatory field khali hai: Permanent Address", "error");
+    if (!validateMobile10(mobile, "Applicant Mobile Number", true)) return;
+    if (!validateMobile10(nomMobile, "Nominee Mobile Number", true)) return;
+    if (pin.length !== 6) return toast("PIN Code 6 digits ka hona chahiye.", "error");
+    if (kycType === "Aadhaar" && !validateAadhaar12(kycNo, "Aadhaar Number", true)) return;
+    if (gender === "Female" && !validateMobile10(maykaPhone, "Mayka Mata-Pita Mobile", false)) return;
+    if (bankIfsc.length !== 11) return toast("Bank IFSC 11 characters ka hona chahiye (e.g. SBIN0015131).", "error");
+    if (!consent) return toast("Customer Consent checkbox tick karna mandatory hai.", "error");
+
+    const fullAddr = [
+      "H.No. " + houseNo, landmark, "Vill. " + village, "Ward " + ward,
+      "GP " + gp, "Block " + block, "PO " + po, "Dist. " + district,
+      state + " - " + pin
+    ].filter(Boolean).join(", ");
+
+    const nowIso = new Date().toISOString();
     const p = {
       member_code: code,
-      full_name: fullName,
-      guardian_name: document.getElementById("f_mguard").value.trim(),
-      phone,
-      aadhaar_no: aadhaar,
-      pan_no: document.getElementById("f_mpan").value.trim().toUpperCase(),
-      branch_name: document.getElementById("f_mbranch").value,
-      center_name: document.getElementById("f_mcenter").value,
-      group_name: document.getElementById("f_mgrp").value.trim(),
-      enrollment_fee: Number(document.getElementById("f_mfee").value || 250),
-      bank_account: document.getElementById("f_mbank").value.trim(),
-      address: document.getElementById("f_maddr").value.trim(),
-      cic_status: "Pending", kyc_status: "Pending", status: "active"
+      full_name: name,
+      guardian_name: relativeName,
+      phone: mobile,
+      aadhaar_no: kycType === "Aadhaar" ? kycNo : kycNo,
+      pan_no: panNo.toUpperCase(),
+      branch_name: branch,
+      center_name: center,
+      group_name: group,
+      enrollment_fee: fee,
+      bank_account: `${bankName} / ${bankAcc} / ${bankIfsc}`,
+      address: fullAddr,
+      cic_status: "Pending",
+      kyc_status: enrollStatus === "approved" ? "Verified" : "Pending",
+      status: "active"
     };
 
-    if (await insertRow("members", p)) {
+    const inserted = await insertRow("members", p);
+    if (inserted) {
       saveMemberExtra(code, {
+        enroll_status: enrollStatus,
         gender,
+        dob,
+        marital_status: marital,
+        occupation,
+        business_activity: occupation,
+        education,
+        monthly_income: Number(monthlyIncome || 0),
+        annual_income: Number(monthlyIncome || 0) * 12,
+        family_members: Number(familyMembers || 1),
+        earning_members: Number(earningMembers || 0),
+        house_no: houseNo,
+        landmark,
+        village,
+        ward_no: ward,
+        gram_panchayat: gp,
+        block,
+        post_office: po,
+        district,
+        state,
+        pin_code: pin,
+        perm_same: permSame ? "Yes (True)" : "No (False)",
+        perm_address: permSame ? fullAddr : permAddr,
+        kyc_type: kycType,
+        kyc_number: kycNo,
+        kyc_last4: kycLast4,
+        nominee_name: nomName,
+        nominee_mobile: nomMobile,
+        bank_name: bankName,
+        bank_branch: bankBranch,
+        acc_holder: bankHolder,
+        ifsc_code: bankIfsc,
+        bank_acc_type: bankType,
+        acc_number: bankAcc,
+        bank_acc_last4: bankAccLast4,
+        gps_lat: lat,
+        gps_lng: lng,
+        gps_acc: gpsAcc,
+        gps_time: capturedAt,
+        consent: true,
+        center_no: centerNo,
+        employee_code: employee,
         mayka_father_name: gender === "Female" ? maykaFather : "",
         mayka_mother_name: gender === "Female" ? maykaMother : "",
         mayka_parent_phone: gender === "Female" ? maykaPhone : "",
-        mayka_address: gender === "Female" ? maykaAddr : ""
+        mayka_address: gender === "Female" ? maykaAddr : "",
+        created_utc: nowIso.replace("T", " ").slice(0, 19),
+        updated_utc: nowIso.replace("T", " ").slice(0, 19)
       });
-      closeModal();
+      toast(`Client "${name}" (${code}) successfully enrolled!`, "success");
+      if (inModal) closeModal();
+      else renderNewEnrollment(document.getElementById("mainView"));
     }
+  }
+
+  async function saveMember() {
+    return saveFullEnrollmentForm("fm", true);
   }
 
   function renderMemberReport(root, title) {
@@ -3686,7 +4330,8 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
                 <label>Branch Name</label>
                 <div style="display:flex;gap:4px;">
                   <select id="nlc_br" class="input" onchange="filterNonLoanClients()">
-                    <option value="ALL">ALL</option>
+                    <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                     ${branchOptions()}
                   </select>
                   <button class="btn btn-outline" onclick="document.getElementById('nlc_q_wrap').classList.toggle('hidden')" title="Search client"><i class="fa-solid fa-magnifying-glass"></i></button>
@@ -3719,7 +4364,8 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
                 <label>Branch Name</label>
                 <div style="display:flex;gap:6px;">
                   <select id="susp_br" class="input" onchange="filterSuspendedClients()">
-                    <option value="ALL">ALL</option>
+                    <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                     ${branchOptions()}
                   </select>
                   <button class="btn" style="background:#2563EB;color:#fff;padding:8px 16px;" onclick="filterSuspendedClients()">Find</button>
@@ -3761,7 +4407,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
               <tr>
                 <td>${i + 1}</td>
                 <td><b>${esc(m.member_code)}</b></td>
-                <td><b>${esc(m.full_name)}</b>${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</td>
+                <td><b>${esc(m.full_name)}</b>${m.guardian_name ? ' ' + getClientRelationPrefix(m) + ' ' + esc(m.guardian_name) : ''}</td>
                 <td>${esc(m.address || '-')}</td>
                 <td>${esc(m.phone || '-')}</td>
                 <td>${esc(m.branch_name)} / ${esc(m.center_name)}</td>
@@ -3801,7 +4447,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           </thead>
           <tbody>
             ${rows.map((m, i) => {
-              const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+              const fullLabel = formatClientRelName(m);
               return `<tr style="border-bottom:1px solid #FCA5A5;">
                 <td>${i + 1}</td>
                 <td>${esc(m.member_code)}</td>
@@ -3837,6 +4483,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="cgrt_br" class="input" onchange="filterClientGrtView()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -3883,7 +4530,8 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     const tryPush = (item) => {
       const k = norm(item.full_name);
       if (!k || seen.has(k) || grtPassed.has(k)) return; // SIRF PENDING GRT HI DIKHE
-      if (br !== "ALL" && item.branch_name && item.branch_name !== br) return;
+      if (br === "__SELECT__" && !q) return;
+      if (br !== "ALL" && br !== "__SELECT__" && item.branch_name && item.branch_name !== br) return;
       if (q && !`${item.full_name} ${item.guardian_name || ""} ${item.aadhaar_no || ""} ${item.member_code || ""} ${item.phone || ""} ${item.center_name || ""} ${item.group_name || ""}`.toLowerCase().includes(q)) return;
       seen.add(k);
       out.push(item);
@@ -3956,7 +4604,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
             <tr>
               <td>${i + 1}</td>
               <td><b>${esc(m.member_code)}</b></td>
-              <td><b>${esc(m.full_name)}</b>${m.guardian_name ? '<br><small>W/O ' + esc(m.guardian_name) + '</small>' : ''}</td>
+              <td><b>${esc(m.full_name)}</b>${m.guardian_name ? '<br><small>' + getClientRelationPrefix(m) + ' ' + esc(m.guardian_name) + '</small>' : ''}</td>
               <td>${esc(m.branch_name || '-')} / ${esc(m.center_name || '-')}</td>
               <td>${esc(m.group_name || '-')}</td>
               <td>${esc(m.phone || '-')}</td>
@@ -4271,7 +4919,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
                 ${rows.map(m => {
                   const ext = getMemberExtra(m.member_code || m.full_name);
                   const dtDisp = (m.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
-                  const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+                  const fullLabel = formatClientRelName(m);
                   const procStage = getMemberKycProcess(m);
                   const procCls = procStage.toLowerCase();
                   const cbTxt = m.cic_score ? `${m.cic_score}${m.cic_status ? ' (' + m.cic_status + ')' : ''}` : (ext.cb_status || "");
@@ -4320,11 +4968,14 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   }
 
   function renderDocPreviewHTML(dataUrl, label) {
-    if (!dataUrl) return `<span style="color:var(--muted);">No file uploaded</span>`;
+    if (!dataUrl) return `<span style="color:var(--muted);">No file uploaded (Max 50 KB)</span>`;
+    const kb = formatKB(getDataUrlBytes(dataUrl));
+    const over = getDataUrlBytes(dataUrl) > MAX_DOC_BYTES;
+    const sizeBadge = `<div style="margin-top:4px;font-size:11px;font-weight:700;color:${over ? 'var(--danger)' : 'var(--success)'};">${over ? '⚠ ' + kb + ' KB (Will auto-resize ≤50 KB on save)' : '✓ ' + kb + ' KB (Within 50 KB limit)'}</div>`;
     if (dataUrl.startsWith("data:image")) {
-      return `<img src="${dataUrl}" class="doc-preview-img"><a href="${dataUrl}" download="${esc(label)}.jpg" class="btn btn-outline btn-sm" style="margin-top:5px;">Download ${esc(label)}</a>`;
+      return `<img src="${dataUrl}" class="doc-preview-img">${sizeBadge}<a href="${dataUrl}" download="${esc(label)}.jpg" class="btn btn-outline btn-sm" style="margin-top:5px;">Download ${esc(label)}</a>`;
     }
-    return `<a href="${dataUrl}" download="${esc(label)}.pdf" class="btn btn-primary btn-sm" style="margin-top:4px;"><i class="fa-solid fa-file-pdf"></i> View / Download ${esc(label)}</a>`;
+    return `${sizeBadge}<a href="${dataUrl}" download="${esc(label)}.pdf" class="btn btn-primary btn-sm" style="margin-top:4px;"><i class="fa-solid fa-file-pdf"></i> View / Download ${esc(label)}</a>`;
   }
 
   // STEP-BY-STEP KYC UPLOAD & VERIFY WIZARD (STEP 1 -> STEP 2 -> STEP 3)
@@ -4398,6 +5049,10 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       <!-- STEP 2: UPLOAD COMBO PHOTO, AADHAAR FRONT/BACK & OTHER DOC -->
       <div id="kycStepPane2" class="hidden">
         <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;">STEP 2 — UPLOAD COMBO PHOTO &amp; KYC DOCUMENTS (FILE YA LIVE CAMERA)</div>
+        <div style="background:#F0FDF4;border:1px solid #86EFAC;border-radius:8px;padding:8px 11px;margin-bottom:10px;font-size:11.5px;color:#166534;font-weight:600;">
+          <i class="fa-solid fa-compress" style="color:#16A34A;margin-right:5px;"></i>
+          <b>50 KB Auto-Resize &amp; Strict Limit Active:</b> Koi bhi Photo/Image (file ya camera) apne aap <b>≤ 50 KB</b> me resize ho jayegi. <b>50 KB se upar</b> koi bhi photo ya PDF document upload nahi hoga.
+        </div>
 
         <div class="form-grid">
           <div class="form-group" style="background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:9px;">
@@ -4518,11 +5173,40 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
       if (chosenProcess === "CB_APPROVED" || chosenProcess === "APPROVED") kPayload.cic_status = "Clear";
     }
 
-    const _kph = document.getElementById("k_photo_val").value;
-    const _kaf = document.getElementById("k_aadh_front_val").value;
-    const _kab = document.getElementById("k_aadh_back_val").value;
-    const _kod = document.getElementById("k_other_doc_val").value;
+    let _kph = document.getElementById("k_photo_val").value;
+    let _kaf = document.getElementById("k_aadh_front_val").value;
+    let _kab = document.getElementById("k_aadh_back_val").value;
+    let _kod = document.getElementById("k_other_doc_val").value;
     const _kon = document.getElementById("k_other_name").value.trim();
+
+    // STRICT 50 KB FINAL GUARD BEFORE CLOUD UPLOAD
+    const docChecks = [
+      { key: "photo", label: "Combo Photo", val: _kph, isPhoto: true },
+      { key: "front", label: "ID Front Page", val: _kaf, isPhoto: false },
+      { key: "back",  label: "ID Back Page",  val: _kab, isPhoto: false },
+      { key: "other", label: _kon || "Other Document", val: _kod, isPhoto: false }
+    ];
+    for (const item of docChecks) {
+      if (!item.val) continue;
+      const curBytes = getDataUrlBytes(item.val);
+      if (curBytes > MAX_DOC_BYTES) {
+        if (item.val.startsWith("data:image/")) {
+          const r = await recompressDataUrlImageTo50KB(item.val, item.isPhoto);
+          if (!r.ok || r.bytes > MAX_DOC_BYTES) {
+            switchKycModalStep(2);
+            return toast(`Upload Blocked: ${item.label} 50 KB se upar hai aur compress nahi ho paya.`, "error");
+          }
+          item.val = r.dataUrl;
+        } else {
+          switchKycModalStep(2);
+          return toast(`Upload Blocked: ${item.label} (${formatKB(curBytes)} KB) 50 KB se upar hai! Kripya ≤ 50 KB file upload karein.`, "error");
+        }
+      }
+    }
+    _kph = docChecks[0].val;
+    _kaf = docChecks[1].val;
+    _kab = docChecks[2].val;
+    _kod = docChecks[3].val;
 
     if (_kph) kPayload.photo_data = _kph;
     if (_kaf) kPayload.aadhaar_doc = _kaf;
@@ -5542,6 +6226,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
             <div class="form-group" style="min-width:210px;">
               <label>Branch Name</label>
               <select id="pa_br" class="input" onchange="filterPendingApprovals()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL BRANCHES</option>
                 ${branchOptions()}
               </select>
@@ -5570,9 +6255,9 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
   function filterPendingApprovals() {
     const br = document.getElementById("pa_br")?.value || "ALL";
     const q = (document.getElementById("pa_q")?.value || "").trim().toLowerCase();
-    const pLoans = DB.loans.filter(l =>
+    const pLoans = (br === "__SELECT__" && !q) ? [] : DB.loans.filter(l =>
       l.status === "Pending Approval" &&
-      (br === "ALL" || l.branch_name === br) &&
+      (br === "ALL" || br === "__SELECT__" || l.branch_name === br) &&
       (!q || `${l.loan_no || ""} ${l.member_name || ""} ${l.center_name || ""}`.toLowerCase().includes(q))
     );
     const wrap = document.getElementById("pa_loans_wrap");
@@ -6006,7 +6691,7 @@ Portal: ${window.location.origin}`;
   }
 
   function renderAccounts(root) {
-    const selBr = window._dbBr || "ALL";
+    const selBr = window._dbBr || "__SELECT__";
     const defaultFrom = (new Date().getFullYear()) + "-01-01";
     const selFrom = window._dbFrom || defaultFrom;
     const selTo = window._dbTo || todayISO();
@@ -6025,7 +6710,8 @@ Portal: ${window.location.origin}`;
           <div class="vch-row" style="grid-template-columns:140px 1fr;">
             <label>Branch Name <span class="bm-req">*</span></label>
             <select id="db_br" class="input" onchange="window._dbBr=this.value;">
-              <option value="ALL" ${selBr==='ALL'?'selected':''}>ALL BRANCHES</option>
+              <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL" ${selBr==='ALL'?'selected':''}>ALL BRANCHES</option>
               ${DB.branches.map(b => `<option value="${esc(b.branch_name)}" ${selBr===b.branch_name?'selected':''}>${esc(b.branch_code ? b.branch_code + '-' + b.branch_name : b.branch_name)}</option>`).join("")}
             </select>
           </div>
@@ -6050,7 +6736,8 @@ Portal: ${window.location.origin}`;
   }
 
   function buildDayBookDoubleEntryRows() {
-    const br = document.getElementById("db_br")?.value || window._dbBr || "ALL";
+    const br = document.getElementById("db_br")?.value || window._dbBr || "__SELECT__";
+    if (!br || br === "__SELECT__") return [];
     const fromDt = document.getElementById("db_from")?.value || "";
     const toDt = document.getElementById("db_to")?.value || "";
     window._dbBr = br;
@@ -6237,7 +6924,7 @@ Portal: ${window.location.origin}`;
           <div class="box-title"><i class="fa-solid fa-file-invoice"></i> ${esc(title)} — DAILY COLLECTION REPORT</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="date" id="dcr_dt" class="input" style="width:150px;" value="${todayISO()}" onchange="renderDcrBody()">
-            <select id="dcr_br" class="input" style="width:180px;" onchange="renderDcrBody()"><option value="">ALL BRANCHES</option>${branchOptions()}</select>
+            <select id="dcr_br" class="input" style="width:180px;" onchange="renderDcrBody()"><option value="__SELECT__" selected>--SELECT--</option><option value="ALL">ALL BRANCHES</option>${branchOptions()}</select>
             <button class="btn btn-outline btn-sm" onclick="openDcrPrintModal()"><i class="fa-solid fa-print"></i> Print DCR</button>
             <button class="btn btn-primary btn-sm" onclick="submitDcrEntry()"><i class="fa-solid fa-paper-plane"></i> Send / Submit DCR</button>
           </div>
@@ -6248,9 +6935,13 @@ Portal: ${window.location.origin}`;
   }
   function renderDcrBody() {
     const dt = document.getElementById("dcr_dt")?.value || todayISO();
-    const br = document.getElementById("dcr_br")?.value || "";
-    const colls = DB.collections.filter(c => (!dt || c.collection_date === dt) && (!br || c.branch_name === br));
-    const disbs = DB.loans.filter(l => (!dt || l.disbursement_date === dt) && (!br || l.branch_name === br) && l.status !== "Rejected");
+    const br = document.getElementById("dcr_br")?.value || "__SELECT__";
+    if (!br || br === "__SELECT__") {
+      document.getElementById("dcrBodyWrap").innerHTML = `<div style="border:1px solid #CBD5E1;padding:12px 15px;border-radius:6px;font-size:12.5px;color:#475569;background:#F8FAFC;">Kripya pehle <b>Branch</b> select karein (ya <b>ALL BRANCHES</b> chunein) DCR Report dekhne ke liye.</div>`;
+      return;
+    }
+    const colls = DB.collections.filter(c => (!dt || c.collection_date === dt) && (br === "ALL" || c.branch_name === br));
+    const disbs = DB.loans.filter(l => (!dt || l.disbursement_date === dt) && (br === "ALL" || l.branch_name === br) && l.status !== "Rejected");
     const totColl = colls.reduce((s, c) => s + Number(c.amount_paid || 0), 0);
     const totDisb = disbs.reduce((s, l) => s + Number(l.principal_amount || 0), 0);
     const dcrLogs = DB.daily_activity.filter(a => a.activity_type === "DCR Report" || a.activity_type === "SEND DCR");
@@ -6378,6 +7069,7 @@ Portal: ${window.location.origin}`;
             <div class="form-group">
               <label>Branch name</label>
               <select id="stl_flt_br" class="input" onchange="filterTodayClosedLoans()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -6735,7 +7427,7 @@ Portal: ${window.location.origin}`;
                   <tr>
                     <td>${i + 1}</td>
                     <td><b>${esc(m.member_code)}</b></td>
-                    <td><b>${esc(m.full_name)}</b>${m.guardian_name ? '<br><small>W/O ' + esc(m.guardian_name) + '</small>' : ''}</td>
+                    <td><b>${esc(m.full_name)}</b>${m.guardian_name ? '<br><small>' + getClientRelationPrefix(m) + ' ' + esc(m.guardian_name) + '</small>' : ''}</td>
                     <td>${esc(m.branch_name || '-')} / ${esc(m.center_name || '-')}</td>
                     <td>${esc(m.phone || '-')}</td>
                     <td><span class="badge ${m.kyc_status==='Verified'?'badge-success':'badge-warning'}">${esc(m.kyc_status || 'Pending')}</span></td>
@@ -6766,6 +7458,7 @@ Portal: ${window.location.origin}`;
             <div class="form-group">
               <label>Branch</label>
               <select id="ee_br" class="input" onchange="filterEditEnrollments()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -6792,8 +7485,9 @@ Portal: ${window.location.origin}`;
     const br = document.getElementById("ee_br")?.value || "ALL";
     const co = (document.getElementById("ee_co")?.value || "").trim().toLowerCase();
     const q = (document.getElementById("ee_q")?.value || "").trim().toLowerCase();
+    if (br === "__SELECT__" && !co && !q) return [];
     return DB.members.filter(m => {
-      if (br !== "ALL" && m.branch_name !== br) return false;
+      if (br !== "ALL" && br !== "__SELECT__" && m.branch_name !== br) return false;
       const ext = getMemberExtra(m.member_code || m.full_name);
       if (co && !`${m.guardian_name || ""} ${ext.mayka_father_name || ""} ${ext.mayka_mother_name || ""}`.toLowerCase().includes(co)) return false;
       if (q && !`${m.full_name || ""} ${m.aadhaar_no || ""} ${m.phone || ""} ${m.member_code || ""}`.toLowerCase().includes(q)) return false;
@@ -6818,7 +7512,7 @@ Portal: ${window.location.origin}`;
           ${rows.map((m, i) => {
             const ctrObj = DB.centers.find(c => c.center_name === m.center_name);
             const ext = getMemberExtra(m.member_code || m.full_name);
-            const fullName = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+            const fullName = formatClientRelName(m);
             return `<tr>
               <td style="white-space:nowrap;">
                 <button type="button" class="btn btn-primary btn-sm" onclick="openManageEnrollmentModal(${m.id})">Manage</button>
@@ -6980,6 +7674,7 @@ Portal: ${window.location.origin}`;
             <div class="form-group" style="min-width:260px;">
               <label>Branch Name</label>
               <select id="mh_br" class="input" onchange="filterMeetingHandoverList()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -7742,9 +8437,30 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           </div>
         </div>
         <div class="box-body">
-          <div style="display:flex;gap:10px;max-width:440px;margin-bottom:14px;">
-            <input id="ccSearch" class="input" placeholder="Search Center Name, Center No, or Staff Name..." oninput="renderCentersCollectionRows()" />
-            <button class="btn btn-danger" onclick="renderCentersCollectionRows()">OK</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px;align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="cc_br" class="input" onchange="onCentersCollBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center Name</label>
+              <select id="cc_ctr" class="input" onchange="renderCentersCollectionRows()">
+                <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
+                ${centerOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Search</label>
+              <div style="display:flex;gap:6px;">
+                <input id="ccSearch" class="input" placeholder="Search Center Name, Center No, or Staff Name..." oninput="renderCentersCollectionRows()" />
+                <button class="btn btn-danger" onclick="renderCentersCollectionRows()">OK</button>
+              </div>
+            </div>
           </div>
           <div id="ccTableWrap" class="table-wrap"></div>
         </div>
@@ -7752,9 +8468,31 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     renderCentersCollectionRows();
   }
 
+  function onCentersCollBranchChange() {
+    const br = document.getElementById("cc_br")?.value || "__SELECT__";
+    const ctrSel = document.getElementById("cc_ctr");
+    if (ctrSel) {
+      const ctrs = (br === "__SELECT__") ? [] : DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} - ${esc(c.center_name)}</option>`).join("");
+      if (br === "__SELECT__") ctrSel.innerHTML = `<option value="__SELECT__" selected>--SELECT--</option>`;
+    }
+    renderCentersCollectionRows();
+  }
+
   function renderCentersCollectionRows() {
-    const q = (document.getElementById("ccSearch")?.value || "").toLowerCase();
-    const centers = DB.centers.filter(c => (c.center_code + c.center_name + (c.field_officer || "")).toLowerCase().includes(q));
+    const br = document.getElementById("cc_br")?.value || "__SELECT__";
+    const ctr = document.getElementById("cc_ctr")?.value || "__SELECT__";
+    const q = (document.getElementById("ccSearch")?.value || "").trim().toLowerCase();
+    if (br === "__SELECT__" && ctr === "__SELECT__" && !q) {
+      const wrap = document.getElementById("ccTableWrap");
+      if (wrap) wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:12px 15px;border-radius:6px;font-size:12.5px;color:#475569;background:#F8FAFC;">Kripya pehle <b>Branch</b> ya <b>Center</b> select karein (ya Search karein).</div>`;
+      return;
+    }
+    const centers = DB.centers.filter(c =>
+      (br === "ALL" || br === "__SELECT__" || c.branch_name === br) &&
+      (ctr === "ALL" || ctr === "__SELECT__" || c.center_name === ctr) &&
+      (!q || (c.center_code + c.center_name + (c.field_officer || "")).toLowerCase().includes(q))
+    );
     let totPrDue = 0, totPrCol = 0, totIntDue = 0, totIntCol = 0, totDue = 0, totCol = 0;
 
     const rowsHtml = centers.map(c => {
@@ -7820,33 +8558,68 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   function handleDocUpload(inputEl, hiddenId, previewId, isPhoto) {
     const file = inputEl.files && inputEl.files[0];
     if (!file) return;
-    if (file.size > 3 * 1024 * 1024 && !file.type.startsWith("image/")) {
-      toast("PDF size should be under 3 MB.", "error");
-      inputEl.value = "";
+    const prevEl = document.getElementById(previewId);
+    const hidEl = document.getElementById(hiddenId);
+
+    // Non-image files (PDF, etc.): cannot auto-resize in browser, so strictly block if > 50 KB
+    if (!file.type.startsWith("image/")) {
+      if (file.size > MAX_DOC_BYTES) {
+        const origKB = formatKB(file.size);
+        toast(`Upload Blocked: "${file.name}" (${origKB} KB) 50 KB se upar hai! Kripya 50 KB se chhoti file ya photo/image select karein.`, "error");
+        inputEl.value = "";
+        if (prevEl) {
+          prevEl.innerHTML = `<span style="color:var(--danger);font-weight:700;"><i class="fa-solid fa-ban"></i> Blocked: File ${origKB} KB hai (Max 50 KB allowed). Photo/Image select karein (auto-resize hogi) ya ≤50 KB PDF upload karein.</span>`;
+        }
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const raw = e.target.result;
+        const bytes = getDataUrlBytes(raw);
+        if (bytes > MAX_DOC_BYTES) {
+          toast(`Upload Blocked: File size ${formatKB(bytes)} KB hai (Max 50 KB allowed).`, "error");
+          inputEl.value = "";
+          return;
+        }
+        if (hidEl) hidEl.value = raw;
+        if (prevEl) {
+          prevEl.innerHTML = `<span style="color:var(--success);font-weight:700;"><i class="fa-solid fa-file-pdf"></i> ${esc(file.name)} ready (${formatKB(bytes)} KB / Max 50 KB)</span>`;
+        }
+        toast(`Document ready (${formatKB(bytes)} KB)!`, "success");
+      };
+      reader.readAsDataURL(file);
       return;
+    }
+
+    // Image files (JPG, PNG, WEBP, etc.): Auto-resize & compress strictly <= 50 KB
+    if (prevEl) {
+      prevEl.innerHTML = `<span style="color:var(--primary);font-weight:700;"><i class="fa-solid fa-spinner fa-spin"></i> 50 KB ke andar auto-resize ho raha hai...</span>`;
     }
     const reader = new FileReader();
     reader.onload = function(e) {
-      const raw = e.target.result;
-      if (file.type.startsWith("image/")) {
-        const img = new Image();
-        img.onload = function() {
-          const maxW = isPhoto ? 320 : 800;
-          const scale = Math.min(1, maxW / img.width);
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL("image/jpeg", isPhoto ? 0.75 : 0.72);
-          document.getElementById(hiddenId).value = compressed;
-          document.getElementById(previewId).innerHTML = `<img src="${compressed}" class="doc-preview-img"><small style="color:var(--success);font-weight:700;">Ready to save (${Math.round(compressed.length/1024)} KB)</small>`;
-        };
-        img.src = raw;
-      } else {
-        document.getElementById(hiddenId).value = raw;
-        document.getElementById(previewId).innerHTML = `<span style="color:var(--success);font-weight:700;"><i class="fa-solid fa-file-pdf"></i> ${esc(file.name)} ready to save</span>`;
-      }
+      const img = new Image();
+      img.onload = function() {
+        const origKB = formatKB(file.size);
+        const result = compressSourceToMax50KB(img, img.width, img.height, isPhoto, MAX_DOC_BYTES);
+        if (!result.ok || result.bytes > MAX_DOC_BYTES) {
+          toast(`Upload Blocked: Photo 50 KB ke andar resize nahi ho paya. Kripya doosri image try karein.`, "error");
+          inputEl.value = "";
+          if (prevEl) {
+            prevEl.innerHTML = `<span style="color:var(--danger);font-weight:700;"><i class="fa-solid fa-ban"></i> Upload Blocked: 50 KB se upar photo allow nahi hai.</span>`;
+          }
+          return;
+        }
+        if (hidEl) hidEl.value = result.dataUrl;
+        if (prevEl) {
+          prevEl.innerHTML = `<img src="${result.dataUrl}" class="doc-preview-img"><small style="color:var(--success);font-weight:700;"><i class="fa-solid fa-circle-check"></i> Auto-Resized: ${origKB} KB &rarr; ${result.kb} KB (Max 50 KB)</small>`;
+        }
+        toast(`Auto-Resized: ${origKB} KB → ${result.kb} KB (Ready to upload)`, "success");
+      };
+      img.onerror = function() {
+        toast("Invalid image file. Kripya valid JPG/PNG image chunein.", "error");
+        inputEl.value = "";
+      };
+      img.src = e.target.result;
     };
     reader.readAsDataURL(file);
   }
@@ -8265,6 +9038,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="sc_branch" class="input" onchange="filterSourcingClients()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -8395,6 +9169,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="pgrt_br" class="input" onchange="filterPendingGrt()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -8450,7 +9225,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         <tbody>
           ${rows.map((m, i) => {
             const enrDt = (m.created_at || todayISO()).split("T")[0].split("-").reverse().join("/");
-            const fullLabel = m.guardian_name ? `${m.full_name} W/O ${m.guardian_name}` : m.full_name;
+            const fullLabel = formatClientRelName(m);
             return `<tr style="border-bottom:1px solid #FCA5A5;">
               <td>${i + 1}</td>
               <td>${esc(m.member_code)}</td>
@@ -8759,7 +9534,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Centers Name</label>
               <div style="display:flex;gap:6px;">
                 <select id="bcc_ctr" class="input" onchange="filterBranchCenterCollection('${esc(br)}')">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${bCenters.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_name)}</option>`).join("")}
                 </select>
                 <button class="btn" style="background:#B91C1C;color:#fff;padding:8px 14px;" onclick="filterBranchCenterCollection('${esc(br)}')">Show</button>
@@ -8878,7 +9654,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
       return `<tr>
         <td>${idx + 1}</td>
-        <td><b>${esc(l.member_name)}</b>${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</td>
+        <td><b>${esc(l.member_name)}</b>${m.guardian_name ? ' ' + getClientRelationPrefix(m) + ' ' + esc(m.guardian_name) : ''}</td>
         <td>${esc(m.phone || '-')}</td>
         <td>${fmtNum(l.principal_amount)}</td>
         <td>${esc((l.disbursement_date || todayStr).split("-").reverse().join("/"))}</td>
@@ -8948,7 +9724,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   // 17. MEMBERS PROFILE VIEW (SCREENSHOT 23 DESIGN)
   // =========================================================================
   function renderMembersProfile(root, initialQuery = "") {
-    const defaultQuery = initialQuery || DB.centers[0]?.center_code || DB.centers[0]?.center_name || DB.members[0]?.member_code || "";
+    const defaultQuery = initialQuery || "";
     root.innerHTML = `
       <div class="box">
         <div class="box-head" style="cursor:pointer;background:#F8FAFC;" onclick="document.getElementById('mp_sec1').classList.toggle('hidden')">
@@ -8963,6 +9739,14 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
                 <div style="width:92px;height:92px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#E0F2FE,#BAE6FD);display:flex;align-items:center;justify-content:center;color:#0284C7;font-size:40px;box-shadow:0 4px 12px rgba(2,132,199,0.18);">
                   <i class="fa-solid fa-users"></i>
                 </div>
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label style="font-size:11px;">Select Center / Client</label>
+                <select id="mp_quick_sel" class="input" onchange="if(this.value){document.getElementById('mp_search').value=this.value;loadMemberProfileDetails();}">
+                  <option value="" selected>--SELECT--</option>
+                  ${DB.centers.map(c => `<option value="${esc(c.center_name)}">[CTR] ${esc(c.center_code)} - ${esc(c.center_name)}</option>`).join("")}
+                  ${DB.members.map(m => `<option value="${esc(m.member_code)}">[CLI] ${esc(m.member_code)} - ${esc(m.full_name)}</option>`).join("")}
+                </select>
               </div>
               <div style="display:flex;gap:5px;margin-bottom:12px;">
                 <input id="mp_search" class="input" value="${esc(defaultQuery)}" placeholder="Center / Member Code or Name" onkeydown="if(event.key==='Enter') loadMemberProfileDetails()" />
@@ -9143,6 +9927,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch name</label>
               <select id="td_br" class="input" onchange="onTodayDisbBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -9253,6 +10038,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branches</label>
               <select id="ll_br" class="input" onchange="onLoanLedgerBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${DB.branches.map(b => `<option value="${esc(b.branch_name)}">${esc(b.branch_code || '')}-${esc(b.branch_name)}</option>`).join("")}
               </select>
@@ -9278,9 +10064,19 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   function onLoanLedgerBranchChange() {
-    const br = document.getElementById("ll_br")?.value || "ALL";
-    const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+    const br = document.getElementById("ll_br")?.value || "__SELECT__";
     const ctrSel = document.getElementById("ll_ctr");
+    const cliSel = document.getElementById("ll_cli");
+    const lnSel = document.getElementById("ll_loan");
+    if (br === "__SELECT__") {
+      if (ctrSel) ctrSel.innerHTML = `<option value="__SELECT__">--SELECT--</option>`;
+      if (cliSel) cliSel.innerHTML = `<option value="__SELECT__">--SELECT--</option>`;
+      if (lnSel) lnSel.innerHTML = `<option value="">--SELECT--</option>`;
+      const area = document.getElementById("loanLedgerPrintArea");
+      if (area) area.innerHTML = `<div style="border:1px solid #CBD5E1;padding:12px 15px;border-radius:6px;font-size:12.5px;color:#475569;background:#F8FAFC;">Kripya pehle <b>Branch</b> select karein Loan Statement dekhne ke liye.</div>`;
+      return;
+    }
+    const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
     if (ctrSel) {
       ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} - ${esc(c.center_name)}</option>`).join("");
     }
@@ -9294,7 +10090,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const cliSel = document.getElementById("ll_cli");
     if (cliSel) {
       cliSel.innerHTML = mems.length
-        ? `<option value="ALL">ALL CLIENTS</option>` + mems.map((m, i) => `<option value="${esc(m.full_name)}">${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</option>`).join("")
+        ? `<option value="ALL">ALL CLIENTS</option>` + mems.map((m, i) => `<option value="${esc(m.full_name)}">${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' ' + getClientRelationPrefix(m) + ' ' + esc(m.guardian_name) : ''}</option>`).join("")
         : `<option value="">-- No clients --</option>`;
     }
     onLoanLedgerClientChange();
@@ -9355,7 +10151,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const isArrear = Number(loan.overdue_days || 0) > 0;
     const prArrear = isArrear ? Math.min(prOuts, Math.round(emi * 0.82)) : 0;
     const intArrear = isArrear ? Math.min(intOuts, Math.max(0, emi - prArrear)) : 0;
-    const fullNameDisp = member.guardian_name ? `${loan.member_name} W/O ${member.guardian_name}` : loan.member_name;
+    const fullNameDisp = formatClientRelName(member, loan.member_name);
     const addrDisp = `${member.address || loan.center_name || '-'} ${loan.branch_name ? '- ' + loan.branch_name : ''}${member.phone ? ' - ' + member.phone : ''}`;
 
     let runBal = totalPayable;
@@ -9448,6 +10244,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="bd_br" class="input" onchange="filterBranchDisbursement()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -9579,6 +10376,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="cd_br" class="input" onchange="onCenterDisbBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -9727,6 +10525,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch name</label>
               <select id="cld_br" class="input" onchange="onClientDisbBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -9798,7 +10597,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         branch: l.branch_name || "-",
         center_name: l.center_name || "-",
         client_id: m.member_code || l.loan_no,
-        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(m, l.member_name),
         phone: m.phone || "-",
         db_date: (l.disbursement_date || l.created_at || todayISO()).split("T")[0],
         db_amount: amt,
@@ -9880,6 +10679,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="sd_br" class="input" onchange="filterStaffDisbursement()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -10002,6 +10802,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="pd_br" class="input" onchange="filterProductDisbursement()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -10125,6 +10926,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="fd_br" class="input" onchange="filterFundersDisbursement()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -10244,6 +11046,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="clc_br" class="input" onchange="onCenterLoanClientsBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -10332,7 +11135,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             const isArr = Number(l.overdue_days || 0) > 0;
             const pArr = isArr ? pOut : 0;
             const iArr = isArr ? intOut : 0;
-            const fullNameDisp = m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name;
+            const fullNameDisp = formatClientRelName(m, l.member_name);
 
             return `<tr>
               <td>${i + 1}</td>
@@ -10381,7 +11184,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     expObj.setDate(expObj.getDate() + weeks * 7);
     const expDisp = expObj.toISOString().split("T")[0].split("-").reverse().join("/");
     const isActive = loan.status === "Active" || loan.status === "NPA";
-    const fullNameDisp = m.guardian_name ? `${loan.member_name} W/O ${m.guardian_name}` : loan.member_name;
+    const fullNameDisp = formatClientRelName(m, loan.member_name);
     const prodCode = pObj ? pObj.product_code : ("AV" + weeks);
     const prodLabel = pObj ? `${prodCode}-${pObj.product_name} / Total Installment-${weeks}` : `${prodCode}-${loan.loan_type || 'Group Loan'} / Total Installment-${weeks}`;
 
@@ -10522,6 +11325,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="mlc_br" class="input" onchange="onMultiLoanBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -10574,7 +11378,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         const totOut = loans.reduce((s, l) => s + Math.max(0, Number(l.total_payable || 0) - Number(l.total_paid || 0)), 0);
         multi.push({
           client_id: m.member_code || loans[0].loan_no,
-          client_name: m.guardian_name ? `${name} W/O ${m.guardian_name}` : name,
+          client_name: formatClientRelName(m, name),
           phone: m.phone || "-",
           branch: loans[0].branch_name || "-",
           center: loans[0].center_name || "-",
@@ -10629,6 +11433,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="ag_br" class="input" onchange="onAgingBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -10719,7 +11524,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       return {
         center: l.center_name || "-",
         loan_id: l.loan_no,
-        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(m, l.member_name),
         disb_dt: (l.disbursement_date || l.created_at || todayISO()).split("T")[0],
         disb_amt: amt,
         p_out: pOut,
@@ -10823,6 +11628,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch name</label>
               <select id="lra_br" class="input" onchange="filterLastRepaymentAging()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -10933,6 +11739,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch name</label>
               <select id="oda_br" class="input" onchange="filterOverDurationAging()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -10973,7 +11780,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       return {
         loan_id: l.loan_no,
         center_name: l.center_name || "-",
-        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(m, l.member_name),
         phone: m.phone || "-",
         db_date: meta.disbISO,
         db_amount: Number(l.principal_amount || 0),
@@ -11142,7 +11949,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Branch Name</label>
               <div style="display:flex;gap:6px;">
                 <select id="psr_br" class="input" onchange="filterProductSaleReport()">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
                 <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterProductSaleReport()">OK</button>
@@ -11238,6 +12046,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="ulc_br" class="input" onchange="filterUpcomingLoanClosers()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -11292,7 +12101,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         center_name: l.center_name || "-",
         staff_name: l.staff_name || "-",
         loan_id: l.loan_no,
-        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(m, l.member_name),
         disb_date: meta.disbISO,
         loan_amt: Number(l.principal_amount || 0),
         exp_paid: meta.expCloserISO,
@@ -11352,6 +12161,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="cla_br" class="input" onchange="filterClosedLoanAccounts()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -11413,7 +12223,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         staff: l.staff_name || "-",
         loan_id: l.loan_no,
         product: meta.prodCode,
-        client: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        client: formatClientRelName(m, l.member_name),
         phone: m.phone || "-",
         loan: Number(l.principal_amount || 0),
         p_outs: 0,
@@ -11472,6 +12282,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="pcla_br" class="input" onchange="filterPreClosedLoanAccounts()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -11512,7 +12323,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       return {
         center_name: l.center_name || "-",
         loan_id: l.loan_no,
-        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(m, l.member_name),
         phone: m.phone || "-",
         loan_amt: Number(l.principal_amount || 0),
         p_outs: 0,
@@ -11566,6 +12377,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="dc_flt_br" class="input" onchange="filterDeathClientsReport()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -11619,7 +12431,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         loan_id: l.loan_no,
         branch: l.branch_name || "-",
         center: l.center_name || "-",
-        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(m, l.member_name),
         phone: m.phone || "-",
         disb_date: meta.disbISO,
         loan_amt: Number(l.principal_amount || 0),
@@ -11676,6 +12488,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="pv_br" class="input" onchange="onProposalsBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -12794,6 +13607,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="dlc_br" class="input" onchange="onDormantBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -12851,7 +13665,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       return {
         center_name: l.center_name || "-",
         loan_id: l.loan_no,
-        client_name: mem.guardian_name ? `${l.member_name} W/O ${mem.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(mem, l.member_name),
         mobile: mem.phone || "-",
         loan: m.amt,
         p_out: m.pOut,
@@ -12934,6 +13748,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="ac_br" class="input" onchange="filterArrearsCenter()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -13100,6 +13915,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="acl_br" class="input" onchange="filterArrearClients()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -13224,6 +14040,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="ai_br" class="input" onchange="filterArrearInstallments()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -13283,7 +14100,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         center_name: l.center_name || "-",
         loan_id: l.loan_no,
         tr_date: trISO,
-        client_name: mem.guardian_name ? `${l.member_name} W/O ${mem.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(mem, l.member_name),
         phone: mem.phone || "-",
         p_due: pDue,
         i_due: iDue,
@@ -13424,6 +14241,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     branches: "__ADMIN_ONLY__",
     centers: "centers",
     center_report: "centers",
+    new_enrollment: "enrollment",
     members: "enrollment",
     members_profile: "enrollment",
     today_disbursement: "loans",
@@ -13951,6 +14769,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="bcol_br" class="input" onchange="filterBranchCollectionReport()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -14072,6 +14891,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="ccol_br" class="input" onchange="onCenterCollBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -14224,6 +15044,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="cdcol_br" class="input" onchange="onCenterDateCollBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -14375,6 +15196,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="clcol_br" class="input" onchange="onClientsCollBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -14534,6 +15356,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="sdcol_br" class="input" onchange="filterStaffDateCollectionsReport()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -14651,6 +15474,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="sccol_br" class="input" onchange="filterStaffCenterCollectionsReport()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -14766,6 +15590,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="sle_br" class="input" onchange="filterStaffLedgerEntryReport()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -14940,7 +15765,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Branch</label>
               <div style="display:flex;gap:4px;">
                 <select id="fcc_br" class="input" onchange="filterFutureCollectionCenter(false)">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
                 <button class="btn btn-outline btn-sm" onclick="exportCSV('future_collection_center', getFutureCollectionCenterRows())" title="Export CSV"><i class="fa-solid fa-file-export"></i></button>
@@ -15081,7 +15907,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Branch</label>
               <div style="display:flex;gap:4px;">
                 <select id="fcb_br" class="input" onchange="filterFutureCollectionBranch(false)">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
                 <button class="btn btn-outline btn-sm" onclick="exportCSV('branch_future_collection', getFutureCollectionBranchRows())" title="Export CSV"><i class="fa-solid fa-file-export"></i></button>
@@ -15192,6 +16019,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="fsr_br" class="input" onchange="onFutureSettleBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -15241,7 +16069,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       return {
         id: l.id,
         loan_id: l.loan_no,
-        client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+        client_name: formatClientRelName(m, l.member_name),
         disb_dt: meta.disbISO,
         disb_amt: Number(l.principal_amount || 0),
         cur_period: meta.cEmi,
@@ -15604,7 +16432,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Branch Name</label>
               <div style="display:flex;gap:6px;">
                 <select id="cfs_br" class="input" onchange="filterCenterFinancialStatus()">
-                  <option value="ALL">ALL</option>
+                  <option value="__SELECT__" selected>--SELECT--</option>
+                <option value="ALL">ALL</option>
                   ${branchOptions()}
                 </select>
                 <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterCenterFinancialStatus()">Find</button>
@@ -15706,6 +16535,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="spf_br" class="input" onchange="filterStaffPerformanceReport()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -15927,6 +16757,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="hcb_br" class="input" onchange="filterHospiCashBenefit()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -15971,7 +16802,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       rows.push({
         proposal_dt: dt,
         loan_id: ins.loan_no || loan.loan_no || ins.policy_no,
-        client_name: m.guardian_name ? `${ins.member_name} W/O ${m.guardian_name}` : ins.member_name,
+        client_name: formatClientRelName(m, ins.member_name),
         center_name: loan.center_name || m.center_name || "-",
         loan_amt: Number(loan.principal_amount || ins.sum_assured || 0),
         company: ins.plan_type || "Bajaj",
@@ -15991,7 +16822,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         rows.push({
           proposal_dt: dt,
           loan_id: l.loan_no,
-          client_name: m.guardian_name ? `${l.member_name} W/O ${m.guardian_name}` : l.member_name,
+          client_name: formatClientRelName(m, l.member_name),
           center_name: l.center_name || "-",
           loan_amt: Number(l.principal_amount || 0),
           company: "Bajaj",
@@ -16054,6 +16885,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="cwb_br" class="input" onchange="filterCenterWiseBusiness()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -16204,6 +17036,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch Name</label>
               <select id="bbr_br" class="input" onchange="filterBranchBusinessReport()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${branchOptions()}
               </select>
@@ -16381,7 +17214,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Clients</label>
               <select id="lr_cli" class="input" onchange="onLrClientChange()">
                 <option value="">--SELECT CLIENT--</option>
-                ${filteredMembers.map(m => `<option value="${esc(m.full_name)}" ${m.full_name === selClient ? 'selected' : ''}>${esc(m.member_code)} - ${esc(m.full_name)}${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</option>`).join("")}
+                ${filteredMembers.map(m => `<option value="${esc(m.full_name)}" ${m.full_name === selClient ? 'selected' : ''}>${esc(m.member_code)} - ${esc(m.full_name)}${m.guardian_name ? ' ' + getClientRelationPrefix(m) + ' ' + esc(m.guardian_name) : ''}</option>`).join("")}
               </select>
             </div>
             <div class="form-group">
@@ -16979,7 +17812,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Client ID</label>
               <select id="sld_cli" class="input" onchange="window._sldMemId=this.value;renderSpeedLoanDisburse(document.getElementById('mainView'));">
                 <option value="">--SELECT CLIENT--</option>
-                ${mems.map((m, i) => `<option value="${m.id}" ${String(m.id) === String(selMemId) ? 'selected' : ''}>${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</option>`).join("")}
+                ${mems.map((m, i) => `<option value="${m.id}" ${String(m.id) === String(selMemId) ? 'selected' : ''}>${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' ' + getClientRelationPrefix(m) + ' ' + esc(m.guardian_name) : ''}</option>`).join("")}
               </select>
             </div>
           </div>
@@ -17006,7 +17839,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const body = document.getElementById("sld_tab_body");
     if (!body) return;
     const activeProds = DB.loan_products.filter(p => (p.status || "active").toLowerCase() === "active");
-    const memLabel = mem ? `${mem.full_name}${mem.guardian_name ? ' W/O ' + mem.guardian_name : ''}` : "";
+    const memLabel = mem ? formatClientRelName(mem) : "";
     const purpList = getLoanPurposes();
     const firstEmiDefault = (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().split("T")[0]; })();
     const consumerProds = DB.loan_products.filter(p => (p.loan_type || "").toLowerCase().includes("hardware") || (p.loan_type || "").toLowerCase().includes("consumer"));
@@ -17254,7 +18087,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const ext = mem ? getMemberExtra(mem.member_code || mem.full_name) : {};
     const ctrObj = mem ? (DB.centers.find(c => c.center_name === mem.center_name) || {}) : {};
     const grpInfo = mem ? `${ctrObj.center_code || '01'}/${mem.center_name || ''}` : "";
-    const fullName = mem ? `${mem.full_name}${mem.guardian_name ? ' W/O ' + mem.guardian_name : ''}` : "";
+    const fullName = mem ? formatClientRelName(mem) : "";
     const bankParts = (mem?.bank_account || "").split(/[\/,\|]+/).map(s => s.trim()).filter(Boolean);
     const ifsc = ext.ifsc_code || bankParts[2] || "";
     const bankName = ext.bank_name || bankParts[0] || "";
@@ -17341,6 +18174,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group">
               <label>Branch</label>
               <select id="msh_br" class="input" onchange="onMeetingShiftBranchChange()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL BRANCHES</option>
                 ${branchOptions()}
               </select>
@@ -17496,7 +18330,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const ext = loan ? getLoanExt(loan) : {};
     const prodObj = loan ? DB.loan_products.find(p => p.product_name === getLoanProductDisplay(loan) || p.product_code === ext.product_code) : null;
 
-    const fullLabel = mem ? `${mem.full_name}${mem.guardian_name ? ' W/O ' + mem.guardian_name : ''}` : "";
+    const fullLabel = mem ? formatClientRelName(mem) : "";
     const isApproved = loan && loan.status !== "Pending Approval" && loan.status !== "Rejected";
     const isDisbursed = loan && (loan.status === "Active" || loan.status === "Closed" || loan.status === "Pre-Closed" || loan.status === "NPA");
     const activeProds = DB.loan_products.filter(p => (p.status || "active").toLowerCase() === "active");
@@ -17529,7 +18363,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <label>Client ID</label>
               <select id="pr_cli" class="input" onchange="window._prMemId=this.value;window._prLoanId='';renderProposalRevise(document.getElementById('mainView'));">
                 <option value="">--SELECT CLIENT--</option>
-                ${mems.map((m, i) => `<option value="${m.id}" ${String(m.id)===String(selMemId)?'selected':''}>${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' W/O ' + esc(m.guardian_name) : ''}</option>`).join("")}
+                ${mems.map((m, i) => `<option value="${m.id}" ${String(m.id)===String(selMemId)?'selected':''}>${String(i+1).padStart(2,'0')} - ${esc(m.full_name)}${m.guardian_name ? ' ' + getClientRelationPrefix(m) + ' ' + esc(m.guardian_name) : ''}</option>`).join("")}
               </select>
             </div>
           </div>
@@ -17749,6 +18583,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             <div class="form-group" style="min-width:210px;">
               <label>Branch Name</label>
               <select id="neft_br" class="input" onchange="filterBankNeftRequest()">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL BRANCHES</option>
                 ${branchOptions()}
               </select>
@@ -18937,7 +19772,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         <!-- FIELD STAFF OPERATIONS GRID -->
         <div style="font-size:12px;font-weight:800;color:#1E3A5F;margin-bottom:9px;text-transform:uppercase;letter-spacing:0.3px;">Field Staff Functions</div>
         <div class="mapp-grid">
-          <div class="mapp-tile" onclick="openMemberModal()">
+          <div class="mapp-tile" onclick="openView('new_enrollment')">
             <div class="mapp-tile-ic" style="background:linear-gradient(135deg,#0078D4,#00B4D8);"><i class="fa-solid fa-user-plus"></i></div>
             <b>New Enrollment</b>
             <small>Add Client &amp; Mayka</small>
