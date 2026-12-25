@@ -1,0 +1,15 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "avs-erp-portal.vercel",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "avs erp",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "id": "com.avs",
+  "categories": [
+    "business"
+  ]
+}
