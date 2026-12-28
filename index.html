@@ -1215,6 +1215,272 @@
     accounts_ledger: [], banking: [], daily_activity: [], insurance: [], funding_agencies: []
   };
 
+  // =========================================================================
+  // 1A. SUPABASE CLOUD KV SYNC ENGINE (ALL 21 SETTINGS & EXTENDED MODULES)
+  // =========================================================================
+  const CLOUD_SYNC_KEYS = new Set([
+    "avs_company_profile_v1",
+    "avs_app_settings_v1",
+    "avs_member_ext_v1",
+    "avs_loan_ext_v1",
+    "avs_branch_ext_v1",
+    "avs_center_ext_v1",
+    "avs_product_ext_v1",
+    "avs_cgt_gps_v1",
+    "avs_meeting_shifts_v1",
+    "avs_account_heads_v1",
+    "avs_accounts_master_v1",
+    "avs_voucher_meta_v1",
+    "avs_company_banks_v1",
+    "avs_salary_postings_v1",
+    "avs_funders_v1",
+    "avs_tranches_v1",
+    "avs_sale_products_v1",
+    "avs_loan_purposes",
+    "avs_wir_charts_v1",
+    "avs_neft_req_v1",
+    "avs_erp_notice"
+  ]);
+
+  window._cloudStoreReady = false;
+  window._cloudStoreCount = 0;
+  window._hydratingCloudStore = false;
+  window._cloudSyncTimers = {};
+  window._cloudRealtimeChannel = null;
+  window._nativeLsSetItem = Storage.prototype.setItem;
+  window._nativeLsRemoveItem = Storage.prototype.removeItem;
+
+  function serializeForCloudPayload(rawStr) {
+    if (rawStr === null || rawStr === undefined) return { __raw_string__: "" };
+    try {
+      const parsed = JSON.parse(rawStr);
+      if (parsed !== null && typeof parsed === "object") return parsed;
+      return { __raw_string__: String(rawStr) };
+    } catch (e) {
+      return { __raw_string__: String(rawStr) };
+    }
+  }
+
+  function deserializeFromCloudPayload(payload) {
+    if (payload === null || payload === undefined) return "";
+    if (typeof payload === "object" && !Array.isArray(payload) && Object.keys(payload).length === 1 && Object.prototype.hasOwnProperty.call(payload, "__raw_string__")) {
+      return String(payload.__raw_string__ ?? "");
+    }
+    return JSON.stringify(payload);
+  }
+
+  function queueCloudStoreUpsert(key, rawValue) {
+    if (!sb || !CLOUD_SYNC_KEYS.has(key) || window._hydratingCloudStore) return;
+    if (window._cloudSyncTimers[key]) clearTimeout(window._cloudSyncTimers[key]);
+    window._cloudSyncTimers[key] = setTimeout(async () => {
+      delete window._cloudSyncTimers[key];
+      if (!sb) return;
+      try {
+        const payload = serializeForCloudPayload(rawValue);
+        const { error } = await sb.from("erp_cloud_store").upsert(
+          [{
+            store_key: key,
+            payload,
+            updated_by: currentUserEmail || currentUserLabel || "STAFF",
+            updated_at: new Date().toISOString()
+          }],
+          { onConflict: "store_key" }
+        );
+        if (!error) {
+          window._cloudStoreReady = true;
+        } else if (!/(does not exist|relation|schema cache)/i.test(error.message || "")) {
+          console.warn("Cloud store upsert warning:", key, error.message);
+        }
+      } catch (e) {
+        console.warn("Cloud store upsert exception:", key, e.message);
+      }
+    }, 180);
+  }
+
+  function queueCloudStoreDelete(key) {
+    if (!sb || !CLOUD_SYNC_KEYS.has(key) || window._hydratingCloudStore) return;
+    if (window._cloudSyncTimers[key]) clearTimeout(window._cloudSyncTimers[key]);
+    setTimeout(async () => {
+      if (!sb) return;
+      try {
+        await sb.from("erp_cloud_store").delete().eq("store_key", key);
+      } catch (e) {}
+    }, 120);
+  }
+
+  // Install transparent Storage interceptor so every module's localStorage.setItem / removeItem auto-syncs to Supabase Cloud
+  (function installCloudStorageHook() {
+    if (window._cloudStorageHookInstalled) return;
+    window._cloudStorageHookInstalled = true;
+    try {
+      Storage.prototype.setItem = function (key, value) {
+        if (this === window.localStorage && CLOUD_SYNC_KEYS.has(key) && !window._hydratingCloudStore) {
+          if (window._topMenuReadOnly) {
+            if (typeof toast === "function") {
+              toast("Top Menu sirf Information View Mode me hai — changes save karne ke liye Left Sidebar Menu use karein.", "error");
+            }
+            return;
+          }
+          window._nativeLsSetItem.call(this, key, String(value));
+          queueCloudStoreUpsert(key, String(value));
+          return;
+        }
+        return window._nativeLsSetItem.call(this, key, String(value));
+      };
+
+      Storage.prototype.removeItem = function (key) {
+        if (this === window.localStorage && CLOUD_SYNC_KEYS.has(key) && !window._hydratingCloudStore) {
+          if (window._topMenuReadOnly) {
+            if (typeof toast === "function") {
+              toast("Top Menu sirf Information View Mode me hai — delete/reset karne ke liye Left Sidebar Menu use karein.", "error");
+            }
+            return;
+          }
+          window._nativeLsRemoveItem.call(this, key);
+          queueCloudStoreDelete(key);
+          return;
+        }
+        return window._nativeLsRemoveItem.call(this, key);
+      };
+    } catch (e) {
+      console.warn("Cloud storage hook fallback:", e.message);
+    }
+  })();
+
+  async function hydrateCloudStoreFromSupabase() {
+    if (!sb) return false;
+    try {
+      const { data, error } = await sb
+        .from("erp_cloud_store")
+        .select("store_key, payload, updated_at");
+      if (error) {
+        window._cloudStoreReady = false;
+        return false;
+      }
+      window._cloudStoreReady = true;
+      const cloudMap = new Map();
+      (data || []).forEach(r => {
+        if (r && r.store_key && CLOUD_SYNC_KEYS.has(r.store_key)) {
+          cloudMap.set(r.store_key, r.payload);
+        }
+      });
+
+      // 1. Hydrate all cloud keys into localStorage (without triggering write-back)
+      window._hydratingCloudStore = true;
+      try {
+        cloudMap.forEach((payload, key) => {
+          const strVal = deserializeFromCloudPayload(payload);
+          window._nativeLsSetItem.call(window.localStorage, key, strVal);
+        });
+      } finally {
+        window._hydratingCloudStore = false;
+      }
+
+      // 2. First-time auto-migration: push any existing local business keys missing in cloud
+      const toMigrate = [];
+      CLOUD_SYNC_KEYS.forEach(key => {
+        if (!cloudMap.has(key)) {
+          const localVal = window.localStorage.getItem(key);
+          if (localVal !== null && localVal !== "") {
+            toMigrate.push({
+              store_key: key,
+              payload: serializeForCloudPayload(localVal),
+              updated_by: currentUserEmail || currentUserLabel || "MIGRATION",
+              updated_at: new Date().toISOString()
+            });
+          }
+        }
+      });
+      if (toMigrate.length) {
+        const upRes = await sb.from("erp_cloud_store").upsert(toMigrate, { onConflict: "store_key" });
+        if (!upRes.error) {
+          toMigrate.forEach(item => cloudMap.set(item.store_key, item.payload));
+        }
+      }
+
+      window._cloudStoreCount = cloudMap.size;
+      applyCompanyBranding();
+      startCloudStoreRealtime();
+      return true;
+    } catch (e) {
+      window._cloudStoreReady = false;
+      return false;
+    }
+  }
+
+  function startCloudStoreRealtime() {
+    if (!sb || window._cloudRealtimeChannel || typeof sb.channel !== "function") return;
+    try {
+      window._cloudRealtimeChannel = sb
+        .channel("avs-erp-cloud-store-sync")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "erp_cloud_store" },
+          (change) => {
+            try {
+              const evt = change?.eventType || "";
+              if (evt === "DELETE") {
+                const k = change?.old?.store_key;
+                if (k && CLOUD_SYNC_KEYS.has(k)) {
+                  window._hydratingCloudStore = true;
+                  try { window._nativeLsRemoveItem.call(window.localStorage, k); }
+                  finally { window._hydratingCloudStore = false; }
+                  if (k === "avs_company_profile_v1") applyCompanyBranding();
+                }
+              } else {
+                const k = change?.new?.store_key;
+                const payload = change?.new?.payload;
+                if (k && CLOUD_SYNC_KEYS.has(k) && payload !== undefined) {
+                  window._hydratingCloudStore = true;
+                  try {
+                    window._nativeLsSetItem.call(window.localStorage, k, deserializeFromCloudPayload(payload));
+                  } finally {
+                    window._hydratingCloudStore = false;
+                  }
+                  if (k === "avs_company_profile_v1") applyCompanyBranding();
+                  if (typeof renderView === "function" && sessionStorage.getItem("avs_logged_in") === "1") {
+                    const tag = (document.activeElement?.tagName || "").toUpperCase();
+                    if (!["INPUT", "TEXTAREA", "SELECT"].includes(tag)) {
+                      renderView();
+                    }
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+        )
+        .subscribe();
+    } catch (e) {
+      window._cloudRealtimeChannel = null;
+    }
+  }
+
+  async function pushAllLocalSettingsToCloud() {
+    if (!sb) return toast("Connect Supabase first.", "error");
+    if (window._topMenuReadOnly) return toast("Use Left Sidebar Menu to sync settings.", "error");
+    const batch = [];
+    CLOUD_SYNC_KEYS.forEach(key => {
+      const localVal = window.localStorage.getItem(key);
+      if (localVal !== null && localVal !== "") {
+        batch.push({
+          store_key: key,
+          payload: serializeForCloudPayload(localVal),
+          updated_by: currentUserEmail || currentUserLabel || "ADMIN",
+          updated_at: new Date().toISOString()
+        });
+      }
+    });
+    if (!batch.length) return toast("Local browser me koi extra settings nahi mili.", "info");
+    const { error } = await sb.from("erp_cloud_store").upsert(batch, { onConflict: "store_key" });
+    if (error) {
+      return toast("Cloud sync failed: Pehle Supabase SQL Editor me supabase_cloud_sync_v5.sql run karein. (" + error.message + ")", "error");
+    }
+    window._cloudStoreReady = true;
+    window._cloudStoreCount = Math.max(window._cloudStoreCount, batch.length);
+    toast(`${batch.length} module settings successfully Supabase Cloud par sync ho gayi!`, "success");
+    renderView();
+  }
+
 
   // =========================================================================
   // 1B. GLOBAL COMPANY PROFILE CUSTOMIZATION, DIGIT VALIDATION & LIVE CAMERA
@@ -1715,6 +1981,10 @@
     }
   }
   async function logoutERP() {
+    if (sb && window._cloudRealtimeChannel) {
+      try { sb.removeChannel(window._cloudRealtimeChannel); } catch (e) {}
+      window._cloudRealtimeChannel = null;
+    }
     if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
     currentUserEmail = "";
     clearRouteState();
@@ -1761,10 +2031,13 @@
       return;
     }
 
+    // Sync all 21 Cloud Settings & Extended Modules (Company Profile, Extra Member/Loan fields, Meeting Shifts, Accounts Master, Salary, System Setup)
+    await hydrateCloudStoreFromSupabase();
+
     // Apply Branch Data Scope if non-Admin user is restricted to their assigned branch
     applyBranchScopeFilter();
     applyRolePermissionsUI();
-    setSync(errCount === 0, errCount === 0 ? "LIVE SYNC" : "RUN SQL SCHEMA");
+    setSync(errCount === 0, errCount === 0 ? (window._cloudStoreReady ? "LIVE CLOUD SYNC" : "LIVE SYNC") : "RUN SQL SCHEMA");
     renderView();
   }
   function setSync(ok, txt) {
@@ -1867,10 +2140,18 @@
     a.download = name + ".csv"; a.click();
   }
   function exportAllBackup() {
+    const cloudSettings = {};
+    CLOUD_SYNC_KEYS.forEach(key => {
+      const raw = window.localStorage.getItem(key);
+      if (raw !== null && raw !== "") {
+        cloudSettings[key] = serializeForCloudPayload(raw);
+      }
+    });
+    const fullBundle = { ...DB, erp_cloud_store: cloudSettings };
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(fullBundle, null, 2)], { type: "application/json" }));
     a.download = "avs_pragati_erp_backup_" + todayISO() + ".json"; a.click();
-    toast("Full JSON backup downloaded!", "success");
+    toast("Full JSON backup (14 Tables + All Cloud Settings) downloaded!", "success");
   }
   function branchOptions(sel = "") {
     if (!DB.branches.length) return `<option value="MAIN BRANCH">MAIN BRANCH</option>`;
@@ -10980,6 +11261,16 @@ Portal: ${window.location.origin}`;
             <div class="kpi-mini"><small>Branches / Centers</small><div>${DB.branches.length} / ${DB.centers.length}</div></div>
             <div class="kpi-mini"><small>Clients / Loans</small><div>${DB.members.length} / ${DB.loans.length}</div></div>
             <div class="kpi-mini"><small>Collections / Staff</small><div>${DB.collections.length} / ${DB.staff.length}</div></div>
+            <div class="kpi-mini"><small>Cloud Settings Sync</small><div style="font-size:15px;color:${window._cloudStoreReady ? 'var(--success)' : '#D97706'};">${window._cloudStoreReady ? 'ACTIVE (' + (window._cloudStoreCount || 0) + ' Keys)' : 'RUN v5 SQL'}</div></div>
+          </div>
+          <div style="margin-top:10px;padding:11px 14px;border-radius:8px;border:1px solid ${window._cloudStoreReady ? '#86EFAC' : '#FDE68A'};background:${window._cloudStoreReady ? '#F0FDF4' : '#FFFBEB'};display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
+            <div>
+              <i class="fa-solid ${window._cloudStoreReady ? 'fa-cloud-check' : 'fa-triangle-exclamation'}" style="color:${window._cloudStoreReady ? '#16A34A' : '#D97706'};margin-right:6px;"></i>
+              ${window._cloudStoreReady
+                ? '<b>Cross-Device Cloud Sync Active:</b> Company Profile, Extra Client/Loan fields, Meeting Shifts, Account Heads, Salary, System Setup aur sabhi 21 modules real-time Supabase Cloud se sync ho rahe hain.'
+                : '<b>Cloud Sync Table Pending:</b> Cross-device sync chalu karne ke liye Supabase SQL Editor me <code>supabase_cloud_sync_v5.sql</code> ek baar run karein.'}
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="pushAllLocalSettingsToCloud()"><i class="fa-solid fa-cloud-arrow-up"></i> Push Local Settings to Cloud</button>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;">
@@ -11028,6 +11319,26 @@ Portal: ${window.location.origin}`;
           else restoredRows += cleanRows.length;
         } else {
           restoredRows += rows.length;
+        }
+      }
+      if (data.erp_cloud_store && typeof data.erp_cloud_store === "object") {
+        const cloudBatch = [];
+        Object.entries(data.erp_cloud_store).forEach(([k, val]) => {
+          if (!CLOUD_SYNC_KEYS.has(k)) return;
+          const rawStr = deserializeFromCloudPayload(val);
+          window._hydratingCloudStore = true;
+          try { window._nativeLsSetItem.call(window.localStorage, k, rawStr); }
+          finally { window._hydratingCloudStore = false; }
+          cloudBatch.push({
+            store_key: k,
+            payload: serializeForCloudPayload(rawStr),
+            updated_by: currentUserEmail || currentUserLabel || "RESTORE",
+            updated_at: new Date().toISOString()
+          });
+        });
+        if (cloudBatch.length) {
+          const csRes = await sb.from("erp_cloud_store").upsert(cloudBatch, { onConflict: "store_key" });
+          if (!csRes.error) restoredRows += cloudBatch.length;
         }
       }
       await refreshAllData();
@@ -11178,6 +11489,7 @@ Portal: ${window.location.origin}`;
         return toast(rpcError.message, "error");
       }
       usedFallback = true;
+      try { await sb.from("erp_cloud_store").delete().neq("store_key", ""); } catch (e) {}
       const clearOrder = [
         "collections", "accounts_ledger", "daily_activity", "advances", "insurance",
         "cgt_grt", "loans", "members", "centers", "branches",
