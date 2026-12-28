@@ -688,6 +688,18 @@
     body.top-menu-readonly textarea[readonly] {
       background: #F8FAFC; color: #0F233A; cursor: default;
     }
+
+    /* ================= FUTURE SETTLEMENTS REPORT CLEAN GRID ================= */
+    table.fsr-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; background: #FFFFFF; border: 1px solid #94A3B8; }
+    table.fsr-tbl th {
+      background: linear-gradient(180deg, #DBEAFE 0%, #BFDBFE 100%);
+      color: #0F233A; font-weight: 800; font-size: 10.5px; text-transform: uppercase;
+      padding: 8px 8px; border: 1px solid #93C5FD; text-align: left; white-space: nowrap;
+    }
+    table.fsr-tbl td {
+      padding: 7px 8px; border: 1px solid #CBD5E1; color: #1E293B; vertical-align: middle;
+    }
+    table.fsr-tbl tbody tr:hover td { background: #F8FAFC; }
   </style>
 </head>
 <body>
@@ -14845,8 +14857,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
     const disbISO = (loan.disbursement_date || loan.created_at || todayISO()).split("T")[0];
     const disbDisp = disbISO.split("-").reverse().join("/");
-    const expObj = new Date(disbISO);
-    expObj.setDate(expObj.getDate() + weeks * 7);
+    const expObj = addFreqStep(new Date(disbISO), weeks, getLoanFrequency(loan));
     const expDisp = expObj.toISOString().split("T")[0].split("-").reverse().join("/");
     const isActive = loan.status === "Active" || loan.status === "NPA";
     const fullNameDisp = formatClientRelName(m, loan.member_name);
@@ -19791,7 +19802,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       </table>`;
   }
 
-  // --- 26J. FUTURE SETTLEMENTS REPORT (Screenshot 179) ---
+  // --- 26J. FUTURE SETTLEMENTS REPORT (Screenshots 179, 180 & 181) ---
   function renderFutureSettlementReport(root) {
     root.innerHTML = `
       <div class="box">
@@ -19800,7 +19811,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('future_settlements_report', getFutureSettlementRows())"><i class="fa-solid fa-download"></i> Download</button>
         </div>
         <div class="box-body">
-          <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:end;max-width:620px;margin-bottom:16px;">
+          <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:end;max-width:650px;margin-bottom:16px;">
             <div class="form-group">
               <label>Branch Name</label>
               <select id="fsr_br" class="input" onchange="onFutureSettleBranchChange()">
@@ -19827,24 +19838,30 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   function onFutureSettleBranchChange() {
     const br = document.getElementById("fsr_br")?.value || "__SELECT__";
     const ctrSel = document.getElementById("fsr_ctr");
+    const wrap = document.getElementById("fsr_table_wrap");
     if (ctrSel) {
       if (br === "__SELECT__") {
         ctrSel.innerHTML = `<option value="__SELECT__" selected>-- SELECT--</option>`;
-      } else {
-        const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
-        ctrSel.innerHTML = `<option value="ALL" selected>ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+        if (wrap) wrap.innerHTML = "";
+        return;
       }
+      const ctrs = DB.centers
+        .filter(c => br === "ALL" || c.branch_name === br)
+        .sort((a, b) => String(a.center_code || "").localeCompare(String(b.center_code || "")));
+      ctrSel.innerHTML =
+        `<option value="ALL" selected>ALL</option>` +
+        ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
     }
-    if (br === "__SELECT__") {
-      const wrap = document.getElementById("fsr_table_wrap");
-      if (wrap) wrap.innerHTML = "";
-    }
+    filterFutureSettlementReport(false);
   }
 
   function getFutureSettlementRows() {
     const br = document.getElementById("fsr_br")?.value || "__SELECT__";
     if (br === "__SELECT__") return [];
     const ctr = document.getElementById("fsr_ctr")?.value || "ALL";
+    const cp = getCompanyProfile();
+    const preCloserChgPct = Math.max(0, Number(cp.pre_closer_charge_pct || 0));
+    const preCloserIntPct = Math.max(0, Number(cp.pre_closer_int_pct || 0));
 
     return DB.loans.filter(l => {
       if (l.status !== "Active" && l.status !== "NPA") return false;
@@ -19854,9 +19871,18 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     }).map(l => {
       const m = DB.members.find(x => x.full_name === l.member_name) || {};
       const meta = getLoanRepaymentMeta(l);
-      const remPeriods = Math.max(1, meta.weeks - meta.cEmi);
-      const nextEmiInt = meta.intOut > 0 ? Math.min(meta.intOut, Math.round(meta.intOut / remPeriods)) : 0;
-      const settleAmt = meta.pOut + nextEmiInt;
+      const isOverDuration = (meta.cEmi >= meta.weeks) || (meta.overDays > 0);
+      let nextEmiInt = 0;
+      if (!isOverDuration && meta.intOut > 0) {
+        if (preCloserIntPct > 0) {
+          nextEmiInt = Math.min(meta.intOut, Math.round(meta.intOut * (preCloserIntPct / 100)));
+        } else {
+          const remPeriods = Math.max(1, meta.weeks - meta.cEmi);
+          nextEmiInt = Math.min(meta.intOut, Math.round((meta.intOut * 2) / (remPeriods + 1)));
+        }
+      }
+      const preCloserFee = preCloserChgPct > 0 ? Math.round(meta.pOut * (preCloserChgPct / 100)) : 0;
+      const settleAmt = meta.pOut + nextEmiInt + preCloserFee;
       return {
         id: l.id,
         loan_id: l.loan_no,
@@ -19869,7 +19895,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         next_emi_int: nextEmiInt,
         settlmtn_amt: settleAmt
       };
-    });
+    }).sort((a, b) => String(a.loan_id || "").localeCompare(String(b.loan_id || "")));
   }
 
   function filterFutureSettlementReport(userTriggered = false) {
@@ -19888,7 +19914,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     }
     const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
     wrap.innerHTML = `
-      <table class="data-table bm-table-bordered" style="font-size:11.5px;background:#fff;">
+      <table class="fsr-tbl">
         <thead>
           <tr>
             <th>SR.</th><th>LOAN ID</th><th>CLIENT NAME</th><th>DISB DT</th><th>DISB AMT</th>
@@ -19899,21 +19925,21 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           ${rows.map((r, i) => `
             <tr>
               <td>${i + 1}</td>
-              <td>${esc(r.loan_id)}</td>
+              <td style="white-space:nowrap;">${esc(r.loan_id)}</td>
               <td><b>${esc(r.client_name)}</b></td>
-              <td>${esc(r.disb_dt.split('-').reverse().join('/'))}</td>
-              <td>${fmtNum(r.disb_amt)}</td>
+              <td style="white-space:nowrap;">${esc(r.disb_dt.split('-').reverse().join('/'))}</td>
+              <td>${r.disb_amt}</td>
               <td>${r.cur_period}</td>
-              <td>${fmtNum(r.p_out)}</td>
-              <td>${fmtNum(r.int_out)}</td>
-              <td>${fmtNum(r.next_emi_int)}</td>
-              <td><b>${fmtNum(r.settlmtn_amt)}</b></td>
-              <td style="white-space:nowrap;">
-                <a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">View Ledger</a>
+              <td>${r.p_out}</td>
+              <td>${r.int_out}</td>
+              <td>${r.next_emi_int}</td>
+              <td><b>${r.settlmtn_amt}</b></td>
+              <td style="text-align:center;">
+                <a href="javascript:void(0)" style="color:#0078D4;font-weight:700;text-decoration:none;line-height:1.25;display:inline-block;" onclick="openLoanLedgerPopupModal('${esc(r.loan_id)}')">View<br>Ledger</a>
               </td>
             </tr>`).join("")}
-          <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
-            <td colspan="4" style="text-align:right;">Total</td>
+          <tr style="background:#EFF6FF;font-weight:800;border-top:2px solid #003B7A;">
+            <td colspan="4" style="text-align:right;">Total (${rows.length})</td>
             <td>${fmtNum(sum('disb_amt'))}</td>
             <td></td>
             <td>${fmtNum(sum('p_out'))}</td>
