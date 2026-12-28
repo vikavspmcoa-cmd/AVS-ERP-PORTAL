@@ -1013,7 +1013,6 @@
         <div class="tn-item" data-perm-mod="collections">
           <button class="tn-btn"><i class="fa-solid fa-chart-column"></i> COLLECTIONS ▾</button>
           <div class="tn-drop">
-            <button class="tn-link" onclick="openTopView('collections')">&gt; All Collections Info</button>
             <button class="tn-link" onclick="openTopView('coll_report', 'Branch Collection')">&gt; Branch Collection</button>
             <button class="tn-link" onclick="openTopView('coll_report', 'Centers Collection')">&gt; Centers Collection</button>
             <button class="tn-link" onclick="openTopView('coll_report', 'Centers & Date Collection')">&gt; Centers &amp; Date Collection</button>
@@ -2315,7 +2314,7 @@
       }
 
       // 3. Hide ALL mutation / edit / add / delete / approve / collect / save buttons inside #mainView
-      const ALLOW_ONCLICK_RE = /(filter[A-Za-z0-9_]*|render[A-Za-z0-9_]*|load[A-Za-z0-9_]*|on[A-Za-z0-9_]*Change|exportCSV|window\.print|openPassbookModal|openEnrollmentFormModal|openLoanChartDetailModal|openPopupLoanLedger|openLocationModal|openLoanFinderModal|lookupIFSC|toggle\(|classList\.toggle|openView\(\s*['"](members_profile|branch_center_collection|loan_ledger|loan_report|coll_report|center_report|member_report|advance_report|banking_report|dashboard)['"]|openTopView|showCenterCdsSheet|printCollectionSheet|downloadWirMakerTemplate)/i;
+      const ALLOW_ONCLICK_RE = /(filter[A-Za-z0-9_]*|render[A-Za-z0-9_]*|load[A-Za-z0-9_]*|on[A-Za-z0-9_]*Change|exportCSV|window\.print|openPassbookModal|openEnrollmentFormModal|openLoanChartDetailModal|openPopupLoanLedger|openLoanLedgerPopupModal|openCenterCdsPrintModal|syncFutureFromBranchInitDate|openLocationModal|openLoanFinderModal|lookupIFSC|toggle\(|classList\.toggle|openView\(\s*['"](members_profile|branch_center_collection|loan_ledger|loan_report|coll_report|center_report|member_report|advance_report|banking_report|dashboard)['"]|openTopView|showCenterCdsSheet|printCollectionSheet|downloadWirMakerTemplate)/i;
       const BLOCK_ONCLICK_RE = /(open(Branch|Center|Member|Edit|LoanModal|LoanProduct|Collection|Cgt|QuickGrt|Cic|Kyc|Staff|Advance|Account|Bank|DailyActivity|Insurance|Funding|AddPurpose|AddConsumer|UserPermission|ResetStaff|ManageEnrollment|Partial|Settings)|save[A-Za-z0-9_]*|update(Row|Branch|Loan|Kyc|Staff|Member|Center|Salary|Collection|Account)|delete[A-Za-z0-9_]*|remove[A-Za-z0-9_]*|approve[A-Za-z0-9_]*|reject[A-Za-z0-9_]*|verify[A-Za-z0-9_]*|activate[A-Za-z0-9_]*|collect[A-Za-z0-9_]*|disburse[A-Za-z0-9_]*|upload[A-Za-z0-9_]*|bulk[A-Za-z0-9_]*|reset[A-Za-z0-9_]*|clear[A-Za-z0-9_]*|submit[A-Za-z0-9_]*|create[A-Za-z0-9_]*|insertRow|markOverdue|execute[A-Za-z0-9_]*|apply[A-Za-z0-9_]*|addCompanyBankRow|addSaleProdRow|addUtilizationDraftRow|addSystemSetupRow|sendSms|openView\(\s*['"]sms_sender['"]|capture[A-Za-z0-9_]*|prompt\()/i;
       const BLOCK_TEXT_RE = /^(\+\s*|add\b|new\b|edit\b|update\b|delete\b|save\b|submit\b|create\b|approve\b|reject\b|verify\b|activate\b|collect\b|disburse\b|bulk\s|upload\b|reset\b|send\s+sms|log\s+visit|record\b|transfer\b|set\s+date|clear\b)/i;
 
@@ -18439,46 +18438,52 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     return Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  // --- 26A. BRANCH COLLECTION (Screenshot 69) ---
+  function branchCodeNameOptions(sel = "") {
+    if (!DB.branches.length) return `<option value="MAIN BRANCH" ${sel==="MAIN BRANCH"?"selected":""}>01-MAIN BRANCH</option>`;
+    return DB.branches.map(b => {
+      const lbl = b.branch_code ? `${b.branch_code}-${b.branch_name}` : b.branch_name;
+      return `<option value="${esc(b.branch_name)}" ${b.branch_name===sel?'selected':''}>${esc(lbl)}</option>`;
+    }).join("");
+  }
+
+  // --- 26A. BRANCH COLLECTION (Screenshots 170 & 171) ---
   function renderBranchCollectionReport(root) {
-    const yr = new Date().getFullYear();
-    const startDt = new Date(yr, Math.max(0, new Date().getMonth() - 3), 1).toISOString().split("T")[0];
+    window._bcolHasSearched = false;
     root.innerHTML = `
       <div class="box">
-        <div class="box-head">
-          <div class="box-title" style="font-size:14.5px;font-weight:800;">BRANCH COLLECTION</div>
-          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('branch_collection', getBranchCollectionRows())"><i class="fa-solid fa-download"></i> Download</button>
+        <div class="box-head" style="background:#FFFFFF;border-bottom:1px solid #E2E8F0;">
+          <div class="box-title" style="font-size:14px;font-weight:800;color:#0F233A;">BRANCH COLLECTION</div>
+          <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('branch_collection', getBranchCollectionRows())"><i class="fa-solid fa-download"></i> Download</button>
         </div>
         <div class="box-body">
-          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:780px;margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr 1.25fr;gap:12px;align-items:end;max-width:820px;margin-bottom:16px;">
             <div class="form-group">
               <label>Branch Name</label>
-              <select id="bcol_br" class="input" onchange="filterBranchCollectionReport()">
-                <option value="__SELECT__" selected>--SELECT--</option>
-                <option value="ALL">ALL</option>
-                ${branchOptions()}
+              <select id="bcol_br" class="input" onchange="if(window._bcolHasSearched) filterBranchCollectionReport(true)">
+                <option value="ALL" selected>ALL</option>
+                ${branchCodeNameOptions()}
               </select>
             </div>
             <div class="form-group">
               <label>From Date</label>
-              <input type="date" id="bcol_from" class="input" value="${startDt}" onchange="filterBranchCollectionReport()" />
+              <input type="date" id="bcol_from" class="input" placeholder="Enter Date [dd/mm/yyyy]" />
             </div>
             <div class="form-group">
               <label>To Date</label>
               <div style="display:flex;gap:6px;">
-                <input type="date" id="bcol_to" class="input" value="${todayISO()}" onchange="filterBranchCollectionReport()" />
-                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterBranchCollectionReport()">Find</button>
+                <input type="date" id="bcol_to" class="input" placeholder="Enter Date [dd/mm/yyyy]" />
+                <button type="button" class="btn" style="background:#0078D4;color:#fff;padding:8px 18px;" onclick="filterBranchCollectionReport(true)">Find</button>
               </div>
             </div>
           </div>
           <div id="bcol_table_wrap" class="table-wrap"></div>
         </div>
       </div>`;
-    filterBranchCollectionReport();
   }
 
   function getBranchCollectionRows() {
     const br = document.getElementById("bcol_br")?.value || "ALL";
+    if (br === "__SELECT__") return [];
     const fromDt = document.getElementById("bcol_from")?.value || "";
     const toDt = document.getElementById("bcol_to")?.value || "";
     const map = new Map();
@@ -18495,7 +18500,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
       if (!map.has(key)) {
         map.set(key, {
-          branch_id: bObj.branch_code || "BR-01",
+          branch_id: bObj.branch_code || "AV01:01",
           branch_name: c.branch_name || "MAIN",
           date: dt,
           clients: new Set(),
@@ -18514,16 +18519,18 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       .sort((a, b) => a.date.localeCompare(b.date) || a.branch_name.localeCompare(b.branch_name));
   }
 
-  function filterBranchCollectionReport() {
+  function filterBranchCollectionReport(userTriggered = false) {
+    if (userTriggered) window._bcolHasSearched = true;
     const rows = getBranchCollectionRows();
     const wrap = document.getElementById("bcol_table_wrap");
+    if (!wrap) return;
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found</div>`;
       return;
     }
     const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
     wrap.innerHTML = `
-      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+      <table class="data-table bm-table-bordered" style="font-size:11.5px;background:#fff;">
         <thead>
           <tr>
             <th>SRN</th><th>BRANCH ID</th><th>BRANCH NAME</th><th>DATE</th><th>NUM CLIENTS</th>
@@ -18562,69 +18569,82 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       </table>`;
   }
 
-  // --- 26B. CENTER COLLECTIONS (Screenshot 70) ---
+  // --- 26B. CENTER COLLECTIONS (Screenshots 172 & 173) ---
   function renderCenterCollectionsReport(root) {
-    const yr = new Date().getFullYear();
+    window._ccolHasSearched = false;
     root.innerHTML = `
       <div class="box">
-        <div class="box-head">
-          <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTER COLLECTIONS</div>
-          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('center_collections', getCenterCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
+        <div class="box-head" style="background:#FFFFFF;border-bottom:1px solid #E2E8F0;">
+          <div class="box-title" style="font-size:14px;font-weight:800;color:#0F233A;">CENTER COLLECTIONS</div>
+          <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('center_collections', getCenterCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
         </div>
         <div class="box-body">
-          <div style="display:grid;grid-template-columns:1fr 1.15fr 1fr 0.9fr 1.2fr;gap:10px;align-items:end;margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:1fr 1.15fr 1fr 0.9fr 1.2fr;gap:10px;align-items:end;margin-bottom:16px;">
             <div class="form-group">
               <label>Branch Name</label>
               <select id="ccol_br" class="input" onchange="onCenterCollBranchChange()">
                 <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
-                ${branchOptions()}
+                ${branchCodeNameOptions()}
               </select>
             </div>
             <div class="form-group">
               <label>Center name</label>
-              <select id="ccol_ctr" class="input" onchange="filterCenterCollectionsReport()">
-                <option value="ALL">ALL</option>
-                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              <select id="ccol_ctr" class="input" onchange="if(window._ccolHasSearched) filterCenterCollectionsReport(true)">
+                <option value="__SELECT__" selected>-- SELECT--</option>
               </select>
             </div>
             <div class="form-group">
               <label>Staff Name</label>
-              <select id="ccol_stf" class="input" onchange="filterCenterCollectionsReport()">
+              <select id="ccol_stf" class="input" onchange="if(window._ccolHasSearched) filterCenterCollectionsReport(true)">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
               </select>
             </div>
             <div class="form-group">
               <label>From Date</label>
-              <input type="date" id="ccol_from" class="input" value="${yr}-01-01" onchange="filterCenterCollectionsReport()" />
+              <input type="date" id="ccol_from" class="input" placeholder="Enter Date [dd/mm/yyyy]" />
             </div>
             <div class="form-group">
               <label>To Date</label>
               <div style="display:flex;gap:5px;">
-                <input type="date" id="ccol_to" class="input" value="${todayISO()}" onchange="filterCenterCollectionsReport()" />
-                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterCenterCollectionsReport()">Find</button>
+                <input type="date" id="ccol_to" class="input" placeholder="Enter Date [dd/mm/yyyy]" />
+                <button type="button" class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterCenterCollectionsReport(true)">Find</button>
               </div>
             </div>
           </div>
           <div id="ccol_table_wrap" class="table-wrap"></div>
         </div>
       </div>`;
-    filterCenterCollectionsReport();
   }
 
   function onCenterCollBranchChange() {
-    const br = document.getElementById("ccol_br")?.value || "ALL";
+    const br = document.getElementById("ccol_br")?.value || "__SELECT__";
     const ctrSel = document.getElementById("ccol_ctr");
+    const stfSel = document.getElementById("ccol_stf");
     if (ctrSel) {
-      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
-      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+      if (br === "__SELECT__") {
+        ctrSel.innerHTML = `<option value="__SELECT__" selected>-- SELECT--</option>`;
+      } else {
+        const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+        ctrSel.innerHTML = `<option value="ALL" selected>ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+      }
     }
-    filterCenterCollectionsReport();
+    if (stfSel && br !== "__SELECT__" && stfSel.value === "__SELECT__") {
+      stfSel.value = "ALL";
+    }
+    if (br === "__SELECT__") {
+      const wrap = document.getElementById("ccol_table_wrap");
+      if (wrap) wrap.innerHTML = "";
+    } else if (window._ccolHasSearched) {
+      filterCenterCollectionsReport(true);
+    }
   }
 
   function getCenterCollectionsRows() {
-    const br = document.getElementById("ccol_br")?.value || "ALL";
+    const br = document.getElementById("ccol_br")?.value || "__SELECT__";
+    if (br === "__SELECT__") return [];
     const ctr = document.getElementById("ccol_ctr")?.value || "ALL";
     const stf = document.getElementById("ccol_stf")?.value || "ALL";
     const fromDt = document.getElementById("ccol_from")?.value || "";
@@ -18635,8 +18655,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       const dt = (c.collection_date || todayISO()).split("T")[0];
       const sp = getCollSplit(c);
       if (br !== "ALL" && c.branch_name !== br) return;
-      if (ctr !== "ALL" && c.center_name !== ctr) return;
-      if (stf !== "ALL" && sp.staffName !== stf) return;
+      if (ctr !== "ALL" && ctr !== "__SELECT__" && c.center_name !== ctr) return;
+      if (stf !== "ALL" && stf !== "__SELECT__" && sp.staffName !== stf) return;
       if (fromDt && dt < fromDt) return;
       if (toDt && dt > toDt) return;
 
@@ -18663,16 +18683,24 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     return Array.from(map.values()).sort((a, b) => a.center_name.localeCompare(b.center_name));
   }
 
-  function filterCenterCollectionsReport() {
-    const rows = getCenterCollectionsRows();
+  function filterCenterCollectionsReport(userTriggered = false) {
+    const br = document.getElementById("ccol_br")?.value || "__SELECT__";
     const wrap = document.getElementById("ccol_table_wrap");
+    if (!wrap) return;
+    if (br === "__SELECT__") {
+      if (userTriggered) toast("Kripya pehle Branch Name select karein.", "info");
+      wrap.innerHTML = "";
+      return;
+    }
+    if (userTriggered) window._ccolHasSearched = true;
+    const rows = getCenterCollectionsRows();
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found</div>`;
       return;
     }
     const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
     wrap.innerHTML = `
-      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+      <table class="data-table bm-table-bordered" style="font-size:11.5px;background:#fff;">
         <thead>
           <tr>
             <th>SRN</th><th>CENTER ID</th><th>CENTER NAME</th><th>NUM.LC</th><th>PRN DUE</th>
@@ -18715,69 +18743,82 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       </table>`;
   }
 
-  // --- 26C. CENTER & DATE COLLECTIONS (Screenshots 71 & 72) ---
+  // --- 26C. CENTER & DATE COLLECTIONS (Screenshots 174 & 175) ---
   function renderCenterDateCollectionsReport(root) {
-    const yr = new Date().getFullYear();
+    window._cdcolHasSearched = false;
     root.innerHTML = `
       <div class="box">
-        <div class="box-head">
-          <div class="box-title" style="font-size:14.5px;font-weight:800;">CENTER &amp; DATE COLLECTIONS</div>
-          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('center_date_collections', getCenterDateCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
+        <div class="box-head" style="background:#FFFFFF;border-bottom:1px solid #E2E8F0;">
+          <div class="box-title" style="font-size:14px;font-weight:800;color:#0F233A;">CENTER &amp; DATE COLLECTIONS</div>
+          <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('center_date_collections', getCenterDateCollectionsRows())"><i class="fa-solid fa-download"></i> Download</button>
         </div>
         <div class="box-body">
-          <div style="display:grid;grid-template-columns:1fr 1.15fr 1fr 0.9fr 1.2fr;gap:10px;align-items:end;margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:1fr 1.15fr 1fr 0.9fr 1.2fr;gap:10px;align-items:end;margin-bottom:16px;">
             <div class="form-group">
               <label>Branch Name</label>
               <select id="cdcol_br" class="input" onchange="onCenterDateCollBranchChange()">
                 <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
-                ${branchOptions()}
+                ${branchCodeNameOptions()}
               </select>
             </div>
             <div class="form-group">
               <label>Center name</label>
-              <select id="cdcol_ctr" class="input" onchange="filterCenterDateCollectionsReport()">
-                <option value="ALL">ALL</option>
-                ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+              <select id="cdcol_ctr" class="input" onchange="if(window._cdcolHasSearched) filterCenterDateCollectionsReport(true)">
+                <option value="__SELECT__" selected>-- SELECT--</option>
               </select>
             </div>
             <div class="form-group">
               <label>Staff Name</label>
-              <select id="cdcol_stf" class="input" onchange="filterCenterDateCollectionsReport()">
+              <select id="cdcol_stf" class="input" onchange="if(window._cdcolHasSearched) filterCenterDateCollectionsReport(true)">
+                <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
                 ${DB.staff.map(s => `<option value="${esc(s.full_name)}">${esc(s.full_name)}</option>`).join("")}
               </select>
             </div>
             <div class="form-group">
               <label>From Date</label>
-              <input type="date" id="cdcol_from" class="input" value="${yr}-01-01" onchange="filterCenterDateCollectionsReport()" />
+              <input type="date" id="cdcol_from" class="input" placeholder="Enter Date [dd/mm/yyyy]" />
             </div>
             <div class="form-group">
               <label>To Date</label>
               <div style="display:flex;gap:5px;">
-                <input type="date" id="cdcol_to" class="input" value="${todayISO()}" onchange="filterCenterDateCollectionsReport()" />
-                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterCenterDateCollectionsReport()">Find</button>
+                <input type="date" id="cdcol_to" class="input" placeholder="Enter Date [dd/mm/yyyy]" />
+                <button type="button" class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterCenterDateCollectionsReport(true)">Find</button>
               </div>
             </div>
           </div>
           <div id="cdcol_table_wrap" class="table-wrap"></div>
         </div>
       </div>`;
-    filterCenterDateCollectionsReport();
   }
 
   function onCenterDateCollBranchChange() {
-    const br = document.getElementById("cdcol_br")?.value || "ALL";
+    const br = document.getElementById("cdcol_br")?.value || "__SELECT__";
     const ctrSel = document.getElementById("cdcol_ctr");
+    const stfSel = document.getElementById("cdcol_stf");
     if (ctrSel) {
-      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
-      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+      if (br === "__SELECT__") {
+        ctrSel.innerHTML = `<option value="__SELECT__" selected>-- SELECT--</option>`;
+      } else {
+        const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+        ctrSel.innerHTML = `<option value="ALL" selected>ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+      }
     }
-    filterCenterDateCollectionsReport();
+    if (stfSel && br !== "__SELECT__" && stfSel.value === "__SELECT__") {
+      stfSel.value = "ALL";
+    }
+    if (br === "__SELECT__") {
+      const wrap = document.getElementById("cdcol_table_wrap");
+      if (wrap) wrap.innerHTML = "";
+    } else if (window._cdcolHasSearched) {
+      filterCenterDateCollectionsReport(true);
+    }
   }
 
   function getCenterDateCollectionsRows() {
-    const br = document.getElementById("cdcol_br")?.value || "ALL";
+    const br = document.getElementById("cdcol_br")?.value || "__SELECT__";
+    if (br === "__SELECT__") return [];
     const ctr = document.getElementById("cdcol_ctr")?.value || "ALL";
     const stf = document.getElementById("cdcol_stf")?.value || "ALL";
     const fromDt = document.getElementById("cdcol_from")?.value || "";
@@ -18788,8 +18829,8 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       const dt = (c.collection_date || todayISO()).split("T")[0];
       const sp = getCollSplit(c);
       if (br !== "ALL" && c.branch_name !== br) return;
-      if (ctr !== "ALL" && c.center_name !== ctr) return;
-      if (stf !== "ALL" && sp.staffName !== stf) return;
+      if (ctr !== "ALL" && ctr !== "__SELECT__" && c.center_name !== ctr) return;
+      if (stf !== "ALL" && stf !== "__SELECT__" && sp.staffName !== stf) return;
       if (fromDt && dt < fromDt) return;
       if (toDt && dt > toDt) return;
 
@@ -18817,16 +18858,24 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       .sort((a, b) => a.date.localeCompare(b.date) || a.center_name.localeCompare(b.center_name));
   }
 
-  function filterCenterDateCollectionsReport() {
-    const rows = getCenterDateCollectionsRows();
+  function filterCenterDateCollectionsReport(userTriggered = false) {
+    const br = document.getElementById("cdcol_br")?.value || "__SELECT__";
     const wrap = document.getElementById("cdcol_table_wrap");
+    if (!wrap) return;
+    if (br === "__SELECT__") {
+      if (userTriggered) toast("Kripya pehle Branch Name select karein.", "info");
+      wrap.innerHTML = "";
+      return;
+    }
+    if (userTriggered) window._cdcolHasSearched = true;
+    const rows = getCenterDateCollectionsRows();
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found</div>`;
       return;
     }
     const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
     wrap.innerHTML = `
-      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+      <table class="data-table bm-table-bordered" style="font-size:11.5px;background:#fff;">
         <thead>
           <tr>
             <th>SRN</th><th>DATE</th><th>CENTER ID</th><th>CENTER NAME</th><th>NUM CLIENTS</th>
@@ -18849,7 +18898,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
               <td>${fmtNum(r.int_coltd)}</td>
               <td>${fmtNum(r.other)}</td>
               <td><b>${fmtNum(r.t_coltd)}</b></td>
-              <td><button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="openCenterCdsPrintModal('${esc(r.center_name)}')">CDS</button></td>
+              <td><button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;padding:4px 10px;" onclick="openCenterCdsPrintModal('${esc(r.center_name)}')">CDS</button></td>
             </tr>`).join("")}
           <tr style="background:#E8F5FF;font-weight:800;border-top:2px solid #003B7A;">
             <td colspan="4" style="text-align:right;">Total</td>
@@ -19373,7 +19422,24 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   // --- Shared Future Collection Projection Generator (Screenshots 76 & 77) ---
+  function syncFutureFromBranchInitDate(brSelId, fromInpId) {
+    const brName = document.getElementById(brSelId)?.value || "";
+    const fromEl = document.getElementById(fromInpId);
+    if (!fromEl) return;
+    if (!brName || brName === "__SELECT__" || brName === "ALL") {
+      fromEl.value = todayISO();
+      toast("From date set to today (" + formatISOToDDMMYYYY(todayISO()) + ").", "info");
+      return;
+    }
+    const bObj = DB.branches.find(b => b.branch_name === brName);
+    const bExt = bObj ? getBranchExt(bObj) : {};
+    const initISO = bExt.running_date || todayISO();
+    fromEl.value = initISO;
+    toast(`Branch "${brName}" Last Initialization Date (${formatISOToDDMMYYYY(initISO)}) loaded!`, "success");
+  }
+
   function computeFutureCollectionEvents(branchFilter, fromISO, toISO, filterToDateISO) {
+    if (!branchFilter || branchFilter === "__SELECT__") return [];
     const startDt = fromISO ? new Date(fromISO) : new Date(todayISO());
     const endDt = toISO ? new Date(toISO) : new Date(startDt.getTime() + 90 * 86400000);
     const capDt = filterToDateISO ? new Date(filterToDateISO) : endDt;
@@ -19382,29 +19448,41 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     const events = [];
     const activeLoans = DB.loans.filter(l =>
       (l.status === "Active" || l.status === "NPA") &&
-      (branchFilter === "ALL" || !branchFilter || l.branch_name === branchFilter)
+      (branchFilter === "ALL" || l.branch_name === branchFilter)
     );
 
     activeLoans.forEach(l => {
       const meta = getLoanRepaymentMeta(l);
       if (meta.totOut <= 0) return;
-      const intervalDays = meta.freqMeta ? meta.freqMeta.days : (meta.weeks <= 30 ? 14 : 7);
+      const ext = getLoanExt(l);
+      const freqMeta = meta.freqMeta || getLoanFrequency(l);
       const prRatio = Number(l.principal_amount || 0) / Math.max(1, Number(l.total_payable || l.principal_amount || 1));
-      const remainingInstallments = Math.max(1, Math.min(26, Math.ceil(meta.totOut / Math.max(1, meta.emi))));
+      const remainingInstallments = Math.max(1, Math.min(60, Math.ceil(meta.totOut / Math.max(1, meta.emi))));
 
-      let curDt = new Date(meta.lastPayISO);
+      const hasPaidAny = Number(l.total_paid || 0) > 0;
+      // Terms rule: depend on Last Collection/Meeting Date for existing loans, First EMI Date for First EMI clients
+      const anchorISO = hasPaidAny
+        ? (ext.last_meeting_date || meta.lastPayISO)
+        : (ext.first_meeting_date || ext.start_date || meta.disbISO);
+      const anchorDt = new Date(anchorISO);
+
       let remBal = meta.totOut;
-
       for (let i = 1; i <= remainingInstallments && remBal > 0; i++) {
-        curDt = new Date(curDt.getTime() + intervalDays * 86400000);
-        if (curDt > effectiveEnd) break;
-        if (curDt >= startDt) {
+        // For First EMI client with explicit first_meeting_date, step 1 IS first_meeting_date itself
+        const stepIdx = (!hasPaidAny && ext.first_meeting_date) ? (i - 1) : i;
+        const rawDt = stepIdx === 0 ? new Date(anchorDt) : addFreqStep(anchorDt, stepIdx, freqMeta);
+        const rawISO = rawDt.toISOString().split("T")[0];
+        const shifted = applyMeetingShiftDate(rawISO, l.branch_name, l.center_name, l.member_name);
+        const effDt = new Date(shifted.date);
+
+        if (effDt > effectiveEnd) break;
+        if (effDt >= startDt) {
           const dueTotal = Math.min(remBal, meta.emi);
           const duePr = Math.round(dueTotal * prRatio);
           const dueInt = Math.max(0, dueTotal - duePr);
           events.push({
-            dateISO: curDt.toISOString().split("T")[0],
-            dayName: curDt.toLocaleDateString("en-US", { weekday: "long" }),
+            dateISO: shifted.date,
+            dayName: effDt.toLocaleDateString("en-US", { weekday: "long" }),
             branch_name: l.branch_name || "MAIN",
             center_name: l.center_name || "DEFAULT",
             staff_name: l.staff_name || "-",
@@ -19412,79 +19490,83 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
             int_due: dueInt,
             total_due: dueTotal
           });
+          remBal -= dueTotal;
         }
-        remBal -= meta.emi;
       }
     });
     return events;
   }
 
-  // --- 26H. FUTURE COLLECTION CENTER (Screenshot 76) ---
+  // --- 26H. FUTURE COLLECTION CENTER (Screenshot 177) ---
   function renderFutureCollectionCenterReport(root) {
-    const startDt = todayISO();
-    const endObj = new Date();
-    endObj.setDate(endObj.getDate() + 60);
-    const endDt = endObj.toISOString().split("T")[0];
-
+    window._fccGenerated = false;
     root.innerHTML = `
       <div id="fcc_success_banner" class="hidden" style="background:#D1FAE5;border:1px solid #86EFAC;border-radius:6px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;color:#166534;font-size:12.5px;">
         <span><i class="fa-solid fa-check" style="color:#16A34A;font-size:16px;margin-right:8px;"></i><b>success !</b> Note: SUCCESSFULLY COLLECTION IS CREATED.</span>
-        <button onclick="document.getElementById('fcc_success_banner').classList.add('hidden')" style="background:none;border:none;font-size:16px;color:#166534;cursor:pointer;">&times;</button>
+        <button type="button" onclick="document.getElementById('fcc_success_banner').classList.add('hidden')" style="background:none;border:none;font-size:16px;color:#166534;cursor:pointer;">&times;</button>
       </div>
 
       <div class="box">
-        <div class="box-head" style="background:#374151;color:#fff;border-bottom:none;">
-          <div class="box-title" style="color:#fff;font-size:13.5px;"><i class="fa-solid fa-arrow-down" style="color:#fff;"></i> FUTURE COLLECTION</div>
+        <div class="cm-dark-head">
+          <span><i class="fa-solid fa-arrow-down" style="margin-right:6px;"></i> FUTURE COLLECTION</span>
+          <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('future_collection_center', getFutureCollectionCenterRows())"><i class="fa-solid fa-download"></i> Download</button>
         </div>
         <div class="box-body">
-          <div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
-            <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:4px;">Center Wise Future Collection Terms.</div>
-            <div style="font-size:11.5px;color:#64748B;line-height:1.6;">
+          <div style="border-left:3px solid #E2E8F0;padding-left:14px;margin-bottom:16px;">
+            <div style="font-size:13.5px;font-weight:700;color:#0F233A;margin-bottom:5px;">Center Wise Future Collection Terms.</div>
+            <div style="font-size:11.5px;color:#64748B;line-height:1.65;">
               &mdash; From date always must be Last date of Initialization of Branch<br>
               &mdash; Future Collection Report depend on Last Collection date of Clients, and for First EMI Loan Clients its depend on First EMI Date
             </div>
           </div>
 
-          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
-            <div class="form-group" style="min-width:190px;">
-              <label>Branch</label>
-              <div style="display:flex;gap:4px;">
-                <select id="fcc_br" class="input" onchange="filterFutureCollectionCenter(false)">
-                  <option value="__SELECT__" selected>--SELECT--</option>
-                <option value="ALL">ALL</option>
-                  ${branchOptions()}
-                </select>
-                <button class="btn btn-outline btn-sm" onclick="exportCSV('future_collection_center', getFutureCollectionCenterRows())" title="Export CSV"><i class="fa-solid fa-file-export"></i></button>
+          <div style="border:1px solid #E2E8F0;border-radius:6px;padding:14px;background:#FFFFFF;min-height:260px;">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">Branch</label>
+                <div style="display:flex;">
+                  <select id="fcc_br" class="input" style="min-width:175px;border-radius:6px 0 0 6px;" onchange="syncFutureFromBranchInitDate('fcc_br','fcc_from')">
+                    <option value="__SELECT__" selected>--SELECT--</option>
+                    <option value="ALL">ALL</option>
+                    ${branchCodeNameOptions()}
+                  </select>
+                  <button type="button" class="btn btn-outline btn-sm" style="border-left:none;border-radius:0 6px 6px 0;background:#F1F5F9;" onclick="syncFutureFromBranchInitDate('fcc_br','fcc_from')" title="Load Branch Last Initialization Date">
+                    <i class="fa-solid fa-briefcase"></i>
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="form-group" style="width:155px;">
-              <label>From</label>
-              <input type="date" id="fcc_from" class="input" value="${startDt}" />
-            </div>
-            <div class="form-group" style="width:230px;">
-              <label>To</label>
-              <div style="display:flex;gap:5px;">
-                <input type="date" id="fcc_to" class="input" value="${endDt}" />
-                <button class="btn" style="background:#B91C1C;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionCenter(true)">Generate</button>
-              </div>
-            </div>
-            <div class="form-group" style="width:235px;">
-              <label>filter</label>
-              <div style="display:flex;gap:5px;">
-                <input type="date" id="fcc_flt" class="input" title="Filter To Date" />
-                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionCenter(false)">Find</button>
-              </div>
-            </div>
-          </div>
 
-          <div id="fcc_table_wrap" class="table-wrap"></div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">From</label>
+                <input type="date" id="fcc_from" class="input" style="width:155px;" placeholder="enter From date dd/mm/yy" />
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">To</label>
+                <div style="display:flex;gap:5px;">
+                  <input type="date" id="fcc_to" class="input" style="width:155px;" placeholder="enter To date dd/mm/yy" />
+                  <button type="button" class="btn btn-sm" style="background:#B91C1C;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionCenter(true)">Generate</button>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">filter</label>
+                <div style="display:flex;gap:5px;">
+                  <input type="date" id="fcc_flt" class="input" style="width:155px;" placeholder="filter To date dd/mm/yy" />
+                  <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionCenter(false, true)">Find</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="fcc_table_wrap" class="table-wrap"></div>
+          </div>
         </div>
       </div>`;
-    filterFutureCollectionCenter(false);
   }
 
   function getFutureCollectionCenterRows() {
-    const br = document.getElementById("fcc_br")?.value || "ALL";
+    const br = document.getElementById("fcc_br")?.value || "__SELECT__";
+    if (br === "__SELECT__") return [];
     const fromDt = document.getElementById("fcc_from")?.value || todayISO();
     const toDt = document.getElementById("fcc_to")?.value || "";
     const fltDt = document.getElementById("fcc_flt")?.value || "";
@@ -19503,7 +19585,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           time: cObj.meeting_time || "10:00 AM",
           center_id: cObj.center_code || "CTR",
           center_name: ev.center_name,
-          center_display: `${ev.center_name} [${leader?.phone || ''}]`,
+          center_display: `${ev.center_name}${leader?.phone ? ' [' + leader.phone + ']' : ''}`,
           staff_name: cObj.field_officer || ev.staff_name || "-",
           principal_due: 0,
           interest_due: 0,
@@ -19518,19 +19600,26 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     return Array.from(map.values()).sort((a, b) => a.collection_date.localeCompare(b.collection_date) || a.center_name.localeCompare(b.center_name));
   }
 
-  function filterFutureCollectionCenter(showBanner = false) {
+  function filterFutureCollectionCenter(showBanner = false, userTriggered = false) {
+    const br = document.getElementById("fcc_br")?.value || "__SELECT__";
+    const wrap = document.getElementById("fcc_table_wrap");
+    if (!wrap) return;
+    if (br === "__SELECT__") {
+      if (showBanner || userTriggered) toast("Kripya pehle Branch select karein.", "info");
+      wrap.innerHTML = "";
+      return;
+    }
     const rows = getFutureCollectionCenterRows();
     const banner = document.getElementById("fcc_success_banner");
     if (banner && showBanner) banner.classList.remove("hidden");
 
-    const wrap = document.getElementById("fcc_table_wrap");
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found — Click "Generate" with an active loan date range to view projected center collections.</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found for selected date range.</div>`;
       return;
     }
     const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
     wrap.innerHTML = `
-      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+      <table class="data-table bm-table-bordered" style="font-size:11.5px;background:#fff;">
         <thead>
           <tr>
             <th>:</th><th>COLLECTION</th><th>DAY</th><th>TIME</th><th>CENTER ID</th>
@@ -19540,7 +19629,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         <tbody>
           ${rows.map(r => `
             <tr>
-              <td><button class="btn btn-outline btn-sm" onclick="openCenterCdsPrintModal('${esc(r.center_name)}')">Action</button></td>
+              <td><button type="button" class="btn btn-outline btn-sm" onclick="openCenterCdsPrintModal('${esc(r.center_name)}')">Action</button></td>
               <td>${esc(r.collection_date.split('-').reverse().join('/'))}</td>
               <td>${esc(r.day)}</td>
               <td>${esc(r.time)}</td>
@@ -19561,72 +19650,76 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       </table>`;
   }
 
-  // --- 26I. BRANCH FUTURE COLLECTION (Screenshot 77) ---
+  // --- 26I. BRANCH FUTURE COLLECTION (Screenshot 178) ---
   function renderFutureCollectionBranchReport(root) {
-    const startDt = todayISO();
-    const endObj = new Date();
-    endObj.setDate(endObj.getDate() + 60);
-    const endDt = endObj.toISOString().split("T")[0];
-
+    window._fcbGenerated = false;
     root.innerHTML = `
       <div id="fcb_success_banner" class="hidden" style="background:#D1FAE5;border:1px solid #86EFAC;border-radius:6px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;color:#166534;font-size:12.5px;">
         <span><i class="fa-solid fa-check" style="color:#16A34A;font-size:16px;margin-right:8px;"></i><b>success !</b> Note: SUCCESSFULLY COLLECTION IS CREATED.</span>
-        <button onclick="document.getElementById('fcb_success_banner').classList.add('hidden')" style="background:none;border:none;font-size:16px;color:#166534;cursor:pointer;">&times;</button>
+        <button type="button" onclick="document.getElementById('fcb_success_banner').classList.add('hidden')" style="background:none;border:none;font-size:16px;color:#166534;cursor:pointer;">&times;</button>
       </div>
 
       <div class="box">
-        <div class="box-head" style="background:#374151;color:#fff;border-bottom:none;">
-          <div class="box-title" style="color:#fff;font-size:13.5px;"><i class="fa-solid fa-arrow-down" style="color:#fff;"></i> BRANCH FUTURE COLLECTION</div>
+        <div class="cm-dark-head">
+          <span><i class="fa-solid fa-arrow-down" style="margin-right:6px;"></i> BRANCH FUTURE COLLECTION</span>
+          <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('branch_future_collection', getFutureCollectionBranchRows())"><i class="fa-solid fa-download"></i> Download</button>
         </div>
         <div class="box-body">
-          <div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
-            <div style="font-size:13.5px;font-weight:800;color:#0F233A;margin-bottom:4px;">Branch wise Future Collection Terms.</div>
-            <div style="font-size:11.5px;color:#64748B;line-height:1.6;">
+          <div style="border-left:3px solid #E2E8F0;padding-left:14px;margin-bottom:16px;">
+            <div style="font-size:13.5px;font-weight:700;color:#0F233A;margin-bottom:5px;">Branch wise Future Collection Terms.</div>
+            <div style="font-size:11.5px;color:#64748B;line-height:1.65;">
               &mdash; From date always must be Last date of Initialization of Branch<br>
               &mdash; Future Collection Report depend on Last Collection date of Clients, and for First EMI Loan Clients its depend on First EMI Date
             </div>
           </div>
 
-          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
-            <div class="form-group" style="min-width:190px;">
-              <label>Branch</label>
-              <div style="display:flex;gap:4px;">
-                <select id="fcb_br" class="input" onchange="filterFutureCollectionBranch(false)">
-                  <option value="__SELECT__" selected>--SELECT--</option>
-                <option value="ALL">ALL</option>
-                  ${branchOptions()}
-                </select>
-                <button class="btn btn-outline btn-sm" onclick="exportCSV('branch_future_collection', getFutureCollectionBranchRows())" title="Export CSV"><i class="fa-solid fa-file-export"></i></button>
+          <div style="border:1px solid #E2E8F0;border-radius:6px;padding:14px;background:#FFFFFF;min-height:260px;">
+            <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">Branch</label>
+                <div style="display:flex;">
+                  <select id="fcb_br" class="input" style="min-width:175px;border-radius:6px 0 0 6px;" onchange="syncFutureFromBranchInitDate('fcb_br','fcb_from')">
+                    <option value="__SELECT__" selected>--SELECT--</option>
+                    <option value="ALL">ALL</option>
+                    ${branchCodeNameOptions()}
+                  </select>
+                  <button type="button" class="btn btn-outline btn-sm" style="border-left:none;border-radius:0 6px 6px 0;background:#F1F5F9;" onclick="syncFutureFromBranchInitDate('fcb_br','fcb_from')" title="Load Branch Last Initialization Date">
+                    <i class="fa-solid fa-briefcase"></i>
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="form-group" style="width:155px;">
-              <label>From</label>
-              <input type="date" id="fcb_from" class="input" value="${startDt}" />
-            </div>
-            <div class="form-group" style="width:230px;">
-              <label>To</label>
-              <div style="display:flex;gap:5px;">
-                <input type="date" id="fcb_to" class="input" value="${endDt}" />
-                <button class="btn" style="background:#B91C1C;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionBranch(true)">Generate</button>
-              </div>
-            </div>
-            <div class="form-group" style="width:235px;">
-              <label>filter</label>
-              <div style="display:flex;gap:5px;">
-                <input type="date" id="fcb_flt" class="input" title="Filter To Date" />
-                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionBranch(false)">Find</button>
-              </div>
-            </div>
-          </div>
 
-          <div id="fcb_table_wrap" class="table-wrap"></div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">From</label>
+                <input type="date" id="fcb_from" class="input" style="width:155px;" placeholder="enter From date dd/mm/yy" />
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">To</label>
+                <div style="display:flex;gap:5px;">
+                  <input type="date" id="fcb_to" class="input" style="width:155px;" placeholder="enter To date dd/mm/yy" />
+                  <button type="button" class="btn btn-sm" style="background:#B91C1C;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionBranch(true)">Generate</button>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:8px;">
+                <label style="font-size:12px;font-weight:600;color:#334155;white-space:nowrap;">filter</label>
+                <div style="display:flex;gap:5px;">
+                  <input type="date" id="fcb_flt" class="input" style="width:155px;" placeholder="filter To date dd/mm/yy" />
+                  <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;padding:8px 14px;" onclick="filterFutureCollectionBranch(false, true)">Find</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="fcb_table_wrap" class="table-wrap"></div>
+          </div>
         </div>
       </div>`;
-    filterFutureCollectionBranch(false);
   }
 
   function getFutureCollectionBranchRows() {
-    const br = document.getElementById("fcb_br")?.value || "ALL";
+    const br = document.getElementById("fcb_br")?.value || "__SELECT__";
+    if (br === "__SELECT__") return [];
     const fromDt = document.getElementById("fcb_from")?.value || todayISO();
     const toDt = document.getElementById("fcb_to")?.value || "";
     const fltDt = document.getElementById("fcb_flt")?.value || "";
@@ -19639,7 +19732,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       const key = `${ev.branch_name}||${ev.dateISO}`;
       if (!map.has(key)) {
         map.set(key, {
-          branch_id: bObj.branch_code || "BR-01",
+          branch_id: bObj.branch_code || "AV01:01",
           branch_name: ev.branch_name,
           date: ev.dateISO,
           principal_due: 0,
@@ -19655,19 +19748,26 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date) || a.branch_name.localeCompare(b.branch_name));
   }
 
-  function filterFutureCollectionBranch(showBanner = false) {
+  function filterFutureCollectionBranch(showBanner = false, userTriggered = false) {
+    const br = document.getElementById("fcb_br")?.value || "__SELECT__";
+    const wrap = document.getElementById("fcb_table_wrap");
+    if (!wrap) return;
+    if (br === "__SELECT__") {
+      if (showBanner || userTriggered) toast("Kripya pehle Branch select karein.", "info");
+      wrap.innerHTML = "";
+      return;
+    }
     const rows = getFutureCollectionBranchRows();
     const banner = document.getElementById("fcb_success_banner");
     if (banner && showBanner) banner.classList.remove("hidden");
 
-    const wrap = document.getElementById("fcb_table_wrap");
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found — Click "Generate" with an active loan date range to view projected branch collections.</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found for selected date range.</div>`;
       return;
     }
     const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
     wrap.innerHTML = `
-      <table class="data-table" style="border:1px solid #0078D4;font-size:12px;">
+      <table class="data-table bm-table-bordered" style="font-size:12px;background:#fff;">
         <thead>
           <tr><th>BRANCH ID</th><th>BRANCH NAME</th><th>DATE</th><th>PRINCIPAL DUE</th><th>INTEREST DUE</th><th>TOTAL DUE</th></tr>
         </thead>
@@ -19691,59 +19791,65 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       </table>`;
   }
 
-  // --- 26J. FUTURE SETTLEMENTS REPORT (Screenshots 78 & 80) ---
+  // --- 26J. FUTURE SETTLEMENTS REPORT (Screenshot 179) ---
   function renderFutureSettlementReport(root) {
     root.innerHTML = `
       <div class="box">
-        <div class="box-head">
-          <div class="box-title" style="font-size:14.5px;font-weight:800;">FUTURE SETTLEMENTS REPORT</div>
-          <button class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('future_settlements_report', getFutureSettlementRows())"><i class="fa-solid fa-download"></i> Download</button>
+        <div class="box-head" style="background:#F8FAFC;border-bottom:1px solid #E2E8F0;">
+          <div class="box-title" style="font-size:14px;font-weight:800;color:#0F233A;">FUTURE SETTLEMENTS REPORT</div>
+          <button type="button" class="btn btn-sm" style="background:#0078D4;color:#fff;" onclick="exportCSV('future_settlements_report', getFutureSettlementRows())"><i class="fa-solid fa-download"></i> Download</button>
         </div>
         <div class="box-body">
-          <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:end;max-width:620px;margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:end;max-width:620px;margin-bottom:16px;">
             <div class="form-group">
               <label>Branch Name</label>
               <select id="fsr_br" class="input" onchange="onFutureSettleBranchChange()">
                 <option value="__SELECT__" selected>--SELECT--</option>
                 <option value="ALL">ALL</option>
-                ${branchOptions()}
+                ${branchCodeNameOptions()}
               </select>
             </div>
             <div class="form-group">
               <label>Center Name</label>
               <div style="display:flex;gap:6px;">
-                <select id="fsr_ctr" class="input" onchange="filterFutureSettlementReport()">
-                  <option value="ALL">ALL</option>
-                  ${DB.centers.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("")}
+                <select id="fsr_ctr" class="input" onchange="filterFutureSettlementReport(false)">
+                  <option value="__SELECT__" selected>-- SELECT--</option>
                 </select>
-                <button class="btn" style="background:#0078D4;color:#fff;padding:8px 16px;" onclick="filterFutureSettlementReport()">Find</button>
+                <button type="button" class="btn" style="background:#0078D4;color:#fff;padding:8px 18px;" onclick="filterFutureSettlementReport(true)">Find</button>
               </div>
             </div>
           </div>
           <div id="fsr_table_wrap" class="table-wrap"></div>
         </div>
       </div>`;
-    filterFutureSettlementReport();
   }
 
   function onFutureSettleBranchChange() {
-    const br = document.getElementById("fsr_br")?.value || "ALL";
+    const br = document.getElementById("fsr_br")?.value || "__SELECT__";
     const ctrSel = document.getElementById("fsr_ctr");
     if (ctrSel) {
-      const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
-      ctrSel.innerHTML = `<option value="ALL">ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+      if (br === "__SELECT__") {
+        ctrSel.innerHTML = `<option value="__SELECT__" selected>-- SELECT--</option>`;
+      } else {
+        const ctrs = DB.centers.filter(c => br === "ALL" || c.branch_name === br);
+        ctrSel.innerHTML = `<option value="ALL" selected>ALL</option>` + ctrs.map(c => `<option value="${esc(c.center_name)}">${esc(c.center_code)} / ${esc(c.center_name)}</option>`).join("");
+      }
     }
-    filterFutureSettlementReport();
+    if (br === "__SELECT__") {
+      const wrap = document.getElementById("fsr_table_wrap");
+      if (wrap) wrap.innerHTML = "";
+    }
   }
 
   function getFutureSettlementRows() {
-    const br = document.getElementById("fsr_br")?.value || "ALL";
+    const br = document.getElementById("fsr_br")?.value || "__SELECT__";
+    if (br === "__SELECT__") return [];
     const ctr = document.getElementById("fsr_ctr")?.value || "ALL";
 
     return DB.loans.filter(l => {
       if (l.status !== "Active" && l.status !== "NPA") return false;
       if (br !== "ALL" && l.branch_name !== br) return false;
-      if (ctr && ctr !== "ALL" && l.center_name !== ctr) return false;
+      if (ctr && ctr !== "ALL" && ctr !== "__SELECT__" && l.center_name !== ctr) return false;
       return true;
     }).map(l => {
       const m = DB.members.find(x => x.full_name === l.member_name) || {};
@@ -19766,16 +19872,23 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     });
   }
 
-  function filterFutureSettlementReport() {
-    const rows = getFutureSettlementRows();
+  function filterFutureSettlementReport(userTriggered = false) {
+    const br = document.getElementById("fsr_br")?.value || "__SELECT__";
     const wrap = document.getElementById("fsr_table_wrap");
+    if (!wrap) return;
+    if (br === "__SELECT__") {
+      if (userTriggered) toast("Kripya pehle Branch Name select karein.", "info");
+      wrap.innerHTML = "";
+      return;
+    }
+    const rows = getFutureSettlementRows();
     if (!rows.length) {
-      wrap.innerHTML = `<div style="border:1px solid #94A3B8;padding:8px 14px;border-radius:3px;font-size:12.5px;color:#334155;background:#fff;">Records not found</div>`;
+      wrap.innerHTML = `<div style="border:1px solid #CBD5E1;padding:8px 14px;border-radius:4px;font-size:12.5px;color:#475569;background:#fff;">Records not found</div>`;
       return;
     }
     const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
     wrap.innerHTML = `
-      <table class="data-table" style="border:1px solid #0078D4;font-size:11.5px;">
+      <table class="data-table bm-table-bordered" style="font-size:11.5px;background:#fff;">
         <thead>
           <tr>
             <th>SR.</th><th>LOAN ID</th><th>CLIENT NAME</th><th>DISB DT</th><th>DISB AMT</th>
@@ -19812,7 +19925,6 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         </tbody>
       </table>`;
   }
-
 
   // =========================================================================
   // 27. ADVANCE MENU REPORTS (SCREENSHOTS 81, 82, 83, 84, 85, 86, 87, 88)
