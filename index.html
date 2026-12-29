@@ -351,12 +351,52 @@
       display: flex; align-items: center; justify-content: center; text-align: center;
       font-size: 9px; color: #475569; font-weight: 700; flex-shrink: 0; padding: 4px;
     }
+    /* ================= FULL-PAGE COMPANY LOGO WATERMARK & DISBURSEMENT SHEET ================= */
+    .doc-wm-shell {
+      position: relative; overflow: hidden; background: #FFFFFF;
+      -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+    }
+    .doc-wm-layer {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 0; overflow: hidden;
+      -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+    }
+    .doc-wm-content { position: relative; z-index: 2; }
+    .doc-wm-content table.data-table,
+    .doc-wm-content table.disb-tbl { background: transparent !important; }
+    .doc-wm-content table.data-table td,
+    .doc-wm-content table.disb-tbl td { background: rgba(255, 255, 255, 0.52) !important; }
+    .doc-wm-content table.data-table th,
+    .doc-wm-content table.disb-tbl th { background: rgba(219, 234, 254, 0.88) !important; }
+    .disb-sheet-hdr {
+      display: grid; grid-template-columns: 95px 1fr 110px; gap: 12px; align-items: center;
+      border-bottom: 2.5px solid #0F2942; padding-bottom: 10px; margin-bottom: 12px;
+    }
+    @media (max-width: 640px) { .disb-sheet-hdr { grid-template-columns: 1fr; text-align: center; } }
+    table.disb-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; border: 1.5px solid #0F2942; }
+    table.disb-tbl th {
+      color: #0F2942; font-weight: 800; font-size: 10.5px; text-transform: uppercase;
+      padding: 8px 7px; border: 1px solid #64748B; text-align: left; white-space: nowrap;
+    }
+    table.disb-tbl td {
+      padding: 7px 7px; border: 1px solid #94A3B8; color: #0F172A; vertical-align: middle;
+    }
+    .disb-sign-footer {
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 18px;
+      margin-top: 42px; padding-top: 10px; font-size: 11.5px; color: #0F2942;
+    }
+    .disb-sign-box { text-align: center; min-width: 175px; }
+    .disb-sign-line { border-top: 1.4px solid #0F2942; padding-top: 5px; font-weight: 800; }
+
     @media print {
       body * { visibility: hidden; }
-      #passbookPrintArea, #passbookPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea *, #popupLoanLedgerPrintArea, #popupLoanLedgerPrintArea *, #enrollmentFormPrintArea, #enrollmentFormPrintArea *, #loanChartPrintArea, #loanChartPrintArea * { visibility: visible; }
-      #passbookPrintArea, #collectionPrintArea, #loanLedgerPrintArea, #popupLoanLedgerPrintArea, #enrollmentFormPrintArea, #loanChartPrintArea {
+      #passbookPrintArea, #passbookPrintArea *, #disbursementSheetPrintArea, #disbursementSheetPrintArea *, #collectionPrintArea, #collectionPrintArea *, #loanLedgerPrintArea, #loanLedgerPrintArea *, #popupLoanLedgerPrintArea, #popupLoanLedgerPrintArea *, #enrollmentFormPrintArea, #enrollmentFormPrintArea *, #loanChartPrintArea, #loanChartPrintArea * { visibility: visible; }
+      #passbookPrintArea, #disbursementSheetPrintArea, #collectionPrintArea, #loanLedgerPrintArea, #popupLoanLedgerPrintArea, #enrollmentFormPrintArea, #loanChartPrintArea {
         position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important;
-        padding: 0 !important; background: #fff !important; border: none !important;
+        padding: 10mm 10mm !important; background: #fff !important; border: none !important;
+        -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+      }
+      .doc-wm-layer, .doc-wm-layer * {
         -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
       }
       .avs-doc-page {
@@ -1553,6 +1593,415 @@
     </div>`;
   }
 
+  // =========================================================================
+  // 1C. COMPANY LOGO, COMPANY STAMP, FULL-PAGE LOGO WATERMARK & PAID-STATUS HELPERS
+  // =========================================================================
+  function renderCompanyLogoBoxHTML(sizePx = 68) {
+    const cp = getCompanyProfile();
+    const cshort = (cp.short_code || "AVS").toUpperCase().slice(0, 4);
+    const cname = (cp.name || "AVS PRAGATI MICRO CREDIT").toUpperCase();
+    if (cp.logo_data) {
+      return `<div style="width:${sizePx}px;height:${sizePx}px;display:flex;align-items:center;justify-content:center;border:1.5px solid #0F2942;border-radius:10px;padding:3px;background:#fff;overflow:hidden;margin:0 auto;">
+        <img src="${cp.logo_data}" alt="${esc(cname)} Logo" style="max-width:100%;max-height:100%;object-fit:contain;display:block;" />
+      </div>`;
+    }
+    return `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto;">
+      <defs>
+        <linearGradient id="avsLogoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#003B7A"/>
+          <stop offset="55%" stop-color="#0078D4"/>
+          <stop offset="100%" stop-color="#16A34A"/>
+        </linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="46" fill="url(#avsLogoGrad)" stroke="#0F2942" stroke-width="3"/>
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-dasharray="3,2"/>
+      <text x="50" y="54" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF" letter-spacing="1">${esc(cshort)}</text>
+      <text x="50" y="70" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="7.5" font-weight="800" fill="#E0F2FE" letter-spacing="0.8">MICRO CREDIT</text>
+    </svg>`;
+  }
+
+  function renderCompanyStampHTML(branchLabel = "", sizePx = 88) {
+    const cp = getCompanyProfile();
+    const cname = (cp.name || "AVS PRAGATI MICRO CREDIT").toUpperCase();
+    const cshort = (cp.short_code || "AVS").toUpperCase().slice(0, 4);
+    const brLine = (branchLabel && branchLabel !== "ALL" ? branchLabel : (cp.head_office || "HEAD OFFICE")).toUpperCase().slice(0, 22);
+    const topLine = cname.slice(0, 26);
+    if (cp.stamp_data) {
+      return `<div style="width:${sizePx}px;height:${sizePx}px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:0 auto;">
+        <img src="${cp.stamp_data}" alt="Company Stamp" style="max-width:100%;max-height:100%;object-fit:contain;display:block;opacity:0.92;" />
+      </div>`;
+    }
+    return `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto;transform:rotate(-8deg);">
+      <defs>
+        <path id="stTopArc" d="M 16,60 A 44,44 0 1,1 104,60" />
+        <path id="stBotArc" d="M 104,60 A 44,44 0 1,1 16,60" />
+      </defs>
+      <circle cx="60" cy="60" r="55" fill="rgba(29,78,216,0.04)" stroke="#1D4ED8" stroke-width="2.6"/>
+      <circle cx="60" cy="60" r="49" fill="none" stroke="#1D4ED8" stroke-width="1" stroke-dasharray="2.5,2"/>
+      <circle cx="60" cy="60" r="32" fill="none" stroke="#1D4ED8" stroke-width="1.3"/>
+      <text font-family="Inter,Arial,sans-serif" font-size="7.5" font-weight="900" fill="#1D4ED8" letter-spacing="0.6">
+        <textPath href="#stTopArc" startOffset="50%" text-anchor="middle">${esc(topLine)}</textPath>
+      </text>
+      <text font-family="Inter,Arial,sans-serif" font-size="6.8" font-weight="800" fill="#1D4ED8" letter-spacing="0.6">
+        <textPath href="#stBotArc" startOffset="50%" text-anchor="middle">${esc(brLine)}</textPath>
+      </text>
+      <text x="60" y="54" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="900" fill="#B91C1C" letter-spacing="1">${esc(cshort)}</text>
+      <line x1="34" y1="60" x2="86" y2="60" stroke="#1D4ED8" stroke-width="1.1"/>
+      <text x="60" y="70" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="6.8" font-weight="900" fill="#1D4ED8" letter-spacing="0.5">OFFICIAL STAMP</text>
+      <text x="60" y="79" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="5.6" font-weight="700" fill="#1D4ED8">AUTHORIZED</text>
+    </svg>`;
+  }
+
+  function buildFullPageLogoWatermarkHTML(subTag = "OFFICIAL DOCUMENT") {
+    const cp = getCompanyProfile();
+    const cname = (cp.name || "AVS PRAGATI MICRO CREDIT").toUpperCase();
+    const cshort = (cp.short_code || "AVS").toUpperCase().slice(0, 4);
+    if (cp.logo_data) {
+      return `<div class="doc-wm-layer" aria-hidden="true">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-24deg);opacity:0.13;user-select:none;text-align:center;">
+          <img src="${cp.logo_data}" alt="" style="width:270px;max-width:55vw;max-height:270px;object-fit:contain;margin-bottom:8px;filter:grayscale(15%);" />
+          <div style="font-size:24px;font-weight:900;color:#0F2942;letter-spacing:2.5px;white-space:nowrap;">${esc(cname)}</div>
+          <div style="font-size:11px;font-weight:800;color:#0078D4;letter-spacing:3px;margin-top:3px;">${esc(subTag)}</div>
+        </div>
+      </div>`;
+    }
+    return `<div class="doc-wm-layer" aria-hidden="true">
+      <svg viewBox="0 0 460 360" width="430" height="340" xmlns="http://www.w3.org/2000/svg" style="max-width:82%;max-height:82%;opacity:0.12;transform:rotate(-22deg);">
+        <circle cx="230" cy="160" r="118" fill="none" stroke="#003B7A" stroke-width="6"/>
+        <circle cx="230" cy="160" r="102" fill="none" stroke="#0078D4" stroke-width="2.5" stroke-dasharray="7,5"/>
+        <circle cx="230" cy="160" r="66" fill="none" stroke="#003B7A" stroke-width="2"/>
+        <text x="230" y="172" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="52" font-weight="900" fill="#003B7A" letter-spacing="4">${esc(cshort)}</text>
+        <text x="230" y="200" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800" fill="#0078D4" letter-spacing="2.5">${esc(subTag)}</text>
+        <text x="230" y="314" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="900" fill="#0F2942" letter-spacing="2">${esc(cname.slice(0, 32))}</text>
+      </svg>
+    </div>`;
+  }
+
+  function getMemberBankDetails(memberObj, fallbackName = "") {
+    const m = memberObj || {};
+    const ext = typeof getMemberExtra === "function"
+      ? getMemberExtra(m.member_code || m.full_name || fallbackName)
+      : {};
+    const parts = String(m.bank_account || "").split(/[\/,\|]+/).map(s => s.trim()).filter(Boolean);
+    let bankName = ext.bank_name || "";
+    let accNo = ext.acc_number || "";
+    let ifsc = ext.ifsc_code || "";
+    const ifscRe = /^[A-Z]{4}0[A-Z0-9]{6}$/i;
+    parts.forEach(part => {
+      if (!ifsc && ifscRe.test(part)) ifsc = part.toUpperCase();
+      else if (!accNo && /^\d{8,20}$/.test(part.replace(/\s+/g, ""))) accNo = part.replace(/\s+/g, "");
+      else if (!bankName) bankName = part;
+    });
+    if (!accNo && parts.length >= 2) accNo = parts[1];
+    if (!ifsc && parts.length >= 3) ifsc = parts[2].toUpperCase();
+    return {
+      bankName: bankName || "-",
+      bankBranch: ext.bank_branch || "",
+      accNo: accNo || "-",
+      ifsc: (ifsc || "-").toUpperCase(),
+      accHolder: ext.acc_holder || m.full_name || fallbackName || "-"
+    };
+  }
+
+  // PAID-TODAY CHECKER SO CLIENTS WHO DEPOSITED CASH DISAPPEAR FROM PENDING COLLECTION SCREENS
+  function isLoanFullyClosed(loan) {
+    if (!loan) return true;
+    const st = String(loan.status || "").toLowerCase();
+    if (st === "closed" || st === "pre-closed" || st === "rejected") return true;
+    const totPay = Number(loan.total_payable || 0);
+    const totPaid = Number(loan.total_paid || 0);
+    return totPay > 0 && totPaid >= totPay;
+  }
+
+  function isLoanPaidOnDate(loanNo, dateISO = "") {
+    if (!loanNo) return false;
+    const targetDt = (dateISO || todayISO()).split("T")[0];
+    return DB.collections.some(c =>
+      c.loan_no === loanNo &&
+      String(c.collection_date || "").split("T")[0] === targetDt &&
+      Number(c.amount_paid || 0) > 0
+    );
+  }
+
+  // =========================================================================
+  // 1D. OFFICIAL DISBURSEMENT SHEET (LOGO + STAMP + WATERMARK + MANAGER SIGN)
+  // =========================================================================
+  function getDisbursementSheetLoans(branchFilter = "ALL", dateFilter = "", centerFilter = "ALL") {
+    return DB.loans.filter(l => {
+      if (l.status === "Pending Approval" || l.status === "Rejected") return false;
+      if (branchFilter && branchFilter !== "ALL" && l.branch_name !== branchFilter) return false;
+      if (centerFilter && centerFilter !== "ALL" && l.center_name !== centerFilter) return false;
+      const dISO = (l.disbursement_date || l.created_at || "").split("T")[0];
+      if (dateFilter && dateFilter !== "ALL" && dISO !== dateFilter) return false;
+      return true;
+    }).sort((a, b) => (b.id || 0) - (a.id || 0));
+  }
+
+  function buildDisbursementSheetHTML(loans, opts = {}) {
+    const cp = getCompanyProfile();
+    const compName = (cp.name || "AVS PRAGATI MICRO CREDIT").toUpperCase();
+    const compSub = cp.doc_subtitle || `${cp.regd_no ? 'Regd. No.: ' + cp.regd_no + ' | ' : ''}${cp.head_office || ''}`;
+    const brLabel = opts.branch && opts.branch !== "ALL" ? opts.branch : "ALL BRANCHES";
+    const dtLabel = opts.date && opts.date !== "ALL" ? opts.date.split("-").reverse().join("/") : "ALL DATES";
+    const highlightLoanNo = opts.highlightLoanNo || "";
+    const brObj = (opts.branch && opts.branch !== "ALL")
+      ? DB.branches.find(b => b.branch_name === opts.branch)
+      : (loans[0]?.branch_name ? DB.branches.find(b => b.branch_name === loans[0].branch_name) : DB.branches[0]);
+    const managerName = brObj?.manager_name || "";
+    const sheetRef = "DSB-" + (opts.date && opts.date !== "ALL" ? opts.date.replace(/-/g, "") : todayISO().replace(/-/g, "")) + "-" + String(loans.length).padStart(2, "0");
+
+    let totalDisbAmt = 0;
+    const rowsHtml = loans.map((l, idx) => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const bInfo = getMemberBankDetails(m, l.member_name);
+      const amt = Number(l.principal_amount || 0);
+      totalDisbAmt += amt;
+      const isNew = highlightLoanNo && l.loan_no === highlightLoanNo;
+      return `<tr style="${isNew ? 'outline:2px solid #16A34A;' : ''}">
+        <td style="text-align:center;font-weight:700;">${idx + 1}</td>
+        <td style="white-space:nowrap;"><b>${esc(l.loan_no)}</b>${isNew ? ' <span class="badge badge-success no-print" style="font-size:9px;">NEW</span>' : ''}</td>
+        <td><b>${esc(formatClientRelName(m, l.member_name))}</b></td>
+        <td>${esc(l.center_name || '-')}</td>
+        <td>${esc(bInfo.bankName)}</td>
+        <td style="font-family:Consolas,'Courier New',monospace;font-weight:700;letter-spacing:0.4px;">${esc(bInfo.accNo)}</td>
+        <td style="font-family:Consolas,'Courier New',monospace;font-weight:700;">${esc(bInfo.ifsc)}</td>
+        <td style="text-align:right;font-weight:800;color:#0F2942;">${fmtINR(amt)}</td>
+      </tr>`;
+    }).join("");
+
+    const amtWords = totalDisbAmt > 0 && typeof numToIndianWords === "function"
+      ? `Rupees ${numToIndianWords(totalDisbAmt)} Only`
+      : "Rupees Zero Only";
+
+    return `
+      <div id="disbursementSheetPrintArea" class="doc-wm-shell" style="border:2px solid #0F2942;border-radius:10px;padding:20px 22px;">
+        ${buildFullPageLogoWatermarkHTML("DISBURSEMENT SHEET")}
+        <div class="doc-wm-content">
+          <!-- HEADER WITH COMPANY LOGO (LEFT) + COMPANY TITLE (CENTER) + COMPANY STAMP (RIGHT) -->
+          <div class="disb-sheet-hdr">
+            <div style="text-align:center;">
+              ${renderCompanyLogoBoxHTML(74)}
+              <div style="font-size:8.5px;font-weight:800;color:#475569;margin-top:3px;">COMPANY LOGO</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:20px;font-weight:900;color:#0F2942;letter-spacing:0.6px;line-height:1.15;">${esc(compName)}</div>
+              <div style="font-size:10.5px;color:#334155;margin-top:3px;">${esc(compSub)}</div>
+              <div style="display:inline-block;margin-top:7px;padding:4px 16px;background:#0F2942;color:#FFFFFF;font-size:12px;font-weight:800;letter-spacing:0.6px;border-radius:4px;">
+                LOAN DISBURSEMENT &amp; PAYMENT SHEET
+              </div>
+            </div>
+            <div style="text-align:center;">
+              ${renderCompanyStampHTML(brLabel, 86)}
+            </div>
+          </div>
+
+          <!-- META BAR -->
+          <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;background:rgba(240,249,255,0.78);border:1px solid #93C5FD;border-radius:6px;padding:8px 11px;margin-bottom:12px;font-size:11.5px;">
+            <div><b>Branch:</b> ${esc(brLabel)}</div>
+            <div><b>Date:</b> ${esc(dtLabel)}</div>
+            <div><b>Total Clients:</b> ${loans.length}</div>
+            <div><b>Sheet Ref:</b> ${esc(sheetRef)}</div>
+          </div>
+
+          <!-- CLIENT DISBURSEMENT TABLE -->
+          <div class="table-wrap">
+            <table class="disb-tbl">
+              <thead>
+                <tr>
+                  <th style="width:42px;text-align:center;">S.No</th>
+                  <th>Loan No</th>
+                  <th>Client Name</th>
+                  <th>Center</th>
+                  <th>Bank Name</th>
+                  <th>Account Number</th>
+                  <th>IFSC Code</th>
+                  <th style="text-align:right;">Disbursement Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml || `<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B;">Selected date / branch ke liye koi disbursed client nahi mila.</td></tr>`}
+                ${loans.length ? `
+                  <tr style="font-weight:900;border-top:2px solid #0F2942;">
+                    <td colspan="7" style="text-align:right;background:rgba(224,242,254,0.86) !important;color:#0F2942;font-size:12px;">
+                      GRAND TOTAL (${loans.length} Clients)
+                    </td>
+                    <td style="text-align:right;background:rgba(224,242,254,0.86) !important;color:#0F2942;font-size:13px;">
+                      ${fmtINR(totalDisbAmt)}
+                    </td>
+                  </tr>` : ''}
+              </tbody>
+            </table>
+          </div>
+
+          ${loans.length ? `
+            <div style="margin-top:10px;padding:7px 11px;border:1px dashed #64748B;background:rgba(248,250,252,0.72);font-size:11.5px;color:#0F2942;">
+              <b>Total Disbursement Amount (in Words):</b> ${esc(amtWords)}
+            </div>` : ''}
+
+          <!-- BOTTOM SIGNATURES WITH MANAGER SIGN -->
+          <div class="disb-sign-footer">
+            <div class="disb-sign-box">
+              <div class="disb-sign-line">Prepared By / Cashier</div>
+              <div style="font-size:10px;color:#475569;margin-top:2px;">Date: ${esc(todayISO().split('-').reverse().join('/'))}</div>
+            </div>
+            <div class="disb-sign-box">
+              <div class="disb-sign-line">Accounts / Verified By</div>
+              <div style="font-size:10px;color:#475569;margin-top:2px;">Account &amp; IFSC Checked</div>
+            </div>
+            <div class="disb-sign-box">
+              <div style="height:26px;"></div>
+              <div class="disb-sign-line">Manager Signature</div>
+              <div style="font-size:10px;color:#334155;font-weight:700;margin-top:2px;">${esc(managerName || 'Branch Manager')} (${esc(brLabel)})</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function exportDisbursementSheetCSV(branchFilter = "ALL", dateFilter = "", centerFilter = "ALL") {
+    const loans = getDisbursementSheetLoans(branchFilter, dateFilter, centerFilter);
+    const rows = loans.map((l, idx) => {
+      const m = DB.members.find(x => x.full_name === l.member_name) || {};
+      const b = getMemberBankDetails(m, l.member_name);
+      return {
+        SNo: idx + 1,
+        LoanNo: l.loan_no,
+        DisbursementDate: l.disbursement_date || todayISO(),
+        Branch: l.branch_name || "",
+        Center: l.center_name || "",
+        ClientName: formatClientRelName(m, l.member_name),
+        BankName: b.bankName,
+        AccountNumber: b.accNo,
+        IFSCCode: b.ifsc,
+        DisbursementAmount: Number(l.principal_amount || 0)
+      };
+    });
+    exportCSV("loan_disbursement_sheet_" + (dateFilter || todayISO()), rows);
+  }
+
+  function openDisbursementSheetModal(opts = {}) {
+    const initBr = opts.branch || "ALL";
+    const initDt = opts.date !== undefined ? opts.date : todayISO();
+    const initCtr = opts.center || "ALL";
+    window._dsHighlightLoan = opts.highlightLoanNo || "";
+
+    const toolbar = `
+      <div class="no-print" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end;background:#F0F9FF;border:1px solid var(--primary-border);border-radius:8px;padding:10px 12px;margin-bottom:14px;">
+        <div class="form-group">
+          <label>Branch</label>
+          <select id="dsm_br" class="input" onchange="filterDisbursementSheet('dsm')">
+            <option value="ALL" ${initBr==='ALL'?'selected':''}>ALL BRANCHES</option>
+            ${branchOptions(initBr)}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Center</label>
+          <select id="dsm_ctr" class="input" onchange="filterDisbursementSheet('dsm')">
+            <option value="ALL" ${initCtr==='ALL'?'selected':''}>ALL CENTERS</option>
+            ${centerOptions(initCtr)}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Disbursement Date</label>
+          <div style="display:flex;gap:5px;">
+            <input type="date" id="dsm_dt" class="input" value="${esc(initDt === 'ALL' ? '' : initDt)}" onchange="filterDisbursementSheet('dsm')" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('dsm_dt').value='';filterDisbursementSheet('dsm');" title="Show All Dates">All</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="exportDisbursementSheetCSV(document.getElementById('dsm_br').value, document.getElementById('dsm_dt').value || 'ALL', document.getElementById('dsm_ctr').value)"><i class="fa-solid fa-file-csv"></i> CSV</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print Sheet</button>
+        </div>
+      </div>`;
+
+    openModal(
+      "Official Loan Disbursement Sheet (Stamp, Logo Watermark & Manager Sign)",
+      `${toolbar}<div id="dsm_sheet_wrap"></div>`,
+      `<button class="btn btn-outline" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print / Save PDF</button>`,
+      true
+    );
+    filterDisbursementSheet("dsm");
+  }
+
+  function filterDisbursementSheet(prefix = "dsm") {
+    const br = document.getElementById(prefix + "_br")?.value || "ALL";
+    const ctr = document.getElementById(prefix + "_ctr")?.value || "ALL";
+    const dt = document.getElementById(prefix + "_dt")?.value || "ALL";
+    const loans = getDisbursementSheetLoans(br, dt, ctr);
+    const wrap = document.getElementById(prefix + "_sheet_wrap");
+    if (!wrap) return;
+    wrap.innerHTML = buildDisbursementSheetHTML(loans, {
+      branch: br,
+      date: dt,
+      center: ctr,
+      highlightLoanNo: prefix === "dsm" ? (window._dsHighlightLoan || "") : ""
+    });
+  }
+
+  function renderBankDisbursementSheetReport(root) {
+    root.innerHTML = `
+      <div class="box">
+        <div class="box-head no-print">
+          <div class="box-title"><i class="fa-solid fa-file-invoice-dollar"></i> LOAN DISBURSEMENT SHEET (STAMP, LOGO WATERMARK &amp; MANAGER SIGN)</div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportDisbursementSheetCSV(document.getElementById('dsr_br').value, document.getElementById('dsr_dt').value || 'ALL', document.getElementById('dsr_ctr').value)"><i class="fa-solid fa-download"></i> Export CSV</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print / Save PDF</button>
+          </div>
+        </div>
+        <div class="box-body">
+          <div class="no-print" style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:12px;align-items:end;max-width:860px;margin-bottom:16px;">
+            <div class="form-group">
+              <label>Branch Name</label>
+              <select id="dsr_br" class="input" onchange="filterDisbursementSheet('dsr')">
+                <option value="ALL" selected>ALL BRANCHES</option>
+                ${branchOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Center Name</label>
+              <select id="dsr_ctr" class="input" onchange="filterDisbursementSheet('dsr')">
+                <option value="ALL" selected>ALL CENTERS</option>
+                ${centerOptions()}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Disbursement Date</label>
+              <div style="display:flex;gap:6px;">
+                <input type="date" id="dsr_dt" class="input" value="${todayISO()}" onchange="filterDisbursementSheet('dsr')" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('dsr_dt').value='';filterDisbursementSheet('dsr');">All Dates</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="filterDisbursementSheet('dsr')">Find</button>
+              </div>
+            </div>
+          </div>
+          <div id="dsr_sheet_wrap"></div>
+        </div>
+      </div>`;
+    filterDisbursementSheet("dsr");
+  }
+
+  async function disburseLoanDirectly(loanId, payMode = "Bank Transfer") {
+    if (!hasActionPerm("can_approve") && !hasActionPerm("can_edit")) {
+      return toast("Permission Denied: Approve / Disburse access required.", "error");
+    }
+    const l = DB.loans.find(x => x.id === loanId);
+    if (!l) return;
+    if (!confirm(`Disburse Loan ${l.loan_no} (${fmtINR(l.principal_amount)}) to ${l.member_name} via ${payMode}?`)) return;
+    const dt = todayISO();
+    if (await updateRow("loans", loanId, { status: "Active", disbursement_date: dt })) {
+      await insertRow("accounts_ledger", {
+        voucher_no: genCode("DISB"),
+        entry_date: dt,
+        entry_type: "Disbursement",
+        category: l.loan_type || "Group Loan",
+        amount: l.principal_amount,
+        payment_mode: payMode,
+        branch_name: l.branch_name,
+        description: `Disbursed ${l.loan_no} (${l.member_name})`
+      });
+      openDisbursementSheetModal({ branch: l.branch_name || "ALL", date: dt, highlightLoanNo: l.loan_no });
+    }
+  }
+
   function applyCompanyBranding() {
     const cp = getCompanyProfile();
     const cname = cp.name || DEFAULT_COMPANY_PROFILE.name;
@@ -2326,7 +2775,7 @@
       }
 
       // 3. Hide ALL mutation / edit / add / delete / approve / collect / save buttons inside #mainView
-      const ALLOW_ONCLICK_RE = /(filter[A-Za-z0-9_]*|render[A-Za-z0-9_]*|load[A-Za-z0-9_]*|on[A-Za-z0-9_]*Change|exportCSV|window\.print|openPassbookModal|openEnrollmentFormModal|openLoanChartDetailModal|openPopupLoanLedger|openLoanLedgerPopupModal|openCenterCdsPrintModal|syncFutureFromBranchInitDate|openLocationModal|openLoanFinderModal|lookupIFSC|toggle\(|classList\.toggle|openView\(\s*['"](members_profile|branch_center_collection|loan_ledger|loan_report|coll_report|center_report|member_report|advance_report|banking_report|dashboard)['"]|openTopView|showCenterCdsSheet|printCollectionSheet|downloadWirMakerTemplate)/i;
+      const ALLOW_ONCLICK_RE = /(filter[A-Za-z0-9_]*|render[A-Za-z0-9_]*|load[A-Za-z0-9_]*|on[A-Za-z0-9_]*Change|exportCSV|window\.print|openPassbookModal|openEnrollmentFormModal|openLoanChartDetailModal|openPopupLoanLedger|openLoanLedgerPopupModal|openCenterCdsPrintModal|openDisbursementSheetModal|filterDisbursementSheet|syncFutureFromBranchInitDate|openLocationModal|openLoanFinderModal|lookupIFSC|toggle\(|classList\.toggle|openView\(\s*['"](members_profile|branch_center_collection|loan_ledger|loan_report|coll_report|center_report|member_report|advance_report|banking_report|dashboard)['"]|openTopView|showCenterCdsSheet|printCollectionSheet|downloadWirMakerTemplate)/i;
       const BLOCK_ONCLICK_RE = /(open(Branch|Center|Member|Edit|LoanModal|LoanProduct|Collection|Cgt|QuickGrt|Cic|Kyc|Staff|Advance|Account|Bank|DailyActivity|Insurance|Funding|AddPurpose|AddConsumer|UserPermission|ResetStaff|ManageEnrollment|Partial|Settings)|save[A-Za-z0-9_]*|update(Row|Branch|Loan|Kyc|Staff|Member|Center|Salary|Collection|Account)|delete[A-Za-z0-9_]*|remove[A-Za-z0-9_]*|approve[A-Za-z0-9_]*|reject[A-Za-z0-9_]*|verify[A-Za-z0-9_]*|activate[A-Za-z0-9_]*|collect[A-Za-z0-9_]*|disburse[A-Za-z0-9_]*|upload[A-Za-z0-9_]*|bulk[A-Za-z0-9_]*|reset[A-Za-z0-9_]*|clear[A-Za-z0-9_]*|submit[A-Za-z0-9_]*|create[A-Za-z0-9_]*|insertRow|markOverdue|execute[A-Za-z0-9_]*|apply[A-Za-z0-9_]*|addCompanyBankRow|addSaleProdRow|addUtilizationDraftRow|addSystemSetupRow|sendSms|openView\(\s*['"]sms_sender['"]|capture[A-Za-z0-9_]*|prompt\()/i;
       const BLOCK_TEXT_RE = /^(\+\s*|add\b|new\b|edit\b|update\b|delete\b|save\b|submit\b|create\b|approve\b|reject\b|verify\b|activate\b|collect\b|disburse\b|bulk\s|upload\b|reset\b|send\s+sms|log\s+visit|record\b|transfer\b|set\s+date|clear\b)/i;
 
@@ -6554,6 +7003,7 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     if (reportName === "Pre-Closed Loan") return renderPreClosedLoanAccounts(root);
     if (reportName === "D.C Clients") return renderDeathClientsReport(root);
     if (reportName === "Loan Proposals") return renderProposalsViewReport(root);
+    if (reportName === "Bank Disbursement Sheet") return renderBankDisbursementSheetReport(root);
 
     let rows = DB.loans;
     if (reportName === "Closed Loan A/c") rows = DB.loans.filter(l => l.status === "Closed");
@@ -6608,17 +7058,22 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     </div>`;
 
     openModal("Client Loan Passbook — " + loan.loan_no, `${loanSelector}
-      <div id="passbookPrintArea" style="border:2px solid var(--primary);border-radius:10px;padding:18px;background:#fff;">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px dashed var(--primary);padding-bottom:10px;margin-bottom:14px;">
-          <div>
-            <h2 style="color:var(--primary);font-size:19px;">${esc(getCompanyName())}</h2>
-            <div style="font-size:11.5px;color:#475569;font-weight:700;">OFFICIAL CLIENT LOAN PASSBOOK &amp; UPCOMING EMI SCHEDULE</div>
-            <div style="font-size:11px;color:#64748B;">Branch: ${esc(loan.branch_name||'-')} | Center: ${esc(loan.center_name||'-')} | Group: ${esc(member.group_name||loan.group_name||'-')}</div>
+      <div id="passbookPrintArea" class="doc-wm-shell" style="border:2px solid var(--primary);border-radius:10px;padding:18px;background:#fff;">
+        ${buildFullPageLogoWatermarkHTML("OFFICIAL LOAN PASSBOOK")}
+        <div class="doc-wm-content">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px dashed var(--primary);padding-bottom:10px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:11px;">
+            ${renderCompanyLogoBoxHTML(58)}
+            <div>
+              <h2 style="color:var(--primary);font-size:19px;">${esc(getCompanyName())}</h2>
+              <div style="font-size:11.5px;color:#475569;font-weight:700;">OFFICIAL CLIENT LOAN PASSBOOK &amp; UPCOMING EMI SCHEDULE</div>
+              <div style="font-size:11px;color:#64748B;">Branch: ${esc(loan.branch_name||'-')} | Center: ${esc(loan.center_name||'-')} | Group: ${esc(member.group_name||loan.group_name||'-')}</div>
+            </div>
           </div>
           ${member.photo_data ? renderWatermarkedClientPhotoHTML(member.photo_data, getCompanyName(), getCompanyProfile().short_code, 72, 84) : `<div style="width:64px;height:64px;border:1.5px dashed #CBD5E1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#94A3B8;text-align:center;">Client<br>Photo</div>`}
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12px;background:#F4FAFF;border:1px solid var(--primary-border);border-radius:8px;padding:10px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:12px;background:rgba(244,250,255,0.72);border:1px solid var(--primary-border);border-radius:8px;padding:10px;margin-bottom:14px;">
           <div><b>Member Code:</b> ${esc(member.member_code || loan.member_code || '-')}</div>
           <div><b>Loan No:</b> ${esc(loan.loan_no)}</div>
           <div><b>Client Name:</b> ${esc(loan.member_name)}</div>
@@ -6653,10 +7108,11 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
           </tbody>
         </table>
 
-        <div style="display:flex;justify-content:space-between;margin-top:26px;font-size:11.5px;color:#475569;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;font-size:11.5px;color:#475569;">
           <div>______________________<br>Client Signature</div>
           <div>______________________<br>Field Officer</div>
-          <div>______________________<br>Branch Manager</div>
+          <div style="text-align:center;">${renderCompanyStampHTML(loan.branch_name || '', 66)}<div style="margin-top:2px;">______________________<br>Branch Manager</div></div>
+        </div>
         </div>
       </div>`, `<button class="btn btn-outline" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> Print Passbook</button>`);
   }
@@ -6751,16 +7207,38 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     toast("Collection deleted & loan balance updated!", "info");
     await refreshAllData();
   }
-  function openCollectionModal() {
-    const active = DB.loans.filter(l => l.status === "Active" || l.status === "NPA");
-    openModal("Collect EMI", `<div class="form-grid">
+  function openCollectionModal(preselectLoanNo = "") {
+    const initDt = todayISO();
+    const pendingLoans = DB.loans.filter(l => !isLoanFullyClosed(l) && (l.status === "Active" || l.status === "NPA") && !isLoanPaidOnDate(l.loan_no, initDt));
+    const chosen = (preselectLoanNo && pendingLoans.find(l => l.loan_no === preselectLoanNo)) || pendingLoans[0] || null;
+    openModal("Collect EMI (Pending Clients Only)", `<div class="form-grid">
       <div class="form-group"><label>Receipt No</label><input id="f_rno" class="input" value="${genCode('RCPT')}"></div>
-      <div class="form-group"><label>Active Loan *</label><select id="f_rln" onchange="document.getElementById('f_ramt').value=this.options[this.selectedIndex].dataset.emi||0">${active.length ? active.map(l => `<option value="${esc(l.loan_no)}" data-emi="${l.emi_amount}">${esc(l.loan_no)} — ${esc(l.member_name)} (EMI ${fmtINR(l.emi_amount)})</option>`).join("") : `<option value="">-- Approve a loan first --</option>`}</select></div>
-      <div class="form-group"><label>Amount (₹) *</label><input type="number" id="f_ramt" class="input" value="${active[0]?.emi_amount||0}"></div>
-      <div class="form-group"><label>Mode</label><select id="f_rmd"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select></div>
-      <div class="form-group"><label>Collected By (Auto-Synced Staff)</label><select id="f_rby" class="input">${staffOptions()}</select></div>
-      <div class="form-group"><label>Date</label><input type="date" id="f_rdt" class="input" value="${todayISO()}"></div>
+      <div class="form-group"><label>Date</label><input type="date" id="f_rdt" class="input" value="${initDt}" onchange="refreshCollectionModalLoans()"></div>
+      <div class="form-group full"><label>Pending Client Loan * <span id="f_rln_cnt" style="color:var(--primary);font-weight:700;">(${pendingLoans.length} Pending)</span></label>
+        <select id="f_rln" class="input" onchange="document.getElementById('f_ramt').value=this.options[this.selectedIndex]?.dataset?.emi||0">
+          ${pendingLoans.length
+            ? pendingLoans.map(l => `<option value="${esc(l.loan_no)}" data-emi="${l.emi_amount}" ${chosen && l.loan_no===chosen.loan_no?'selected':''}>${esc(l.loan_no)} — ${esc(l.member_name)} (${esc(l.center_name||'')}) — EMI ${fmtINR(l.emi_amount)}</option>`).join("")
+            : `<option value="">-- Sabhi clients ka cash is date par jama ho chuka hai --</option>`}
+        </select>
+      </div>
+      <div class="form-group"><label>Amount (₹) *</label><input type="number" id="f_ramt" class="input" value="${chosen?.emi_amount||0}"></div>
+      <div class="form-group"><label>Mode</label><select id="f_rmd" class="input"><option>Cash</option><option>UPI</option><option>Bank Transfer</option></select></div>
+      <div class="form-group full"><label>Collected By (Auto-Synced Staff)</label><select id="f_rby" class="input">${staffOptions()}</select></div>
     </div>`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="saveCollection()">Save Receipt</button>`);
+  }
+
+  function refreshCollectionModalLoans() {
+    const dt = document.getElementById("f_rdt")?.value || todayISO();
+    const sel = document.getElementById("f_rln");
+    const amtEl = document.getElementById("f_ramt");
+    const cntEl = document.getElementById("f_rln_cnt");
+    if (!sel) return;
+    const pendingLoans = DB.loans.filter(l => !isLoanFullyClosed(l) && (l.status === "Active" || l.status === "NPA") && !isLoanPaidOnDate(l.loan_no, dt));
+    if (cntEl) cntEl.textContent = `(${pendingLoans.length} Pending)`;
+    sel.innerHTML = pendingLoans.length
+      ? pendingLoans.map(l => `<option value="${esc(l.loan_no)}" data-emi="${l.emi_amount}">${esc(l.loan_no)} — ${esc(l.member_name)} (${esc(l.center_name||'')}) — EMI ${fmtINR(l.emi_amount)}</option>`).join("")
+      : `<option value="">-- Sabhi clients ka cash is date par jama ho chuka hai --</option>`;
+    if (amtEl) amtEl.value = pendingLoans[0]?.emi_amount || 0;
   }
   async function saveCollection() {
     const ln = document.getElementById("f_rln").value;
@@ -6904,8 +7382,10 @@ OK dabane par client aur unke closed loan records delete ho jayenge.`);
     if (!hasActionPerm("can_approve")) return toast("Permission Denied: Only authorized staff with Approve access can approve loans.", "error");
     const l = DB.loans.find(x => x.id === id);
     if (!l) return;
-    if (await updateRow("loans", id, { status: "Active", disbursement_date: todayISO() })) {
-      await insertRow("accounts_ledger", { voucher_no: genCode("DISB"), entry_date: todayISO(), entry_type: "Disbursement", category: l.loan_type, amount: l.principal_amount, payment_mode: "Cash", branch_name: l.branch_name, description: `Disbursed ${l.loan_no}` });
+    const dt = todayISO();
+    if (await updateRow("loans", id, { status: "Active", disbursement_date: dt })) {
+      await insertRow("accounts_ledger", { voucher_no: genCode("DISB"), entry_date: dt, entry_type: "Disbursement", category: l.loan_type, amount: l.principal_amount, payment_mode: "Cash", branch_name: l.branch_name, description: `Disbursed ${l.loan_no}` });
+      openDisbursementSheetModal({ branch: l.branch_name || "ALL", date: dt, highlightLoanNo: l.loan_no });
     }
   }
 
@@ -9726,15 +10206,18 @@ Portal: ${window.location.origin}`;
               <span>UPLOADING</span>
             </div>
           </div>
-          <div class="form-grid" style="max-width:620px;margin-bottom:16px;">
+          <div class="form-grid" style="max-width:780px;margin-bottom:16px;">
             <div class="form-group">
-              <label>Company Logo (Auto-Resized ≤ 50 KB)</label>
+              <label>Company Logo (Header &amp; Page Watermark — ≤ 50 KB)</label>
               <input type="file" accept="image/*" class="input" onchange="handleDocUpload(this,'cp_logo_val','cp_logo_prev',true)" />
               <input type="hidden" id="cp_logo_val" value="${esc(cp.logo_data || '')}" />
+              <div id="cp_logo_prev" class="doc-preview-box">${cp.logo_data ? `<img src="${cp.logo_data}" style="max-height:65px;border-radius:6px;">` : '<span style="color:var(--muted);">Default vector logo active (upload custom PNG/JPG anytime)</span>'}</div>
             </div>
             <div class="form-group">
-              <label>Logo Preview</label>
-              <div id="cp_logo_prev" class="doc-preview-box">${cp.logo_data ? `<img src="${cp.logo_data}" style="max-height:60px;border-radius:6px;">` : '<span style="color:var(--muted);">No logo uploaded</span>'}</div>
+              <label>Company Official Stamp (Disbursement Sheet Header — ≤ 50 KB)</label>
+              <input type="file" accept="image/*" class="input" onchange="handleDocUpload(this,'cp_stamp_val','cp_stamp_prev',true)" />
+              <input type="hidden" id="cp_stamp_val" value="${esc(cp.stamp_data || '')}" />
+              <div id="cp_stamp_prev" class="doc-preview-box">${cp.stamp_data ? `<img src="${cp.stamp_data}" style="max-height:65px;border-radius:6px;">` : '<span style="color:var(--muted);">Default circular official stamp active (upload custom stamp anytime)</span>'}</div>
             </div>
           </div>
 
@@ -9805,7 +10288,8 @@ Portal: ${window.location.origin}`;
       bank_branch: v("cp_bnk_br"),
       bank_ac_no: v("cp_bnk_ac"),
       bank_ifsc: v("cp_bnk_ifsc").toUpperCase(),
-      logo_data: v("cp_logo_val")
+      logo_data: v("cp_logo_val"),
+      stamp_data: v("cp_stamp_val")
     };
     localStorage.setItem("avs_company_profile_v1", JSON.stringify(data));
     applyCompanyBranding();
@@ -11559,11 +12043,24 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   // 10. TODAY ACTIVITY & MANAGEMENT MODULES (FROM NEW PHOTOS)
   // =========================================================================
   function renderPartialCollection(root) {
-    const active = DB.loans.filter(l => l.status === "Active" || l.status === "NPA");
-    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-coins"></i> PARTIAL COLLECTION</div>
-      <button class="btn btn-primary btn-sm" onclick="openCollectionModal()">+ Record Partial EMI</button></div>
+    const showPaid = Boolean(window._pcShowPaid);
+    const dt = todayISO();
+    const allActive = DB.loans.filter(l => !isLoanFullyClosed(l) && (l.status === "Active" || l.status === "NPA"));
+    const paidTodayCount = allActive.filter(l => isLoanPaidOnDate(l.loan_no, dt)).length;
+    const rows = showPaid ? allActive : allActive.filter(l => !isLoanPaidOnDate(l.loan_no, dt));
+
+    root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-coins"></i> PARTIAL COLLECTION <span class="badge badge-orange" style="margin-left:6px;">Pending: ${allActive.length - paidTodayCount}</span> <span class="badge badge-success" style="margin-left:4px;">Cash Jama Today: ${paidTodayCount}</span></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <label style="font-size:11.5px;font-weight:600;color:#334155;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" ${showPaid ? 'checked' : ''} onchange="window._pcShowPaid=this.checked;renderPartialCollection(document.getElementById('mainView'));" /> Show Paid Today
+        </label>
+        <button class="btn btn-primary btn-sm" onclick="openCollectionModal()">+ Record Partial EMI</button>
+      </div></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Regular EMI</th><th>Total Paid</th><th>Balance Due</th><th>Action</th></tr></thead><tbody>
-        ${active.length ? active.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${fmtINR(l.emi_amount)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td><td><b>${fmtINR(Math.max(0, l.total_payable - l.total_paid))}</b></td><td><button class="btn btn-primary btn-sm" onclick="openCollectionModal()">Collect Partial</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No active loans for partial collection.</td></tr>`}
+        ${rows.length ? rows.map(l => {
+          const isPaid = isLoanPaidOnDate(l.loan_no, dt);
+          return `<tr><td><b>${esc(l.loan_no)}</b></td><td><b>${esc(l.member_name)}</b></td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${fmtINR(l.emi_amount)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td><td><b>${fmtINR(Math.max(0, l.total_payable - l.total_paid))}</b></td><td>${isPaid ? `<span class="badge badge-success"><i class="fa-solid fa-check"></i> Cash Jama</span>` : `<button class="btn btn-primary btn-sm" onclick="openCollectionModal('${esc(l.loan_no)}')">Collect Partial</button>`}</td></tr>`;
+        }).join("") : `<tr><td colspan="7" class="empty-state">${paidTodayCount > 0 ? 'Aaj ke sabhi clients ka cash jama ho chuka hai!' : 'No active loans for partial collection.'}</td></tr>`}
       </tbody></table></div></div>`;
   }
 
@@ -11899,21 +12396,23 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
     let totPrDue = 0, totPrCol = 0, totIntDue = 0, totIntCol = 0, totDue = 0, totCol = 0;
 
     const rowsHtml = centers.map(c => {
-      const cLoans = DB.loans.filter(l => l.center_name === c.center_name && (l.status === "Active" || l.status === "NPA"));
+      const cLoans = DB.loans.filter(l => !isLoanFullyClosed(l) && l.center_name === c.center_name && (l.status === "Active" || l.status === "NPA"));
+      const pendingLoans = cLoans.filter(l => !isLoanPaidOnDate(l.loan_no, todayISO()));
       const cColls = DB.collections.filter(x => x.center_name === c.center_name && x.collection_date === todayISO());
-      const due = cLoans.reduce((s, l) => s + Number(l.emi_amount || 0), 0);
+      const due = pendingLoans.reduce((s, l) => s + Number(l.emi_amount || 0), 0);
       const prDue = Math.round(due * 0.82);
       const intDue = Math.max(0, due - prDue);
       const col = cColls.reduce((s, x) => s + Number(x.amount_paid || 0), 0);
       const prCol = Math.round(col * 0.82);
       const intCol = Math.max(0, col - prCol);
       totPrDue += prDue; totPrCol += prCol; totIntDue += intDue; totIntCol += intCol; totDue += due; totCol += col;
+      const isDone = cLoans.length > 0 && pendingLoans.length === 0;
       return `<tr>
         <td style="white-space:nowrap;">
-          <button class="btn btn-primary btn-sm" style="background:#0284C7;" onclick="openClientWiseSheetModal('${esc(c.center_name)}')" title="Client-Wise Collection Sheet"><i class="fa-solid fa-print"></i> Client Sheet</button>
+          <button class="btn btn-primary btn-sm" style="background:#0284C7;" onclick="openClientWiseSheetModal('${esc(c.center_name)}')" title="Pending Client-Wise Collection Sheet"><i class="fa-solid fa-print"></i> Client Sheet (${pendingLoans.length})</button>
         </td>
         <td><b>${esc(c.center_code)}</b></td>
-        <td><b>${esc(c.center_name)}</b></td>
+        <td><b>${esc(c.center_name)}</b><br><small style="color:var(--muted);">Pending: ${pendingLoans.length} / Total: ${cLoans.length}</small></td>
         <td>${esc(c.field_officer || 'Unmapped')}</td>
         <td>${fmtNum(prDue)}</td>
         <td>${fmtNum(prCol)}</td>
@@ -11921,7 +12420,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
         <td>${fmtNum(intCol)}</td>
         <td style="background:#FEF3C7;font-weight:800;">${fmtNum(due)}</td>
         <td style="background:#FCE7F3;font-weight:800;">${fmtNum(col)}</td>
-        <td><span class="badge ${col >= due && due > 0 ? 'badge-success' : 'badge-warning'}">${col >= due && due > 0 ? 'DONE' : 'DUE'}</span></td>
+        <td><span class="badge ${isDone ? 'badge-success' : 'badge-warning'}">${isDone ? 'DONE' : 'DUE'}</span></td>
       </tr>`;
     }).join("");
 
@@ -11948,9 +12447,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       rows = DB.loans.filter(l => l.status === "Pending Approval" || l.status === "Active");
     }
     root.innerHTML = `<div class="box"><div class="box-head"><div class="box-title"><i class="fa-solid fa-hand-holding-dollar"></i> GROUP LOAN — ${esc(actionTitle)} (${rows.length})</div>
-      <div style="display:flex;gap:8px;"><button class="btn btn-outline btn-sm" onclick="exportCSV('${esc(actionTitle)}', DB.loans)">Export Sheet</button><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan Proposal</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="openDisbursementSheetModal({date:todayISO()})"><i class="fa-solid fa-file-invoice-dollar"></i> Disbursement Sheet (Print)</button><button class="btn btn-outline btn-sm" onclick="exportCSV('${esc(actionTitle)}', DB.loans)">Export CSV</button><button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan Proposal</button></div></div>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>Loan No</th><th>Client</th><th>Branch / Center</th><th>Staff</th><th>Amount</th><th>EMI</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        ${rows.length ? rows.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.staff_name || '-')}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td><span class="badge ${l.status==='Active'?'badge-success':'badge-warning'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">${actionTitle==='PROPOSAL REVISE' ? `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f2','${esc(l.loan_no)}',true)" title="Print Proposal (Format 2)"><i class="fa-solid fa-print"></i> Proposal</button> ` : `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f4','${esc(l.loan_no)}',true)" title="Print Disbursement Pack (Format 4)"><i class="fa-solid fa-print"></i> Disb. Docs</button> `}${actionTitle==='PROPOSAL REVISE' ? (isCurrentUserAdmin() ? `<button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit (Admin Only)"><i class="fa-solid fa-pen"></i> Edit</button>` : '') : (l.status==='Pending Approval' ? `<span class="badge badge-warning">Pending Approval</span>` : `<button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')">Passbook</button>`)}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(actionTitle)}.</td></tr>`}
+        ${rows.length ? rows.map(l => `<tr><td><b>${esc(l.loan_no)}</b></td><td>${esc(l.member_name)}</td><td>${esc(l.branch_name)} / ${esc(l.center_name)}</td><td>${esc(l.staff_name || '-')}</td><td><b>${fmtINR(l.principal_amount)}</b></td><td>${fmtINR(l.emi_amount)}</td><td><span class="badge ${l.status==='Active'?'badge-success':'badge-warning'}">${esc(l.status)}</span></td><td style="white-space:nowrap;">${actionTitle==='PROPOSAL REVISE' ? `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f2','${esc(l.loan_no)}',true)" title="Print Proposal (Format 2)"><i class="fa-solid fa-print"></i> Proposal</button> ` : `<button class="btn btn-outline btn-sm" onclick="openEnrollmentFormModal(null,'f4','${esc(l.loan_no)}',true)" title="Print Disbursement Pack (Format 4)"><i class="fa-solid fa-print"></i> Disb. Docs</button> `}${actionTitle==='PROPOSAL REVISE' ? (isCurrentUserAdmin() ? `<button class="btn btn-outline btn-sm" onclick="openEditLoanModal(${l.id})" title="Edit (Admin Only)"><i class="fa-solid fa-pen"></i> Edit</button>` : '') : (l.status==='Pending Approval' ? `<button class="btn btn-success btn-sm" onclick="disburseLoanDirectly(${l.id}, '${actionTitle==='CASH DISBURSEMENT'?'Cash':'Bank Transfer'}')"><i class="fa-solid fa-check"></i> Disburse &amp; Sheet</button>` : `<button class="btn btn-outline btn-sm" onclick="openPassbookModal('${esc(l.loan_no)}')">Passbook</button> <button class="btn btn-primary btn-sm" onclick="openDisbursementSheetModal({branch:'${esc(l.branch_name||'ALL')}',date:'${esc((l.disbursement_date||todayISO()).split('T')[0])}',highlightLoanNo:'${esc(l.loan_no)}'})" title="Print Disbursement Sheet"><i class="fa-solid fa-print"></i> Sheet</button>`)}</td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No records under ${esc(actionTitle)}.</td></tr>`}
       </tbody></table></div></div>`;
   }
 
@@ -12202,10 +12701,11 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   // DAILY CLIENT-WISE COLLECTION SHEET PRINTING
-  function openClientWiseSheetModal(centerName = "ALL") {
+  function openClientWiseSheetModal(centerName = "ALL", includePaidToday = false) {
     const selCenter = centerName || "ALL";
     const centerObj = DB.centers.find(c => c.center_name === selCenter);
-    const loans = DB.loans.filter(l => (l.status === "Active" || l.status === "NPA") && (selCenter === "ALL" || l.center_name === selCenter));
+    const allCenterLoans = DB.loans.filter(l => !isLoanFullyClosed(l) && (l.status === "Active" || l.status === "NPA") && (selCenter === "ALL" || l.center_name === selCenter));
+    const loans = includePaidToday ? allCenterLoans : allCenterLoans.filter(l => !isLoanPaidOnDate(l.loan_no, todayISO()));
 
     let totPr = 0, totInt = 0, totEmi = 0, totPaidToday = 0, totBal = 0;
     const rowsHtml = loans.map((l, idx) => {
@@ -12232,12 +12732,15 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
       </tr>`;
     }).join("");
 
-    const selector = `<div class="no-print" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;">
+    const selector = `<div class="no-print" style="margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
       <label style="font-size:12px;font-weight:700;white-space:nowrap;">Select Center:</label>
-      <select class="input" onchange="openClientWiseSheetModal(this.value)">
-        <option value="ALL" ${selCenter==='ALL'?'selected':''}>ALL CENTERS (${DB.loans.filter(l=>l.status==='Active'||l.status==='NPA').length} Active Clients)</option>
+      <select class="input" style="max-width:340px;" onchange="openClientWiseSheetModal(this.value, ${includePaidToday ? 'true' : 'false'})">
+        <option value="ALL" ${selCenter==='ALL'?'selected':''}>ALL CENTERS (${DB.loans.filter(l=>!isLoanFullyClosed(l)&&(l.status==='Active'||l.status==='NPA')&&!isLoanPaidOnDate(l.loan_no,todayISO())).length} Pending Today)</option>
         ${DB.centers.map(c => `<option value="${esc(c.center_name)}" ${selCenter===c.center_name?'selected':''}>${esc(c.center_code)} — ${esc(c.center_name)}</option>`).join("")}
       </select>
+      <label style="font-size:12px;font-weight:600;color:#334155;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+        <input type="checkbox" ${includePaidToday ? 'checked' : ''} onchange="openClientWiseSheetModal('${esc(selCenter)}', this.checked)" /> Include Cash Jama Clients
+      </label>
     </div>`;
 
     openModal("Daily Client-Wise Collection Sheet — " + selCenter, `${selector}
@@ -12344,13 +12847,22 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
   }
 
   function renderClientDailyLedger(root) {
-    const activeLoans = DB.loans.filter(l => l.status === "Active" || l.status === "NPA");
+    const selDate = window._cdlDate || todayISO();
+    const showPaid = Boolean(window._cdlShowPaid);
+    const allActive = DB.loans.filter(l => !isLoanFullyClosed(l) && (l.status === "Active" || l.status === "NPA"));
+    const paidCount = allActive.filter(l => isLoanPaidOnDate(l.loan_no, selDate)).length;
+    const pendingCount = allActive.length - paidCount;
+    const visibleLoans = showPaid ? allActive : allActive.filter(l => !isLoanPaidOnDate(l.loan_no, selDate));
+
     root.innerHTML = `
       <div class="box">
         <div class="box-head">
-          <div class="box-title"><i class="fa-solid fa-book-bookmark"></i> CLIENT DAILY LEDGER UPDATION (${activeLoans.length} Active Loans)</div>
-          <div style="display:flex;gap:8px;">
-            <input type="date" id="cdl_date" class="input" style="width:150px;" value="${todayISO()}">
+          <div class="box-title"><i class="fa-solid fa-book-bookmark"></i> CLIENT DAILY LEDGER UPDATION <span class="badge badge-orange" style="margin-left:6px;">Pending: ${pendingCount}</span> <span class="badge badge-success" style="margin-left:4px;">Cash Jama: ${paidCount}</span></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label style="font-size:11.5px;font-weight:600;color:#334155;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" ${showPaid ? 'checked' : ''} onchange="window._cdlShowPaid=this.checked;renderClientDailyLedger(document.getElementById('mainView'));" /> Show Paid Clients
+            </label>
+            <input type="date" id="cdl_date" class="input" style="width:150px;" value="${esc(selDate)}" onchange="window._cdlDate=this.value;renderClientDailyLedger(document.getElementById('mainView'));">
             <button class="btn btn-outline btn-sm" onclick="openClientWiseSheetModal('ALL')"><i class="fa-solid fa-print"></i> Print Sheet</button>
           </div>
         </div>
@@ -12358,8 +12870,9 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th>Loan No</th><th>Client Name</th><th>Center</th><th>EMI Due</th><th>Total Paid</th><th>Balance</th><th>Today Collection (₹)</th><th>Mode</th><th>Update Ledger</th></tr></thead>
             <tbody>
-              ${activeLoans.length ? activeLoans.map(l => {
+              ${visibleLoans.length ? visibleLoans.map(l => {
                 const bal = Math.max(0, Number(l.total_payable||0) - Number(l.total_paid||0));
+                const paidNow = isLoanPaidOnDate(l.loan_no, selDate);
                 return `<tr>
                   <td><b>${esc(l.loan_no)}</b></td>
                   <td><b>${esc(l.member_name)}</b></td>
@@ -12367,11 +12880,11 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
                   <td>${fmtINR(l.emi_amount)}</td>
                   <td style="color:var(--success);font-weight:700;">${fmtINR(l.total_paid)}</td>
                   <td style="color:var(--danger);font-weight:700;">${fmtINR(bal)}</td>
-                  <td><input type="number" id="cdl_amt_${l.id}" class="input" style="width:110px;" value="${l.emi_amount||0}"></td>
-                  <td><select id="cdl_mode_${l.id}" class="input" style="width:95px;"><option>Cash</option><option>UPI</option><option>Bank</option></select></td>
-                  <td><button class="btn btn-success btn-sm" onclick="postDailyLedgerEntry(${l.id})"><i class="fa-solid fa-check"></i> Update</button></td>
+                  <td>${paidNow ? '<span style="color:var(--success);font-weight:700;">Paid</span>' : `<input type="number" id="cdl_amt_${l.id}" class="input" style="width:110px;" value="${l.emi_amount||0}">`}</td>
+                  <td>${paidNow ? '-' : `<select id="cdl_mode_${l.id}" class="input" style="width:95px;"><option>Cash</option><option>UPI</option><option>Bank</option></select>`}</td>
+                  <td>${paidNow ? `<span class="badge badge-success"><i class="fa-solid fa-check"></i> Cash Jama</span>` : `<button class="btn btn-success btn-sm" onclick="postDailyLedgerEntry(${l.id})"><i class="fa-solid fa-check"></i> Update</button>`}</td>
                 </tr>`;
-              }).join("") : `<tr><td colspan="9" class="empty-state">No active loans to update in daily ledger.</td></tr>`}
+              }).join("") : `<tr><td colspan="9" class="empty-state">${paidCount > 0 ? 'Is date ke sabhi pending clients ka cash jama ho chuka hai!' : 'No active loans to update in daily ledger.'}</td></tr>`}
             </tbody>
           </table></div>
         </div>
@@ -13595,6 +14108,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
           <div class="box-title" style="text-transform:none;font-size:15px;">Today Disbursement</div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <button class="btn btn-sm" style="background:#B91C1C;color:#fff;" onclick="openView('sms_sender')">Send SMS</button>
+            <button class="btn btn-sm btn-success" onclick="openDisbursementSheetModal({branch:document.getElementById('td_br')?.value==='__SELECT__'?'ALL':(document.getElementById('td_br')?.value||'ALL'), center:document.getElementById('td_ctr')?.value||'ALL', date:document.getElementById('td_dt')?.value||todayISO()})"><i class="fa-solid fa-print"></i> Disbursement Sheet</button>
             <button class="btn btn-sm" style="background:#0284C7;color:#fff;" onclick="exportCSV('today_disbursement', getFilteredTodayDisbursements())"><i class="fa-solid fa-download"></i> Download</button>
             <button class="btn btn-primary btn-sm" onclick="openLoanModal()">+ New Loan</button>
           </div>
@@ -21902,6 +22416,7 @@ To start fresh, create a new Admin user in Supabase > Authentication > Users.`);
 
     toast(`Speed Loan ${loanNo} (${fmtINR(amt)}) disbursed to ${mem.full_name}!`, "success");
     await refreshAllData();
+    openDisbursementSheetModal({ branch: basePayload.branch_name || "ALL", date: disbDt, highlightLoanNo: loanNo });
   }
 
   function renderSpeedLoanAdvanceTab(mem) {
