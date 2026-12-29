@@ -753,21 +753,7 @@
         <p id="authSubtitle" style="font-size:12px;opacity:0.92;margin-top:3px;">Live Cloud Microfinance ERP — Desktop &amp; Browser Portal</p>
       </div>
       <div class="auth-body">
-        <div id="configBox">
-          <div class="form-group" style="margin-bottom:11px;">
-            <label>Supabase Project URL</label>
-            <input type="text" id="cfgUrl" class="input" placeholder="https://xxxx.supabase.co" />
-          </div>
-          <div class="form-group" style="margin-bottom:13px;">
-            <label>Supabase Anon Public Key</label>
-            <input type="password" id="cfgKey" class="input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
-          </div>
-          <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:10px;" onclick="saveConfigAndConnect()">
-            <i class="fa-solid fa-plug"></i> Connect Live Database
-          </button>
-        </div>
-
-        <div id="loginBox" class="hidden">
+        <div id="loginBox">
           <div class="form-group" style="margin-bottom:11px;">
             <label>Staff Login ID or Email</label>
             <input type="text" id="loginEmail" class="input" placeholder="e.g. rahul.4f8k or admin@avsmicrocredit.com" onkeydown="if(event.key==='Enter') document.getElementById('loginPassword').focus()" />
@@ -782,11 +768,6 @@
           <button type="button" id="loginInstallAppBtn" class="btn btn-success mobile-browser-install-only" style="width:100%;justify-content:center;margin-bottom:10px;" onclick="triggerPwaInstall()">
             <i class="fa-solid fa-mobile-screen-button"></i> Install Mobile Staff App
           </button>
-                    <div class="desktop-only-ui" style="text-align:center;">
-            <button style="background:none;border:none;color:var(--primary);font-size:12px;font-weight:600;cursor:pointer;" onclick="showConfigBox()">
-              Change Supabase URL / Key
-            </button>
-          </div>
         </div>
       </div>
     </div>
@@ -1250,8 +1231,8 @@
   // =========================================================================
   // 1. SUPABASE CONFIG (PASTE YOUR ANON KEY HERE SO ALL DEVICES AUTO-CONNECT)
   // =========================================================================
-  const HARDCODED_SUPABASE_URL = "https://zmjldnygzputxltwdrfh.supabase.co";
-  const HARDCODED_SUPABASE_ANON_KEY = "sb_publishable_Q8UWR-R9zpiDIGXpRwQCBA_HlB7Iaak"; // <-- Paste your Supabase Anon Public Key
+  const HARDCODED_SUPABASE_URL = "https://hdufngfddvkpegfrmgew.supabase.co";
+  const HARDCODED_SUPABASE_ANON_KEY = "sb_publishable_P82b367l-GLc_Ms5YQtehA_5x6aBlLx"; // <-- Paste your Supabase Anon Public Key
 
   let sb = null;
   let currentView = "dashboard";
@@ -2257,32 +2238,13 @@
     applyCompanyBranding();
     const savedUrl = HARDCODED_SUPABASE_URL || localStorage.getItem("avs_sb_url") || "";
     const savedKey = HARDCODED_SUPABASE_ANON_KEY || localStorage.getItem("avs_sb_key") || "";
-    document.getElementById("cfgUrl").value = savedUrl;
-    document.getElementById("cfgKey").value = savedKey;
     if (savedUrl && savedKey) {
       initSupabase(savedUrl, savedKey);
-      document.getElementById("configBox").classList.add("hidden");
-      document.getElementById("loginBox").classList.remove("hidden");
       if (sessionStorage.getItem("avs_logged_in") === "1") enterApp();
     }
   });
 
   function initSupabase(url, key) { sb = window.supabase.createClient(url.trim(), key.trim()); }
-  function showConfigBox() {
-    document.getElementById("loginBox").classList.add("hidden");
-    document.getElementById("configBox").classList.remove("hidden");
-  }
-  function saveConfigAndConnect() {
-    const url = document.getElementById("cfgUrl").value.trim();
-    const key = document.getElementById("cfgKey").value.trim();
-    if (!url || !key) return toast("Enter Supabase URL and Anon Key.", "error");
-    localStorage.setItem("avs_sb_url", url);
-    localStorage.setItem("avs_sb_key", key);
-    initSupabase(url, key);
-    document.getElementById("configBox").classList.add("hidden");
-    document.getElementById("loginBox").classList.remove("hidden");
-    toast("Database connected!", "success");
-  }
   const STAFF_LOGIN_DOMAIN = "avspragati.in";
   function normalizeLoginToEmail(raw) {
     const clean = String(raw || "").trim().toLowerCase();
